@@ -48,7 +48,11 @@ class ResolveTenantSchema
                 if ($request->segment(1) === 'admin' && filled($request->segment(2)) && ! in_array($request->segment(2), ['login', 'logout', 'password-reset'], true)) {
                     $routeIdentifier = $request->segment(2);
                     $resolvedFromAdminContext = true;
-                } elseif (! in_array($request->segment(1), ['admin', 'saas', 'livewire', 'up', 'api', 'manifest.json', 'storage', 'build', null], true)) {
+                } elseif (
+                    filled($request->segment(1))
+                    && ! str_starts_with((string) $request->segment(1), 'livewire')
+                    && ! in_array($request->segment(1), ['admin', 'saas', 'up', 'api', 'manifest.json', 'storage', 'build'], true)
+                ) {
                     $routeIdentifier = $request->segment(1);
                 }
             }
