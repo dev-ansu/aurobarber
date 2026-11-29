@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Service extends Model
 {
@@ -20,6 +21,7 @@ class Service extends Model
         'price',
         'duration_minutes',
         'category',
+        'image_url',
         'custom_commission_rate',
         'display_order',
         'is_active',
@@ -45,5 +47,18 @@ class Service extends Model
     public function getFormattedPriceAttribute(): string
     {
         return 'R$ '.number_format($this->price, 2, ',', '.');
+    }
+
+    public function getResolvedImageUrlAttribute(): ?string
+    {
+        if (empty($this->image_url)) {
+            return null;
+        }
+
+        if (str_starts_with($this->image_url, 'http://') || str_starts_with($this->image_url, 'https://')) {
+            return $this->image_url;
+        }
+
+        return Storage::disk('public')->url($this->image_url);
     }
 }

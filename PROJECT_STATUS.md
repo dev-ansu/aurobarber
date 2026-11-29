@@ -5,11 +5,16 @@
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (118 testes Pest, 661 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (120 testes Pest, 676 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Vitrine Pública da Barbearia (`/{slug}`) Evoluída:**
+  - Upload de foto por serviço (`services.image_url`, migration `2026_11_29_180000_add_image_url_to_services_table`) com validação de imagem JPG/PNG/WebP e limite máximo de **5 MB** (`maxSize(5120)`) + editor no `ServiceResource`.
+  - Barra de pesquisa instantânea, chips de filtro por categoria (`Cabelo`, `Barba`, `Combo / Pacote`, `Tratamentos & Química`), grid responsivo em 2 colunas com foto do serviço e paginação progressiva (**6 serviços iniciais** + botão *"Ver mais serviços"*).
+  - Seção pública **Clube de Assinatura** exibida automaticamente quando a barbearia possui planos ativos (e plano SaaS compatível), com botão direto **"Quero saber mais no WhatsApp"** pré-preenchido com o plano escolhido.
 
 - **Grade de 4 Planos SaaS (Solo + Equipe + Semestral Pro + Anual VIP):**
   - Adicionada coluna `max_professionals` em `public.saas_plans` (`SaasPlan`, `SaasPlanResource`), fallback em `Barbershop::getAllowedProfessionals()` e bloqueio no servidor em `CreateProfessional` para o **Plano Solo** (R\$ 49,90/mês, 1 profissional).

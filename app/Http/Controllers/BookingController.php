@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\SendAppointmentWhatsAppJob;
 use App\Models\Appointment;
 use App\Models\Barbershop;
+use App\Models\ClubPlan;
 use App\Models\Professional;
 use App\Models\Service;
 use App\Rules\Turnstile;
@@ -65,7 +66,20 @@ class BookingController extends Controller
             'services' => fn ($q) => $q->where('is_active', true)->orderBy('display_order'),
         ]);
 
-        return view('barbershop-public', compact('barbershop'));
+        $clubPlans = collect();
+        if ($barbershop->canUseClubFeature()) {
+            try {
+                $clubPlans = ClubPlan::query()
+                    ->where('barbershop_id', $barbershop->id)
+                    ->where('is_active', true)
+                    ->orderBy('monthly_price')
+                    ->get();
+            } catch (\Throwable) {
+                $clubPlans = collect();
+            }
+        }
+
+        return view('barbershop-public', compact('barbershop', 'clubPlans'));
     }
 
     /**

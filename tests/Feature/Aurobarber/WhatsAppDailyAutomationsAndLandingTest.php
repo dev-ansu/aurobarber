@@ -248,3 +248,54 @@ test('solo plan blocks club creation and manual retention whatsapp via evolution
 
     Http::assertNothingSent();
 });
+
+test('barbershop public page renders search, category filters, service image, and club whatsapp cta', function () {
+    $equipe = SaasPlan::query()->where('slug', 'mensal')->firstOrFail();
+
+    $shop = Barbershop::create([
+        'name' => 'Barbearia Vitrine Pro',
+        'slug' => 'vitrine-pro',
+        'saas_plan_id' => $equipe->id,
+        'whatsapp' => '85999887766',
+        'is_active' => true,
+    ]);
+
+    Service::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Corte Degradê',
+        'category' => 'cabelo',
+        'image_url' => 'services/corte-degrade.webp',
+        'price' => 45,
+        'duration_minutes' => 30,
+        'is_active' => true,
+    ]);
+
+    Service::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Barboterapia',
+        'category' => 'barba',
+        'price' => 35,
+        'duration_minutes' => 25,
+        'is_active' => true,
+    ]);
+
+    ClubPlan::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Clube Corte Ilimitado',
+        'description' => 'Cortes ilimitados de segunda a quinta.',
+        'monthly_price' => 119.90,
+        'billing_cycle_days' => 30,
+        'is_active' => true,
+    ]);
+
+    $this->get('/vitrine-pro')
+        ->assertOk()
+        ->assertSee('Buscar serviço')
+        ->assertSee('Cabelo')
+        ->assertSee('Barba')
+        ->assertSee('corte-degrade.webp')
+        ->assertSee('Clube de Assinatura')
+        ->assertSee('Clube Corte Ilimitado')
+        ->assertSee('Quero saber mais no WhatsApp')
+        ->assertSee('api.whatsapp.com/send?phone=5585999887766');
+});
