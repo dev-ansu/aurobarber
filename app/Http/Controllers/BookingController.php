@@ -136,10 +136,10 @@ class BookingController extends Controller
         if ($professionalId) {
             $professionals->where('id', $professionalId);
         }
-        $professionals = $professionals->get()->filter(function ($prof) use ($dayOfWeek) {
-            $workingDays = $prof->working_days ?? ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+        $professionals = $professionals->get()->filter(function ($prof) use ($dayOfWeek, $openDays) {
+            $workingDays = ! empty($prof->working_days) ? (array) $prof->working_days : $openDays;
 
-            return in_array($dayOfWeek, (array) $workingDays, true);
+            return in_array($dayOfWeek, $workingDays, true);
         });
 
         if ($professionals->isEmpty()) {
@@ -178,9 +178,9 @@ class BookingController extends Controller
             $availableProf = null;
 
             foreach ($professionals as $prof) {
-                // Checa turno do profissional
-                $pStartStr = $prof->work_start_time ? substr($prof->work_start_time, 0, 5) : '08:00';
-                $pEndStr = $prof->work_end_time ? substr($prof->work_end_time, 0, 5) : '19:00';
+                // Checa turno do profissional (herda o horário da barbearia se não configurado individualmente)
+                $pStartStr = $prof->work_start_time ? substr($prof->work_start_time, 0, 5) : substr($shopStartTimeStr, 0, 5);
+                $pEndStr = $prof->work_end_time ? substr($prof->work_end_time, 0, 5) : substr($shopEndTimeStr, 0, 5);
 
                 $profStart = Carbon::createFromFormat('Y-m-d H:i', "{$date} {$pStartStr}");
                 $profEnd = Carbon::createFromFormat('Y-m-d H:i', "{$date} {$pEndStr}");
@@ -318,8 +318,10 @@ class BookingController extends Controller
             ], 422);
         }
 
-        return DB::transaction(function () use ($barbershop, $services, $primaryService, $totalPrice, $totalDuration, $validated, $scheduledAt, $endsAt, $dayOfWeek) {
+        return DB::transaction(function () use ($barbershop, $services, $primaryService, $totalPrice, $totalDuration, $validated, $scheduledAt, $endsAt, $dayOfWeek, $openDays, $openingHours) {
             $professional = null;
+            $shopStartTimeStr = substr((string) ($openingHours['start_time'] ?? '08:00'), 0, 5);
+            $shopEndTimeStr = substr((string) ($openingHours['end_time'] ?? '19:30'), 0, 5);
 
             // Se escolheu um barbeiro específico
             if (! empty($validated['professional_id']) && $validated['professional_id'] !== 'any') {
@@ -329,9 +331,9 @@ class BookingController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                // Verifica se o profissional atende neste dia da semana
-                $workingDays = $profCandidate->working_days ?? ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-                if (! in_array($dayOfWeek, (array) $workingDays, true)) {
+                // Verifica se o profissional atende neste dia da semana (herda dias da barbearia se não definido)
+                $workingDays = ! empty($profCandidate->working_days) ? (array) $profCandidate->working_days : $openDays;
+                if (! in_array($dayOfWeek, $workingDays, true)) {
                     return response()->json([
                         'success' => false,
                         'message' => 'O profissional selecionado não atende neste dia.',
@@ -339,8 +341,8 @@ class BookingController extends Controller
                 }
 
                 // Verifica se está dentro do horário de expediente do profissional
-                $pStartStr = $profCandidate->work_start_time ? substr($profCandidate->work_start_time, 0, 5) : '08:00';
-                $pEndStr = $profCandidate->work_end_time ? substr($profCandidate->work_end_time, 0, 5) : '19:00';
+                $pStartStr = $profCandidate->work_start_time ? substr($profCandidate->work_start_time, 0, 5) : $shopStartTimeStr;
+                $pEndStr = $profCandidate->work_end_time ? substr($profCandidate->work_end_time, 0, 5) : $shopEndTimeStr;
                 $dateStr = $validated['date'];
                 $profStart = Carbon::createFromFormat('Y-m-d H:i', "{$dateStr} {$pStartStr}");
                 $profEnd = Carbon::createFromFormat('Y-m-d H:i', "{$dateStr} {$pEndStr}");
@@ -392,13 +394,13 @@ class BookingController extends Controller
                     ->get();
 
                 foreach ($candidates as $candidate) {
-                    $workingDays = $candidate->working_days ?? ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-                    if (! in_array($dayOfWeek, (array) $workingDays, true)) {
+                    $workingDays = ! empty($candidate->working_days) ? (array) $candidate->working_days : $openDays;
+                    if (! in_array($dayOfWeek, $workingDays, true)) {
                         continue;
                     }
 
-                    $pStartStr = $candidate->work_start_time ? substr($candidate->work_start_time, 0, 5) : '08:00';
-                    $pEndStr = $candidate->work_end_time ? substr($candidate->work_end_time, 0, 5) : '19:00';
+                    $pStartStr = $candidate->work_start_time ? substr($candidate->work_start_time, 0, 5) : $shopStartTimeStr;
+                    $pEndStr = $candidate->work_end_time ? substr($candidate->work_end_time, 0, 5) : $shopEndTimeStr;
                     $dateStr = $validated['date'];
                     $profStart = Carbon::createFromFormat('Y-m-d H:i', "{$dateStr} {$pStartStr}");
                     $profEnd = Carbon::createFromFormat('Y-m-d H:i', "{$dateStr} {$pEndStr}");
