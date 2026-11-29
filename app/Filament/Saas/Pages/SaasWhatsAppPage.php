@@ -30,7 +30,7 @@ class SaasWhatsAppPage extends Page implements HasForms
 
     protected static ?string $title = 'WhatsApp do Sistema (Evolution API)';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Configurações';
+    protected static string|UnitEnum|null $navigationGroup = 'Configurações SaaS';
 
     protected static ?string $slug = 'whatsapp-sistema';
 
