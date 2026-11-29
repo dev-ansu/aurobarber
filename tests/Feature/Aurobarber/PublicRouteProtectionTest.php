@@ -141,7 +141,7 @@ test('rating route rejects repeated rating if appointment already rated', functi
         'rated_at' => now()->subHour(),
     ]);
 
-    $response = $this->post("/avaliar/{$appointment->id}", [
+    $response = $this->post("/{$this->barbershop->slug}/avaliar/{$appointment->public_token}", [
         'rating' => 1,
         'rating_comment' => 'Tentativa de sobrescrever nota',
     ]);

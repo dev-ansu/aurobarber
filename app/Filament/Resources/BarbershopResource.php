@@ -95,6 +95,7 @@ class BarbershopResource extends Resource
 
                                 Forms\Components\ColorPicker::make('brand_color')
                                     ->label('Cor da Marca')
+                                    ->regex('/^#[0-9A-Fa-f]{6}$/')
                                     ->default('#d97706')
                                     ->columnSpanFull(),
 

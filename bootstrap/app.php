@@ -15,7 +15,6 @@ use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Exceptions\PayloadTooLargeException;
 use Livewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
@@ -75,9 +74,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append([
             SecurityHeaders::class,
         ]);
-        $middleware->validateCsrfTokens(except: [
-            '*/book',
-        ]);
         $middleware->web(prepend: [
             EnsureLivewireChildrenMemoExists::class,
             ResolveTenantSchema::class,
@@ -135,19 +131,13 @@ return Application::configure(basePath: dirname(__DIR__))
                     $title = 'Erro ao salvar informações';
                     $message = 'Não foi possível gravar as alterações no banco de dados. Verifique os campos preenchidos.';
                 }
-            } elseif ($e instanceof TooManyRequestsHttpException || $e instanceof CorruptComponentPayloadException) {
-                if ($request->ip()) {
-                    RateLimiter::clear('livewire-checksum-failures:'.$request->ip());
-                }
-
+            } elseif ($e instanceof TooManyRequestsHttpException) {
+                return null;
+            } elseif ($e instanceof CorruptComponentPayloadException && $request->hasHeader('X-Livewire')) {
                 return response()->json(['status' => 'refresh_required'], 200);
             } elseif ($request->hasHeader('X-Livewire') && in_array($status, [401, 403, 419])) {
                 return response()->json(['status' => 'refresh_required'], 200);
-            } elseif (str_contains($e->getMessage(), 'Undefined array key "children"') || str_contains($e->getMessage(), 'Undefined array key "locale"') || str_contains($e->getMessage(), 'Livewire requests')) {
-                if ($request->ip()) {
-                    RateLimiter::clear('livewire-checksum-failures:'.$request->ip());
-                }
-
+            } elseif ($request->hasHeader('X-Livewire') && (str_contains($e->getMessage(), 'Undefined array key "children"') || str_contains($e->getMessage(), 'Undefined array key "locale"') || str_contains($e->getMessage(), 'Livewire requests'))) {
                 return response()->json(['status' => 'refresh_required'], 200);
             } elseif ($e->getMessage() !== '') {
                 $cleanMsg = strip_tags($e->getMessage());

@@ -6,7 +6,7 @@ O AuroBarber é uma aplicação Laravel + Filament 5 com dois painéis administr
 
 - **Painel Administrativo da Barbearia (`/admin/{tenant}`):** `App\Providers\Filament\AdminPanelProvider` — operação diária (Agenda Diária, Agendamentos, Profissionais, Serviços, Produtos/PDV, Caixa, Contas a Pagar, Comissões, Clientes, Relatórios e Assinatura).
 - **Painel SaaS Master (`/saas`):** `App\Providers\Filament\SaasPanelProvider` — governança da plataforma (Barbearias, Planos, Cobrança/Comprovantes PIX, CMS da Landing Page, Leads, Regras de Segurança, Backups, Restore Sandbox e Logs). Só é registrado quando `SAAS_ENABLED=true` e restrito a `role = 'master_admin'`.
-- **Área Pública (`/` e `/{slug}`):** Landing Page dinâmica (CMS), captura de leads, cadastro self-service com teste grátis (`/comecar` via `SelfServiceTrialController` + `TrialProvisioningService`), páginas legais (`/termos`, `/privacidade`), avaliação pós-atendimento (`/avaliar/{appointment}`), autoatendimento do cliente (`/{slug}/agendamento/{token}`) e agendamento online (`/{slug}`, `/{slug}/slots`, `/{slug}/book`).
+- **Área Pública (`/` e `/{slug}`):** Landing Page dinâmica (CMS), captura de leads, cadastro self-service com teste grátis (`/comecar` via `SelfServiceTrialController` + `TrialProvisioningService`), páginas legais (`/termos`, `/privacidade`), avaliação pós-atendimento (`/{slug}/avaliar/{token}`), autoatendimento do cliente (`/{slug}/agendamento/{token}`) e agendamento online (`/{slug}`, `/{slug}/slots`, `/{slug}/book`).
 
 ---
 
@@ -30,8 +30,8 @@ Em produção (PostgreSQL), o sistema opera com **uma única conexão `pgsql`** 
 
 1. `trustProxies`: configurável via `TRUSTED_PROXIES` (padrão `127.0.0.1,::1` para proxy reverso local).
 2. `SecurityHeaders` (global): aplica `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` e `Strict-Transport-Security` (HTTPS/produção).
-3. `EnsureLivewireChildrenMemoExists` + `ResolveTenantSchema` (web prepend): resolve o tenant (host → rota/slug → contexto Filament → Referer → sessão), ativa o `search_path` do tenant e restaura `public` em `terminate()`.
-4. `ValidateTenantSessionBinding` (web append): valida vínculo de host, bloqueia acesso cruzado a tenant não autorizado e honra revogação administrativa (`force_logout_user_{id}`).
+3. `EnsureLivewireChildrenMemoExists` + `ResolveTenantSchema` (web prepend): resolve o tenant (host → rota/slug → contexto Filament → Referer autorizado → sessão), ativa o `search_path` do tenant e o `team_id` (`barbershop_id`) do Spatie Permission via `PermissionTeamResolver`, restaurando `public` e `team_id = 0` em `terminate()`.
+4. `ValidateTenantSessionBinding` (web append): valida vínculo de host, bloqueia acesso cruzado a tenant não autorizado (incluindo requisições `livewire/*` e `X-Livewire`) e honra revogação administrativa (`force_logout_user_{id}`).
 5. Timeouts defensivos PostgreSQL (`config/database.php`): `statement_timeout` (20s web / 0 CLI), `lock_timeout` (10s web / 0 CLI) e `idle_in_transaction_session_timeout` (60s).
 
 ---

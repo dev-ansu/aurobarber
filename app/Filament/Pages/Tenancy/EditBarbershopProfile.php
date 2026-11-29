@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
 class EditBarbershopProfile extends EditTenantProfile
@@ -64,6 +65,8 @@ class EditBarbershopProfile extends EditTenantProfile
                                     ->label('Link Exclusivo (Slug)')
                                     ->prefix('barber.aurosoft.com.br/')
                                     ->required()
+                                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                                    ->rule(Rule::notIn(RegisterBarbershop::RESERVED_SLUGS))
                                     ->unique(
                                         Barbershop::class,
                                         'slug',
@@ -81,6 +84,7 @@ class EditBarbershopProfile extends EditTenantProfile
                                 ColorPicker::make('brand_color')
                                     ->label('Cor Principal da Marca (Sistema & Página Pública)')
                                     ->helperText('Esta cor será aplicada automaticamente nos botões, destaques do seu painel e no site de agendamento.')
+                                    ->regex('/^#[0-9A-Fa-f]{6}$/')
                                     ->default('#d97706')
                                     ->columnSpanFull(),
 

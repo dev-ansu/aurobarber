@@ -1,15 +1,21 @@
 # Status do Projeto — AuroBarber
 
-Última atualização: **2026-11-28**
+Última atualização: **2026-11-29**
 
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (114 testes Pest, 633 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Auditoria de Segurança + Evolução Spatie Permission `teams` por Barbearia:**
+  - Habilitado `teams => true` (`barbershop_id`) no Spatie Permission + Filament Shield com `PermissionTeamResolver`, `TenantRoleService`, migration não destrutiva `2026_11_29_150000_enable_spatie_permission_teams` e blindagem de `RoleResource`/`RolePolicy` (isolamento estrito por barbearia e proteção de cargos padrão contra exclusão/renomeação).
+  - Blindados `ResolveTenantSchema` (validação de `canAccessTenant()` antes de aceitar `Referer` ou gravar `active_tenant_id`) e `ValidateTenantSessionBinding` (cobertura estendida para rotas `livewire/*` e `X-Livewire`).
+  - Restringido `RegisterBarbershop` a `owner`/`master_admin` (com provisionamento de schema e cargos isolados), migrada rota pública de avaliação para `/{slug}/avaliar/{token}` (eliminando IDOR por ID sequencial), corrigido escape XSS em `AdminPanelProvider` (`brand_color`/`logo_url`), removido `RateLimiter::clear` indevido em `bootstrap/app.php`, reativado CSRF em `*/book`, protegida geração de link manual WhatsApp em `ClientRetentionPage` com `SensitiveClientDataAccess`, ocultados segredos MFA em `User::$hidden` e endurecido webhook SaaS (`throttle`, apenas headers).
+  - Adicionada suíte dedicada `tests/Feature/Aurobarber/SecurityAuditHardeningTest.php`.
 
 - **Clube de Assinatura da Barbearia + Retenção Ativa & Aniversariantes (Entregas 3 e 4):**
   - Models de tenant (`UsesTenantSchema`) `ClubPlan` e `ClientSubscription` com página Filament em abas `ClubManagementPage` (`/admin/{slug}/clube-assinatura`), lançamento automático da mensalidade/renovação no Caixa e lembrete de renovação via WhatsApp.

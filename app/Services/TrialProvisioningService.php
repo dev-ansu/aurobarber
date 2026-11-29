@@ -6,7 +6,6 @@ namespace App\Services;
 
 use App\Models\Barbershop;
 use App\Models\Professional;
-use App\Models\Role;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -78,10 +77,6 @@ class TrialProvisioningService
                 'is_active' => true,
             ]);
 
-            if (Role::query()->where('name', 'barbershop_owner')->exists()) {
-                $owner->assignRole('barbershop_owner');
-            }
-
             $barbershop = Barbershop::create([
                 'owner_id' => $owner->id,
                 'name' => trim($data['barbershop_name']),
@@ -117,6 +112,8 @@ class TrialProvisioningService
                     'is_primary' => true,
                 ],
             ]);
+
+            app(TenantRoleService::class)->assignRoleForBarbershop($owner, $barbershop, 'barbershop_owner');
 
             return [$owner, $barbershop];
         });

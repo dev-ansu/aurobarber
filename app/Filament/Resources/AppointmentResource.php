@@ -295,8 +295,8 @@ class AppointmentResource extends Resource
                         $dateStr = $record->scheduled_at ? $record->scheduled_at->format('d/m \à\s H:i') : '';
                         $shopName = $record->barbershop?->name ?? 'Barbearia';
 
-                        if ($record->status === 'completed') {
-                            $rateUrl = url("/avaliar/{$record->id}");
+                        if ($record->status === 'completed' && $record->barbershop && $record->public_token) {
+                            $rateUrl = route('appointment.rate.show', ['slug' => $record->barbershop->slug, 'token' => $record->public_token]);
                             $msg = "Olá *{$record->client_name}*! Obrigado pela preferência hoje na *{$shopName}*. 💈✂️\n\nAvalie seu atendimento rapidinho (leva 5 segundos): {$rateUrl}";
                         } else {
                             $msg = "Olá *{$record->client_name}*! Confirmando seu horário na *{$shopName}* para *{$dateStr}* ({$record->services_summary}). Tudo certo? 💈✂️";

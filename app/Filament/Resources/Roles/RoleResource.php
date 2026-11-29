@@ -8,6 +8,7 @@ use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Roles\Pages\ViewRole;
+use App\Models\Barbershop;
 use App\Models\Role;
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
@@ -31,6 +32,7 @@ use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -228,7 +230,12 @@ class RoleResource extends Resource
                     ->hidden(fn (Model $record): bool => in_array($record->name, ['super_admin', 'barbershop_owner', 'barber', 'receptionist', 'barbershop_manager'], true)),
             ])
             ->toolbarActions([
-                DeleteBulkAction::make(),
+                DeleteBulkAction::make()
+                    ->action(function (Collection $records): void {
+                        $records
+                            ->reject(fn (Model $record): bool => in_array($record->name, Role::PROTECTED_ROLE_NAMES, true))
+                            ->each(fn (Model $record) => $record->delete());
+                    }),
             ]);
     }
 
@@ -306,7 +313,14 @@ class RoleResource extends Resource
     #[Override]
     public static function getEloquentQuery(): Builder
     {
+        $tenant = Filament::getTenant();
+
+        if (! $tenant instanceof Barbershop) {
+            return parent::getEloquentQuery()->whereRaw('1 = 0');
+        }
+
         return parent::getEloquentQuery()
+            ->where('barbershop_id', $tenant->getKey())
             ->whereNotIn('name', ['super_admin', 'master_admin']);
     }
 

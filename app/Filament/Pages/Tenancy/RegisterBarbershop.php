@@ -3,6 +3,8 @@
 namespace App\Filament\Pages\Tenancy;
 
 use App\Models\Barbershop;
+use App\Services\TenantRoleService;
+use App\Services\TenantService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\Textarea;
@@ -16,11 +18,30 @@ use Filament\Support\Enums\Width;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
 
 class RegisterBarbershop extends RegisterTenant
 {
+    public const RESERVED_SLUGS = [
+        'admin', 'saas', 'api', 'login', 'logout', 'auth', 'storage', 'up', 'pwa',
+        'livewire', 'comecar', 'teste-gratis', 'termos', 'termos-de-uso',
+        'privacidade', 'politica-de-privacidade', 'avaliar', 'landing', 'manifest',
+        'build', 'register', 'password-reset', 'suporte', 'ajuda',
+    ];
+
+    public static function canView(): bool
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        return in_array($user->role, ['master_admin', 'owner'], true)
+            && ! $user->isRestrictedBarber();
+    }
+
     public static function getLabel(): string
     {
         return 'Nova Unidade / Filial';
@@ -86,6 +107,8 @@ class RegisterBarbershop extends RegisterTenant
                                     ->prefix('barber.aurosoft.com.br/')
                                     ->placeholder('marinho-aldeota')
                                     ->required()
+                                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                                    ->rule(Rule::notIn(self::RESERVED_SLUGS))
                                     ->unique(
                                         Barbershop::class,
                                         'slug',
@@ -96,6 +119,7 @@ class RegisterBarbershop extends RegisterTenant
 
                                 ColorPicker::make('brand_color')
                                     ->label('Cor da Marca')
+                                    ->regex('/^#[0-9A-Fa-f]{6}$/')
                                     ->default('#d97706')
                                     ->columnSpanFull(),
 
@@ -148,15 +172,20 @@ class RegisterBarbershop extends RegisterTenant
     protected function handleRegistration(array $data): Model
     {
         $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        abort_unless(
+            $user && in_array($user->role, ['master_admin', 'owner'], true) && ! $user->isRestrictedBarber(),
+            403,
+            'Apenas o proprietário da conta pode cadastrar novas unidades/filiais.'
+        );
 
-        return DB::transaction(function () use ($user, $data): Model {
+        $barbershop = DB::transaction(function () use ($user, $data): Barbershop {
             $currentTenant = filament()->getTenant();
             $primaryBarbershop = $currentTenant instanceof Barbershop
                 ? $currentTenant->getPrimaryShop()
-                : ($user->barbershops()->whereNull('parent_id')->first() ?? $user->barbershops()->first());
+                : ($user->barbershops()->whereNull('parent_id')->first()
+                    ?? $user->barbershops()->first()
+                    ?? $user->ownedBarbershops()->whereNull('parent_id')->first()
+                    ?? $user->barbershop);
 
             if ($primaryBarbershop) {
                 // Bloqueio atômico para evitar condições de corrida (race conditions)
@@ -176,6 +205,8 @@ class RegisterBarbershop extends RegisterTenant
                 $data['license_expires_at'] = $lockedPrimary->license_expires_at;
                 $data['monthly_price'] = 0.00;
                 $data['license_notes'] = "Filial vinculada à Matriz: {$lockedPrimary->name} (#{$lockedPrimary->id})";
+            } elseif ($user->role !== 'master_admin') {
+                abort(403, 'Nenhuma barbearia matriz encontrada para vincular esta filial.');
             }
 
             $data['owner_id'] = $user->id;
@@ -191,7 +222,25 @@ class RegisterBarbershop extends RegisterTenant
                 ],
             ]);
 
+            if ($user->role !== 'master_admin') {
+                app(TenantRoleService::class)->assignRoleForBarbershop($user, $barbershop, 'barbershop_owner');
+            } else {
+                app(TenantRoleService::class)->ensureDefaultRoles($barbershop);
+            }
+
             return $barbershop;
         });
+
+        if (DB::connection()->getDriverName() === 'pgsql' && ! app()->runningUnitTests() && empty($barbershop->schema_name)) {
+            $tenantService = app(TenantService::class);
+            try {
+                $schemaName = $tenantService->createTenant($barbershop->slug);
+                $barbershop->update(['schema_name' => $schemaName]);
+            } catch (\Throwable $e) {
+                logger()->error('Falha ao provisionar schema isolado para nova filial: '.$e->getMessage());
+            }
+        }
+
+        return $barbershop;
     }
 }
