@@ -29,6 +29,22 @@
             }
         }"
     >
+        @if ($tenant->isOnTrial())
+            @php
+                $trialDaysLeft = $tenant->license_expires_at
+                    ? max(0, (int) now()->startOfDay()->diffInDays($tenant->license_expires_at->copy()->startOfDay(), false))
+                    : 0;
+            @endphp
+            <a
+                href="{{ url('/admin/'.$tenant->slug.'/planos-de-licenciamento') }}"
+                title="Você está no período de teste grátis. Clique para ver planos."
+                class="inline-flex items-center gap-1.5 rounded-lg border border-info-500/30 bg-info-50 px-2.5 py-1.5 text-xs font-semibold text-info-700 transition hover:bg-info-100 dark:bg-info-500/15 dark:text-info-300 dark:hover:bg-info-500/25"
+            >
+                <x-filament::icon icon="heroicon-m-sparkles" class="h-3.5 w-3.5 shrink-0" />
+                <span>Teste Grátis • {{ $trialDaysLeft }} {{ $trialDaysLeft === 1 ? 'dia' : 'dias' }}</span>
+            </a>
+        @endif
+
         <a
             href="{{ url($tenant->slug) }}"
             target="_blank"

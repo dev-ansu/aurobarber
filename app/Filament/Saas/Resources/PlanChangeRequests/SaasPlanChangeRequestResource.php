@@ -113,6 +113,7 @@ class SaasPlanChangeRequestResource extends Resource
                             $barbershop->update([
                                 'saas_plan_id' => $plan->id,
                                 'monthly_price' => $plan->monthly_price,
+                                'max_units' => (int) $plan->max_units,
                             ]);
                         }
 

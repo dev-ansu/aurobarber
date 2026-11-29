@@ -7,7 +7,6 @@ namespace App\Services;
 use App\Models\Barbershop;
 use App\Models\Professional;
 use App\Models\Role;
-use App\Models\SaasPlan;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +47,8 @@ class TrialProvisioningService
      * @param  array{
      *     owner_name: string,
      *     owner_email: string,
-     *     password: string,
+     *     password?: string,
+     *     password_hash?: string,
      *     barbershop_name: string,
      *     slug?: ?string,
      *     whatsapp?: ?string,
@@ -61,19 +61,16 @@ class TrialProvisioningService
         $trialDays = max(1, (int) config('services.saas_master.trial_days', 14));
         $slug = $this->resolveUniqueSlug($data['slug'] ?? $data['barbershop_name']);
 
-        $defaultPlan = SaasPlan::query()
-            ->where('is_active', true)
-            ->orderByDesc('is_featured')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->first();
+        [$owner, $barbershop] = DB::transaction(function () use ($data, $slug, $trialDays): array {
+            $passwordHash = ! empty($data['password_hash'])
+                ? (string) $data['password_hash']
+                : Hash::make((string) ($data['password'] ?? Str::random(24)));
 
-        [$owner, $barbershop] = DB::transaction(function () use ($data, $slug, $trialDays, $defaultPlan): array {
             $owner = User::create([
                 'name' => trim($data['owner_name']),
                 'email' => strtolower(trim($data['owner_email'])),
                 'phone' => isset($data['whatsapp']) ? trim((string) $data['whatsapp']) : null,
-                'password' => Hash::make($data['password']),
+                'password' => $passwordHash,
                 'role' => 'owner',
                 'must_change_password' => false,
                 'email_verified_at' => now(),
@@ -93,11 +90,11 @@ class TrialProvisioningService
                 'brand_color' => '#d97706',
                 'is_active' => true,
                 'license_status' => 'trial',
-                'saas_plan_id' => $defaultPlan?->id,
+                'saas_plan_id' => null,
                 'license_expires_at' => now()->addDays($trialDays),
                 'grace_period_days' => 3,
-                'monthly_price' => $defaultPlan?->monthly_price ?? 89.90,
-                'max_units' => 1,
+                'monthly_price' => 0.00,
+                'max_units' => null,
                 'loyalty_enabled' => true,
                 'loyalty_target_cuts' => 10,
                 'allow_client_self_service' => true,

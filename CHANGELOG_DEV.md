@@ -4,9 +4,11 @@
 
 - Criada migration `2026_11_29_120000_add_onboarding_completed_at_to_barbershops` e helpers `isOnTrial()` / `needsOnboarding()` em `Barbershop`.
 - Criado `App\Services\TrialProvisioningService` para provisionar conta completa de trial (`User` owner, `Barbershop` em `license_status = 'trial'` por `SAAS_TRIAL_DAYS` dias, schema isolado PostgreSQL, profissional inicial e 3 serviços padrão).
-- Criado `App\Http\Controllers\SelfServiceTrialController` e view `resources/views/public/trial-signup.blade.php` nas rotas `/comecar` (e redirect `/teste-gratis`) com rate limiter `trial-signup`, honeypot, Cloudflare Turnstile e preview em tempo real do link `/{slug}`.
+- Adicionada validação anti-descartável e anti-fake: `App\Rules\ValidBusinessEmail` (bloqueio de domínios temporários + checagem DNS/MX), `App\Rules\ValidBrazilianWhatsApp` (DDD oficial BR, bloqueio de sequências falsas, unicidade e checagem de existência real na Evolution API via `EvolutionApiService::checkWhatsAppNumber()` usando `EVOLUTION_SYSTEM_INSTANCE`).
+- Criado fluxo OTP de 6 dígitos em 2 passos (`App\Http\Controllers\SelfServiceTrialController`, `App\Mail\TrialVerificationCodeMail`, `resources/views/public/trial-verify.blade.php`) nas rotas `/comecar`, `/comecar/verificar` e `/comecar/reenviar` (envio por E-mail + WhatsApp antes de criar usuário ou schema).
+- Criado comando seguro `php artisan aurobarber:purge-test-account` (`App\Console\Commands\PurgeTestAccountCommand`) para excluir permanentemente contas/barbearias de teste (inclusive em soft-delete e schema PostgreSQL, protegendo `master_admin`).
 - Criada página Filament `App\Filament\Pages\QuickOnboardingPage` (`/admin/{slug}/primeiros-passos`) usando `HasForms` + `Tabs` nativos em largura total (`1. Barbearia & Horários`, `2. Equipe & Serviços`, `3. Seu Link no Ar!`) e partial `onboarding-launch-panel.blade.php` com botão 1-clique para copiar o link da bio do Instagram e atalho para conectar o WhatsApp.
-- Adicionado link de teste grátis em `/admin/login` (`resources/views/filament/pages/auth/login.blade.php`).
+- Adicionado link de teste grátis em `/admin/login` (`resources/views/filament/pages/auth/login.blade.php`) e corrigido `data-action="trial_signup"` no Cloudflare Turnstile.
 - Adicionada cobertura em `tests/Feature/SelfServiceTrialAndOnboardingTest.php`.
 
 ## 2026-11-28 — WhatsApp por Barbearia (Evolution API v2) e Autoatendimento do Cliente
