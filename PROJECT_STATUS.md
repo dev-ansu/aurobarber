@@ -5,11 +5,15 @@
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (114 testes Pest, 633 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (117 testes Pest, 650 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Landing Page Comercial Atualizada + Automações Diárias WhatsApp (Aniversariantes & Resumo do Dono):**
+  - Corrigidas todas as menções de teste grátis para **14 dias** (`faq-accordion`, `landing-lead-modal`, `CmsInitialContentSeeder` e sincronização da home salva em `public.pages`) e adicionados destaques para **WhatsApp Automático**, **Clube de Assinatura** e **Retenção Ativa**.
+  - Criados comandos agendados `aurobarber:send-birthday-messages` (09h) e `aurobarber:send-daily-owner-summary` (21h) com toggles em `WhatsAppAutomationPage`, controle idempotente por dia e migration `2026_11_29_160000_add_whatsapp_birthday_and_owner_summary`.
 
 - **Auditoria de Segurança + Evolução Spatie Permission `teams` por Barbearia:**
   - Habilitado `teams => true` (`barbershop_id`) no Spatie Permission + Filament Shield com `PermissionTeamResolver`, `TenantRoleService`, migration não destrutiva `2026_11_29_150000_enable_spatie_permission_teams` e blindagem de `RoleResource`/`RolePolicy` (isolamento estrito por barbearia e proteção de cargos padrão contra exclusão/renomeação).

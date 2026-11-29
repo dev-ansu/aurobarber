@@ -126,7 +126,7 @@
             </div>
             <h3 class="text-xl font-black text-white">Solicitação Recebida com Sucesso!</h3>
             <p class="text-xs sm:text-sm text-slate-300 max-w-md mx-auto">
-                Recebemos seus dados com sucesso. Nossa equipe comercial já foi notificada e entrará em contato em breve para liberar seu acesso demonstrativo de 7 dias.
+                Recebemos seus dados com sucesso. Nossa equipe comercial já foi notificada e entrará em contato em breve para apoiar seu teste grátis de 14 dias.
             </p>
             <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button
@@ -153,7 +153,7 @@
             <div>
                 <span class="text-xs font-bold text-amber-400 uppercase tracking-widest block">Ambiente de Demonstração</span>
                 <h3 class="text-xl font-black text-white mt-1">Experimente o AuroBarber na sua barbearia</h3>
-                <p class="text-xs text-slate-400 mt-1" x-text="selectedPlanName ? 'Plano Selecionado: ' + selectedPlanName : '7 dias de teste grátis com suporte dedicado'"></p>
+                <p class="text-xs text-slate-400 mt-1" x-text="selectedPlanName ? 'Plano Selecionado: ' + selectedPlanName : '14 dias de teste grátis com suporte dedicado'"></p>
             </div>
 
             <div x-show="errorMessage" class="p-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs">

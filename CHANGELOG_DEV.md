@@ -1,5 +1,13 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-11-29 — Landing Page (14 dias + WhatsApp/Clube) e Automações Diárias WhatsApp
+
+- Atualizados blocos da Landing Page ([faq-accordion.blade.php](resources/views/components/blocks/faq-accordion.blade.php), [modules-grid.blade.php](resources/views/components/blocks/modules-grid.blade.php), [comparison-table.blade.php](resources/views/components/blocks/comparison-table.blade.php), [landing-lead-modal.blade.php](resources/views/components/landing-lead-modal.blade.php)) e `CmsInitialContentSeeder` para corrigir o período de teste grátis para **14 dias** e destacar **WhatsApp Automático**, **Clube de Assinatura** e **Retenção Ativa**.
+- Criada migration `2026_11_29_160000_add_whatsapp_birthday_and_owner_summary` adicionando `whatsapp_auto_birthday`, `whatsapp_daily_owner_summary` e `whatsapp_owner_summary_last_sent_date` em `public.barbershops`, além de sincronizar a página inicial salva em `public.pages` (7 → 14 dias + itens de WhatsApp/Clube) e limpar o cache `aurobarber_landing_cms`.
+- Adicionados toggles de **Parabéns automático para aniversariantes (09h)** e **Resumo diário automático para o dono (21h)** em `WhatsAppAutomationPage`.
+- Criados comandos `App\Console\Commands\SendBirthdayMessagesCommand` (`aurobarber:send-birthday-messages`) e `App\Console\Commands\SendDailyOwnerSummaryCommand` (`aurobarber:send-daily-owner-summary`), agendados em `routes/console.php` com idempotência diária e isolamento de schema.
+- Adicionada cobertura em `tests/Feature/Aurobarber/WhatsAppDailyAutomationsAndLandingTest.php` (117 testes Pest, 650 asserções).
+
 ## 2026-11-29 — Auditoria de Segurança e Evolução para Spatie Permission `teams`
 
 - **Spatie Permission `teams` (cargos isolados por barbearia):** ativado `teams => true` (`barbershop_id`) em `config/permission.php` e `tenant_model => Barbershop::class` em `config/filament-shield.php`; criados `App\Services\PermissionTeamResolver`, `App\Services\TenantRoleService` e migration não destrutiva `2026_11_29_150000_enable_spatie_permission_teams`; `RoleResource`, `CreateRole`, `EditRole`, `RolePolicy`, `UserResource` e `Gate::before` atualizados para isolar cargos por tenant e proteger cargos padrão contra exclusão/renomeação.

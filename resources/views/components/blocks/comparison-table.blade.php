@@ -33,9 +33,14 @@
             'aurobarber_value' => 'Comanda integrada ao corte com baixa imediata no estoque e markup de lucro'
         ],
         [
-            'feature' => 'Retenção de Clientes',
-            'traditional_value' => 'Cartão de visita com carimbo de papel que o cliente sempre perde na carteira',
-            'aurobarber_value' => 'Cartão Fidelidade 100% digital com alerta inteligente de clientes ausentes há +20 dias'
+            'feature' => 'Confirmação e Lembretes',
+            'traditional_value' => 'Clientes esquecem o horário e deixam a cadeira vazia gerando prejuízo',
+            'aurobarber_value' => 'WhatsApp automático conectado por QR Code: confirmação, lembrete anti-falta e avaliação 5 estrelas'
+        ],
+        [
+            'feature' => 'Retenção & Clube Mensal',
+            'traditional_value' => 'Cartão de papel que o cliente perde e receita imprevisível todo mês',
+            'aurobarber_value' => 'Clube de Assinatura recorrente, fidelidade digital, parabéns automático e resgate de sumidos'
         ],
     ];
 @endphp

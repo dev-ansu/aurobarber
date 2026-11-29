@@ -69,6 +69,8 @@ class WhatsAppAutomationPage extends Page implements HasForms
             'whatsapp_send_reminder' => (bool) $shop->whatsapp_send_reminder,
             'whatsapp_reminder_hours' => max(1, (int) ($shop->whatsapp_reminder_hours ?: 2)),
             'whatsapp_send_rating' => (bool) $shop->whatsapp_send_rating,
+            'whatsapp_auto_birthday' => (bool) $shop->whatsapp_auto_birthday,
+            'whatsapp_daily_owner_summary' => (bool) $shop->whatsapp_daily_owner_summary,
             'allow_client_self_service' => (bool) $shop->allow_client_self_service,
             'client_cancel_min_hours' => max(0, (int) ($shop->client_cancel_min_hours ?? 2)),
             'whatsapp_confirmation_template' => $shop->whatsapp_confirmation_template ?: Barbershop::defaultConfirmationTemplate(),
@@ -129,6 +131,16 @@ class WhatsAppAutomationPage extends Page implements HasForms
                                             ->label('Avaliação pós-atendimento')
                                             ->helperText('Envia automaticamente o link de 1 a 5 estrelas após concluir o atendimento no checkout.')
                                             ->default(true)
+                                            ->columnSpanFull(),
+                                        Toggle::make('whatsapp_auto_birthday')
+                                            ->label('Parabéns automático para aniversariantes (09h)')
+                                            ->helperText('Envia mensagem automática de feliz aniversário com o link de agendamento para clientes que fazem aniversário no dia.')
+                                            ->default(false)
+                                            ->columnSpanFull(),
+                                        Toggle::make('whatsapp_daily_owner_summary')
+                                            ->label('Resumo diário automático para o dono (21h)')
+                                            ->helperText('Envia no WhatsApp do proprietário o fechamento do dia: atendimentos concluídos, faltas, faturamento e saldo do caixa.')
+                                            ->default(false)
                                             ->columnSpanFull(),
                                     ])
                                     ->columnSpanFull(),
@@ -375,6 +387,8 @@ class WhatsAppAutomationPage extends Page implements HasForms
             'whatsapp_send_reminder' => (bool) ($state['whatsapp_send_reminder'] ?? true),
             'whatsapp_reminder_hours' => max(1, min(72, (int) ($state['whatsapp_reminder_hours'] ?? 2))),
             'whatsapp_send_rating' => (bool) ($state['whatsapp_send_rating'] ?? true),
+            'whatsapp_auto_birthday' => (bool) ($state['whatsapp_auto_birthday'] ?? false),
+            'whatsapp_daily_owner_summary' => (bool) ($state['whatsapp_daily_owner_summary'] ?? false),
             'allow_client_self_service' => (bool) ($state['allow_client_self_service'] ?? true),
             'client_cancel_min_hours' => max(0, min(72, (int) ($state['client_cancel_min_hours'] ?? 2))),
             'whatsapp_confirmation_template' => trim((string) ($state['whatsapp_confirmation_template'] ?? Barbershop::defaultConfirmationTemplate())),
