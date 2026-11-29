@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\SaasSetting;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +15,25 @@ class EvolutionApiService
     public function isConfigured(): bool
     {
         return filled(config('services.evolution.url')) && filled(config('services.evolution.api_key'));
+    }
+
+    public function resolveSystemInstance(): ?string
+    {
+        try {
+            $stored = SaasSetting::query()
+                ->where('key', 'evolution_system_instance')
+                ->value('value');
+
+            if (is_string($stored) && trim($stored) !== '') {
+                return trim($stored);
+            }
+        } catch (Throwable) {
+            // Fallback seguro para config caso a tabela ainda não esteja disponível
+        }
+
+        $envValue = trim((string) config('services.evolution.system_instance', ''));
+
+        return $envValue !== '' ? $envValue : null;
     }
 
     public function normalizePhone(string $phone): ?string

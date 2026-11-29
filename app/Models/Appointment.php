@@ -17,6 +17,8 @@ class Appointment extends Model
 
     protected $fillable = [
         'barbershop_id',
+        'client_subscription_id',
+        'covered_by_club',
         'professional_id',
         'service_id',
         'client_name',
@@ -58,6 +60,7 @@ class Appointment extends Model
         'rated_at' => 'datetime',
         'payment_details' => 'array',
         'is_blocked_slot' => 'boolean',
+        'covered_by_club' => 'boolean',
         'service_price' => 'decimal:2',
         'products_total' => 'decimal:2',
         'commission_rate' => 'decimal:2',

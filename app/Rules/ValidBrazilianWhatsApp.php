@@ -85,9 +85,10 @@ class ValidBrazilianWhatsApp implements ValidationRule
         }
 
         if ($this->checkEvolution) {
-            $systemInstance = trim((string) config('services.evolution.system_instance', ''));
-            if ($systemInstance !== '') {
-                $exists = app(EvolutionApiService::class)->checkWhatsAppNumber($systemInstance, $digits);
+            $evolution = app(EvolutionApiService::class);
+            $systemInstance = $evolution->resolveSystemInstance();
+            if ($systemInstance !== null) {
+                $exists = $evolution->checkWhatsAppNumber($systemInstance, $digits);
                 if ($exists === false) {
                     $fail('Este número não possui conta ativa no WhatsApp. Verifique e tente novamente.');
                 }

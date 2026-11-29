@@ -534,6 +534,16 @@ class Barbershop extends Model
         return $this->hasMany(BarbershopClient::class)->orderByDesc('last_visit_at');
     }
 
+    public function clubPlans(): HasMany
+    {
+        return $this->hasMany(ClubPlan::class)->orderBy('name');
+    }
+
+    public function clientSubscriptions(): HasMany
+    {
+        return $this->hasMany(ClientSubscription::class)->orderByDesc('expires_at');
+    }
+
     public function getFormattedWhatsappAttribute(): ?string
     {
         if (! $this->whatsapp) {

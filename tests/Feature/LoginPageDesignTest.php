@@ -4,7 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Auth\Login;
+use App\Models\Barbershop;
+use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class LoginPageDesignTest extends TestCase
@@ -39,5 +46,43 @@ class LoginPageDesignTest extends TestCase
         $response->assertSee('Entrar no SaaS Master');
         $response->assertSee('SAAS MASTER');
         $response->assertSee('Voltar ao site');
+    }
+
+    public function test_mfa_challenge_renders_provider_and_code_input_alongside_trust_device(): void
+    {
+        config(['services.turnstile.site_key' => null]);
+        Notification::fake();
+
+        $shop = Barbershop::create([
+            'name' => 'Barbearia MFA',
+            'slug' => 'barbearia-mfa',
+            'is_active' => true,
+            'license_status' => 'active',
+        ]);
+
+        $user = User::factory()->create([
+            'name' => 'Dono MFA',
+            'email' => 'dono-mfa@aurobarber.test',
+            'password' => Hash::make('SenhaForte@2026!'),
+            'role' => 'owner',
+            'barbershop_id' => $shop->id,
+            'is_active' => true,
+            'has_email_authentication' => true,
+            'app_authentication_secret' => 'JBSWY3DPEHPK3PXP',
+        ]);
+        $shop->users()->attach($user->id);
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Livewire::test(Login::class)
+            ->fillForm([
+                'email' => 'dono-mfa@aurobarber.test',
+                'password' => 'SenhaForte@2026!',
+            ])
+            ->call('authenticate')
+            ->assertSee('Verificação em Duas Etapas')
+            ->assertSee('Confiar neste navegador por 30 dias')
+            ->assertSee('data.multiFactor.provider')
+            ->assertSee('data.multiFactor.app.code');
     }
 }

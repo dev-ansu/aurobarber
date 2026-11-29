@@ -10,16 +10,12 @@ use App\Services\TwoFactorAuthService;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
-use Filament\Auth\MultiFactor\Contracts\HasBeforeChallengeHook;
-use Filament\Auth\MultiFactor\Contracts\MultiFactorAuthenticationProvider;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -109,38 +105,48 @@ class Login extends BaseLogin
             $completedChallengeNow = false;
 
             $needsMultiFactorChallenge = app(Timebox::class)->call(function (Timebox $timebox) use ($user, &$completedChallengeNow): bool {
+                $userUndertakingMultiFactorAuthenticationData = $this->getUserUndertakingMultiFactorAuthenticationData();
+
                 if (
-                    filled($this->userUndertakingMultiFactorAuthentication) &&
-                    (decrypt($this->userUndertakingMultiFactorAuthentication) === $user->getAuthIdentifier())
+                    $userUndertakingMultiFactorAuthenticationData &&
+                    hash_equals($userUndertakingMultiFactorAuthenticationData['userKey'], Filament::getUserScopedAuthIdentifier($user)) &&
+                    $this->getUserUndertakingMultiFactorAuthentication()
                 ) {
                     if ($this->isMultiFactorChallengeRateLimited($user)) {
                         return true;
                     }
 
+                    $this->cacheSchema('multiFactorChallengeForm', null);
                     $this->multiFactorChallengeForm->validate();
                     $completedChallengeNow = true;
 
                     return false;
                 }
 
-                foreach (Filament::getMultiFactorAuthenticationProviders() as $multiFactorAuthenticationProvider) {
-                    if (! $multiFactorAuthenticationProvider->isEnabled($user)) {
-                        continue;
-                    }
+                $this->userUndertakingMultiFactorAuthentication = null;
 
-                    $this->userUndertakingMultiFactorAuthentication = encrypt($user->getAuthIdentifier());
+                $multiFactorChallenge = $this->getMultiFactorChallenge();
 
-                    if ($multiFactorAuthenticationProvider instanceof HasBeforeChallengeHook) {
-                        $multiFactorAuthenticationProvider->beforeChallenge($user);
-                    }
+                if ($multiFactorAuthenticationProvider = $multiFactorChallenge->getFirstEnabledProvider($user)) {
+                    $this->userUndertakingMultiFactorAuthentication = encrypt([
+                        'identifier' => $user->getAuthIdentifier(),
+                        'userKey' => Filament::getUserScopedAuthIdentifier($user),
+                        'passwordKey' => $this->getUserUndertakingMultiFactorAuthenticationPasswordKey($user),
+                        'loginDataHash' => $this->getMultiFactorChallengeLoginDataHash(),
+                    ]);
 
-                    break;
+                    $multiFactorChallenge->beforeChallenge($user, $multiFactorAuthenticationProvider);
                 }
 
                 if (filled($this->userUndertakingMultiFactorAuthentication)) {
+                    $this->cacheSchema('multiFactorChallengeForm', null);
                     $this->multiFactorChallengeForm->fill();
 
                     return true;
+                }
+
+                if (Filament::getMultiFactorAuthenticationProviders() === []) {
+                    $timebox->returnEarly();
                 }
 
                 return false;
@@ -156,7 +162,16 @@ class Login extends BaseLogin
             }
         }
 
-        if (! $authGuard->attemptWhen($credentials, fn (Authenticatable $user): bool => $this->isUserAllowedToAccessPanel($user), $remember)) {
+        $userScopedAuthIdentifier = Filament::getUserScopedAuthIdentifier($user);
+        $multiFactorChallengePasswordKey = $this->getUserUndertakingMultiFactorAuthenticationData()['passwordKey'] ?? null;
+
+        if (! $authGuard->attemptWhen(
+            $credentials,
+            fn (Authenticatable $user): bool => hash_equals($userScopedAuthIdentifier, Filament::getUserScopedAuthIdentifier($user))
+                && $this->isUserAllowedToAccessPanel($user)
+                && (($multiFactorChallengePasswordKey === null) || hash_equals($multiFactorChallengePasswordKey, $this->getUserUndertakingMultiFactorAuthenticationPasswordKey($user))),
+            $remember,
+        )) {
             $this->fireFailedEvent($authGuard, $user, $credentials);
             $this->throwFailureValidationException();
         }
@@ -170,28 +185,15 @@ class Login extends BaseLogin
     {
         return $schema
             ->components(function (): array {
-                if (blank($this->userUndertakingMultiFactorAuthentication)) {
+                $user = $this->getUserUndertakingMultiFactorAuthentication();
+
+                if (! $user) {
                     return [];
                 }
 
-                $authProvider = Filament::auth()->getProvider();
-                $user = $authProvider->retrieveById(decrypt($this->userUndertakingMultiFactorAuthentication));
-
-                $enabledMultiFactorAuthenticationProviders = array_filter(
-                    Filament::getMultiFactorAuthenticationProviders(),
-                    fn (MultiFactorAuthenticationProvider $multiFactorAuthenticationProvider): bool => $multiFactorAuthenticationProvider->isEnabled($user)
-                );
-
                 return [
                     ...Arr::wrap($this->getMultiFactorProviderFormComponent()),
-                    ...collect($enabledMultiFactorAuthenticationProviders)
-                        ->map(fn (MultiFactorAuthenticationProvider $multiFactorAuthenticationProvider): Component => Group::make($multiFactorAuthenticationProvider->getChallengeFormComponents($user))
-                            ->statePath($multiFactorAuthenticationProvider->getId())
-                            ->when(
-                                count($enabledMultiFactorAuthenticationProviders) > 1,
-                                fn (Group $group) => $group->visible(fn (Get $get): bool => $get('provider') === $multiFactorAuthenticationProvider->getId())
-                            ))
-                        ->all(),
+                    ...$this->getMultiFactorChallenge()->getChallengeFormComponents($user),
                     Checkbox::make('trust_device')
                         ->label('Confiar neste navegador por 30 dias')
                         ->default(true),

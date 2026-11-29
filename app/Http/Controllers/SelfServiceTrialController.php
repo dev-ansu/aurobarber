@@ -243,8 +243,8 @@ class SelfServiceTrialController extends Controller
             Log::warning('Failed to send trial verification email', ['error' => $e->getMessage()]);
         }
 
-        $systemInstance = trim((string) config('services.evolution.system_instance', ''));
-        if ($systemInstance !== '' && $evolution->isConfigured()) {
+        $systemInstance = $evolution->resolveSystemInstance();
+        if ($systemInstance !== null && $evolution->isConfigured()) {
             $message = "Olá, {$pendingData['owner_name']}! 💈\n\n"
                 ."Seu código de verificação para ativar o teste grátis da *{$pendingData['barbershop_name']}* no *AuroBarber* é:\n\n"
                 ."*{$code}*\n\n"

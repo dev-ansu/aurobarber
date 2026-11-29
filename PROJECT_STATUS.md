@@ -11,6 +11,10 @@
 
 ## Entregas Recentes Concluídas
 
+- **Clube de Assinatura da Barbearia + Retenção Ativa & Aniversariantes (Entregas 3 e 4):**
+  - Models de tenant (`UsesTenantSchema`) `ClubPlan` e `ClientSubscription` com página Filament em abas `ClubManagementPage` (`/admin/{slug}/clube-assinatura`), lançamento automático da mensalidade/renovação no Caixa e lembrete de renovação via WhatsApp.
+  - Integração automática no `CheckoutService`: reconhece assinatura ativa cobrindo o serviço (com controle de limite mensal), zera a cobrança do serviço no balcão (evitando dupla contagem no caixa) e preserva integralmente a comissão do barbeiro (`commission_service_value` ou preço do serviço).
+  - Página Filament em abas `ClientRetentionPage` (`/admin/{slug}/retencao-clientes`) com clientes sumidos (+15 a +60 dias) e aniversariantes dos próximos 7 dias, mascaramento LGPD e disparo 1-clique via Evolution API (com fallback para link manual `api.whatsapp.com/send`).
 - **Teste Grátis Self-Service (`/comecar`) + Onboarding Rápido em 3 Minutos (`Primeiros Passos`):**
   - Cadastro público em `/comecar` (e `/teste-gratis`) blindado com rate limit (`trial-signup`), honeypot e Turnstile, provisionando automaticamente proprietário, barbearia em `trial` (14 dias por padrão, configurável por `SAAS_TRIAL_DAYS`), schema isolado PostgreSQL, profissional inicial e 3 serviços pré-configurados (`TrialProvisioningService`).
   - Página Filament `QuickOnboardingPage` (`/admin/{slug}/primeiros-passos`) no padrão de formulários em abas (`1. Barbearia & Horários`, `2. Equipe & Serviços`, `3. Seu Link no Ar!`) com cópia em 1 clique para a bio do Instagram e atalho direto para conectar o WhatsApp.

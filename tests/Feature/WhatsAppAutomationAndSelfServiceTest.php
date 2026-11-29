@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Pages\WhatsAppAutomationPage;
+use App\Filament\Saas\Pages\SaasWhatsAppPage;
 use App\Jobs\SendAppointmentWhatsAppJob;
 use App\Models\Appointment;
 use App\Models\Barbershop;
@@ -343,4 +344,38 @@ test('whatsapp automation filament page renders and saves settings', function ()
         ->assertSee('Conexão do WhatsApp da Barbearia')
         ->call('saveSettings')
         ->assertHasNoErrors();
+});
+
+test('saas master can connect global system whatsapp from saas panel', function () {
+    config([
+        'services.evolution.url' => 'https://evo.aurosoft.test',
+        'services.evolution.api_key' => 'test-secret-key',
+    ]);
+
+    Http::fake([
+        'https://evo.aurosoft.test/instance/create' => Http::response([
+            'instance' => ['status' => 'connecting'],
+            'qrcode' => ['base64' => 'iVBORw0KGgoAAAANSUhEUg=='],
+        ], 201),
+        'https://evo.aurosoft.test/instance/connectionState/*' => Http::response([
+            'instance' => ['state' => 'open'],
+        ], 200),
+    ]);
+
+    $master = User::factory()->create([
+        'name' => 'Master Admin',
+        'role' => 'master_admin',
+    ]);
+
+    $this->actingAs($master);
+
+    Livewire::test(SaasWhatsAppPage::class)
+        ->assertSuccessful()
+        ->set('data.instance_name', 'aurosoft_sistema')
+        ->call('connectSystemWhatsApp')
+        ->assertSet('connectionStatus', 'connecting')
+        ->call('refreshStatus')
+        ->assertSet('connectionStatus', 'open');
+
+    expect(app(EvolutionApiService::class)->resolveSystemInstance())->toBe('aurosoft_sistema');
 });

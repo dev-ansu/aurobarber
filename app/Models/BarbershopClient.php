@@ -24,12 +24,14 @@ class BarbershopClient extends Model
         'total_visits',
         'total_spent',
         'last_visit_at',
+        'last_retention_contact_at',
     ];
 
     protected $casts = [
         'birth_date' => 'date',
         'total_spent' => 'decimal:2',
         'last_visit_at' => 'datetime',
+        'last_retention_contact_at' => 'datetime',
     ];
 
     protected static function booted(): void

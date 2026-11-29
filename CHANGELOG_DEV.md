@@ -1,5 +1,15 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-11-29 — Entregas 3 e 4: Clube de Assinatura da Barbearia e Retenção Ativa
+
+- Criada migration `2026_11_29_140000_create_club_and_retention_tables` (`club_plans`, `client_subscriptions`, colunas `client_subscription_id`/`covered_by_club` em `appointments` e `last_retention_contact_at` em `barbershop_clients`).
+- Criados models `App\Models\ClubPlan` e `App\Models\ClientSubscription` com `UsesTenantSchema`.
+- Integrado reconhecimento automático do Clube em `CheckoutService::completeAppointment()` (zera cobrança do serviço coberto no balcão, respeita `monthly_limit` do ciclo e preserva a comissão do barbeiro via `commission_service_value` ou preço do serviço).
+- Criada página Filament em abas `App\Filament\Pages\ClubManagementPage` (`/admin/{slug}/clube-assinatura`) com KPIs de MRR, gestão de planos, vinculação/renovação com entrada no Caixa e aviso via WhatsApp.
+- Criada página Filament em abas `App\Filament\Pages\ClientRetentionPage` (`/admin/{slug}/retencao-clientes`) listando clientes sumidos e aniversariantes dos próximos 7 dias com mascaramento LGPD e disparo 1-clique via Evolution API (ou link manual).
+- Corrigida compatibilidade do desafio 2FA no Filament 5 em `App\Filament\Pages\Auth\Login` e exibição de Trial em `ClientSubscriptionPage` + topbar.
+- Adicionada cobertura em `tests/Feature/ClubAndRetentionTest.php`.
+
 ## 2026-11-29 — Entrega 2: Teste Grátis Self-Service (`/comecar`) e Onboarding Rápido em Abas
 
 - Criada migration `2026_11_29_120000_add_onboarding_completed_at_to_barbershops` e helpers `isOnTrial()` / `needsOnboarding()` em `Barbershop`.
