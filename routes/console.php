@@ -19,3 +19,7 @@ Schedule::command('aurobarber:backup')
 Schedule::command('aurobarber:cleanup-restore-tests')
     ->dailyAt('04:00')
     ->withoutOverlapping();
+
+Schedule::command('aurobarber:send-appointment-reminders')
+    ->everyTenMinutes()
+    ->withoutOverlapping();

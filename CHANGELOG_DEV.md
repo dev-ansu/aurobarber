@@ -1,5 +1,14 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-11-28 — WhatsApp por Barbearia (Evolution API v2) e Autoatendimento do Cliente
+
+- Adicionada migration `2026_11_29_000000_add_whatsapp_automation_and_self_service` com campos de conexão/templates/regras em `barbershops`, toggle `whatsapp_enabled` em `saas_plans`, e `public_token` + flags idempotentes (`confirmation_sent_at`, `reminder_sent_at`, `rating_sent_at`) em `appointments`.
+- Criados `App\Services\EvolutionApiService` (configurável por `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_API_TIMEOUT`, `EVOLUTION_INSTANCE_PREFIX`), `App\Services\WhatsAppNotificationService`, `App\Jobs\SendAppointmentWhatsAppJob` e o comando agendado `aurobarber:send-appointment-reminders` (a cada 10 min em `routes/console.php`).
+- Criada página Filament `App\Filament\Pages\WhatsAppAutomationPage` (grupo `Atendimento`, bloqueada para barbeiro restrito) com pareamento por QR Code, verificação de status, desconexão, teste de envio, toggles e templates customizáveis; adicionado toggle `whatsapp_enabled` em `SaasPlanResource`.
+- Integrados os disparos automáticos em `BookingController::store()` (confirmação + `manage_url`) e `CheckoutService::completeAppointment()` (link de avaliação pós-atendimento).
+- Criado `App\Http\Controllers\ClientAppointmentController` + view `resources/views/public/manage-appointment.blade.php` nas rotas públicas `/{slug}/agendamento/{token}` (visualização, reagendamento com checagem de conflitos e cancelamento com antecedência mínima).
+- Adicionada cobertura em `tests/Feature/WhatsAppAutomationAndSelfServiceTest.php`.
+
 ## 2026-11-28 — Redesign Split-Screen das Telas de Login (`/admin/login` e `/saas/login`)
 
 - Criada view customizada `resources/views/filament/pages/auth/login.blade.php` usando `filament-panels::components.layout.base`, com layout split-screen responsivo (painel editorial da marca à esquerda no desktop + card de autenticação à direita com suporte a modo claro/escuro).

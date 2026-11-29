@@ -28,6 +28,18 @@ class Barbershop extends Model
         'banner_url',
         'phone',
         'whatsapp',
+        'whatsapp_instance_name',
+        'whatsapp_status',
+        'whatsapp_connected_at',
+        'whatsapp_send_confirmation',
+        'whatsapp_send_reminder',
+        'whatsapp_reminder_hours',
+        'whatsapp_send_rating',
+        'whatsapp_confirmation_template',
+        'whatsapp_reminder_template',
+        'whatsapp_rating_template',
+        'allow_client_self_service',
+        'client_cancel_min_hours',
         'address',
         'city',
         'instagram',
@@ -68,6 +80,13 @@ class Barbershop extends Model
         'max_units' => 'integer',
         'has_unrestricted_access' => 'boolean',
         'max_professionals' => 'integer',
+        'whatsapp_connected_at' => 'datetime',
+        'whatsapp_send_confirmation' => 'boolean',
+        'whatsapp_send_reminder' => 'boolean',
+        'whatsapp_reminder_hours' => 'integer',
+        'whatsapp_send_rating' => 'boolean',
+        'allow_client_self_service' => 'boolean',
+        'client_cancel_min_hours' => 'integer',
     ];
 
     protected static function booted(): void
@@ -522,5 +541,62 @@ class Barbershop extends Model
         $digits = preg_replace('/\D/', '', $this->whatsapp);
 
         return str_starts_with($digits, '55') ? $digits : '55'.$digits;
+    }
+
+    public function whatsappInstanceName(): string
+    {
+        if (! empty($this->whatsapp_instance_name)) {
+            return $this->whatsapp_instance_name;
+        }
+
+        $prefix = preg_replace('/[^a-z0-9_]/', '', strtolower((string) config('services.evolution.instance_prefix', 'aurobarber'))) ?: 'aurobarber';
+        $slugPart = preg_replace('/[^a-z0-9_]/', '_', strtolower((string) $this->slug));
+        $slugPart = trim((string) preg_replace('/_+/', '_', (string) $slugPart), '_');
+
+        return substr("{$prefix}_{$slugPart}", 0, 60);
+    }
+
+    public function canUseWhatsAppAutomation(): bool
+    {
+        if ((bool) $this->has_unrestricted_access) {
+            return true;
+        }
+
+        if ($this->saas_plan_id === null) {
+            return true;
+        }
+
+        $plan = $this->relationLoaded('saasPlan') ? $this->saasPlan : $this->saasPlan()->first();
+
+        return $plan ? (bool) ($plan->whatsapp_enabled ?? true) : true;
+    }
+
+    public function isWhatsAppConnected(): bool
+    {
+        return $this->whatsapp_status === 'open' && ! empty($this->whatsapp_instance_name);
+    }
+
+    public static function defaultConfirmationTemplate(): string
+    {
+        return "Olá, {cliente}! Seu horário na *{barbearia}* está confirmado! 💈\n\n"
+            ."✂️ *Serviço:* {servico}\n"
+            ."👤 *Profissional:* {profissional}\n"
+            ."📅 *Data:* {data} às *{hora}*\n\n"
+            ."Precisa reagendar ou cancelar? Acesse:\n{link}";
+    }
+
+    public static function defaultReminderTemplate(): string
+    {
+        return "Olá, {cliente}! Passando para lembrar do seu horário hoje na *{barbearia}*! ⏰\n\n"
+            ."✂️ *Serviço:* {servico}\n"
+            ."👤 *Profissional:* {profissional}\n"
+            ."📅 *Horário:* {data} às *{hora}*\n\n"
+            ."Se precisar remarcar ou cancelar:\n{link}";
+    }
+
+    public static function defaultRatingTemplate(): string
+    {
+        return "Obrigado pela visita na *{barbearia}*, {cliente}! 🙌\n\n"
+            ."Como foi seu atendimento com *{profissional}*? Sua avaliação leva menos de 10 segundos:\n{link_avaliacao}";
     }
 }

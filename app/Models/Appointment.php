@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Str;
 
 class Appointment extends Model
 {
@@ -37,6 +38,10 @@ class Appointment extends Model
         'commission_payout_id',
         'commission_paid_at',
         'notes',
+        'public_token',
+        'confirmation_sent_at',
+        'reminder_sent_at',
+        'rating_sent_at',
         'rating',
         'rating_comment',
         'rated_at',
@@ -47,6 +52,9 @@ class Appointment extends Model
         'ends_at' => 'datetime',
         'paid_at' => 'datetime',
         'commission_paid_at' => 'datetime',
+        'confirmation_sent_at' => 'datetime',
+        'reminder_sent_at' => 'datetime',
+        'rating_sent_at' => 'datetime',
         'rated_at' => 'datetime',
         'payment_details' => 'array',
         'is_blocked_slot' => 'boolean',
@@ -58,6 +66,12 @@ class Appointment extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Appointment $appointment): void {
+            if (! $appointment->is_blocked_slot && empty($appointment->public_token)) {
+                $appointment->public_token = Str::random(40);
+            }
+        });
+
         static::saving(function (Appointment $appointment): void {
             $plainPhone = $appointment->client_phone;
             $plainEmail = $appointment->client_email;

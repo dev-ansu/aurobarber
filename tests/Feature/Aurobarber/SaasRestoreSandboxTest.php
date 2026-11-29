@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Filament\Saas\Pages\SaasBackups;
-use App\Models\Barbershop;
 use App\Models\SaasRestoreTestRun;
 use App\Models\User;
-use App\Services\LocalBackupManager;
 use App\Services\SaasRestoreTestService;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -17,8 +17,8 @@ uses(RefreshDatabase::class);
 function createTestBackupZip(): string
 {
     $backupDir = storage_path('app/private/backups');
-    \Illuminate\Support\Facades\File::ensureDirectoryExists($backupDir);
-    $filename = 'aurobarber-backup-test-'.\Illuminate\Support\Str::uuid().'.zip';
+    File::ensureDirectoryExists($backupDir);
+    $filename = 'aurobarber-backup-test-'.Str::uuid().'.zip';
     $zip = new ZipArchive;
     $zip->open($backupDir.'/'.$filename, ZipArchive::CREATE | ZipArchive::OVERWRITE);
     $zip->addFromString('manifest.json', json_encode(['database_driver' => 'pgsql', 'scope' => 'application']));

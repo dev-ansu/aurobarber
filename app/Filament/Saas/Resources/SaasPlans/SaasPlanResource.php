@@ -103,6 +103,11 @@ class SaasPlanResource extends Resource
                                         ->label('Recursos exibidos no cartão do plano')
                                         ->placeholder('Digite um recurso e pressione Enter')
                                         ->columnSpanFull(),
+                                    Toggle::make('whatsapp_enabled')
+                                        ->label('Automação WhatsApp (Evolution API)')
+                                        ->helperText('Permite que as barbearias neste plano conectem o WhatsApp próprio para confirmações, lembretes e avaliações.')
+                                        ->default(true)
+                                        ->columnSpanFull(),
                                     Toggle::make('is_featured')->label('Destacar como plano recomendado')->default(false)->columnSpanFull(),
                                     Toggle::make('is_active')->label('Exibir e aceitar solicitações deste plano')->default(true)->columnSpanFull(),
                                     TextInput::make('sort_order')->label('Ordem de exibição')->numeric()->integer()->default(0)->required()->columnSpanFull(),

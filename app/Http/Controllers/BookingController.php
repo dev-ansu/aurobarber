@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendAppointmentWhatsAppJob;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Models\Professional;
 use App\Models\Service;
 use App\Rules\Turnstile;
 use App\Services\TenantService;
+use App\Services\WhatsAppNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -486,6 +488,21 @@ class BookingController extends Controller
                 $whatsappUrl = 'https://api.whatsapp.com/send?phone='.$barbershop->formatted_whatsapp.'&text='.urlencode($msg);
             }
 
+            if ($barbershop->isWhatsAppConnected()
+                && $barbershop->whatsapp_send_confirmation
+                && $barbershop->canUseWhatsAppAutomation()) {
+                SendAppointmentWhatsAppJob::dispatch(
+                    $barbershop->id,
+                    $appointment->id,
+                    WhatsAppNotificationService::TYPE_CONFIRMATION,
+                    $barbershop->schema_name,
+                )->afterCommit();
+            }
+
+            $manageUrl = $appointment->public_token
+                ? route('appointment.manage.show', ['slug' => $barbershop->slug, 'token' => $appointment->public_token])
+                : null;
+
             return response()->json([
                 'success' => true,
                 'message' => 'Agendamento confirmado com sucesso!',
@@ -501,6 +518,7 @@ class BookingController extends Controller
                     'price' => $priceFormatted,
                 ],
                 'whatsapp_url' => $whatsappUrl,
+                'manage_url' => $manageUrl,
             ]);
         });
     }

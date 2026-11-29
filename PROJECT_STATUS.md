@@ -11,6 +11,10 @@
 
 ## Entregas Recentes Concluídas
 
+- **WhatsApp & Automações por Barbearia (Evolution API v2) + Autoatendimento do Cliente:**
+  - Integração via `EvolutionApiService` com instância própria por tenant (`QR Code` no painel Filament `WhatsApp & Automações`, status em tempo real, desconexão e mensagem de teste).
+  - Disparos assíncronos e idempotentes (`SendAppointmentWhatsAppJob` + `WhatsAppNotificationService`) para confirmação no agendamento, lembretes automáticos via cron (`aurobarber:send-appointment-reminders` a cada 10 min) e avaliação pós-atendimento no checkout.
+  - Controle por plano SaaS (`SaasPlan.whatsapp_enabled`) e página pública de autoatendimento (`/{slug}/agendamento/{token}`) para o cliente consultar, reagendar ou cancelar respeitando antecedência mínima configurável.
 - **Correção da Agenda Diária ("Agendamento não encontrado ou não acessível."):** criado trait `UsesTenantSchema` aplicado aos 10 models de tenant, impedindo herança indevida de `pgsql_public` em relacionamentos a partir de `Barbershop` e `User`.
 - **Blindagem de models globais (`UsesPublicSchema`):** fixados `Role`, `Permission` (`App\Models\Permission`), `SecurityEvent`, `UserTrustedDevice`, `LandingLead`, `Page` e `SaasRestoreTestRun` em `pgsql_public`.
 - **Correção de `EditRole` / `CreateRole`:** excluído o campo `description` da lista de permissões e filtrados valores nulos/vazios, resolvendo o erro de produção `Argument #1 ($permission) must be of type string, null given`.

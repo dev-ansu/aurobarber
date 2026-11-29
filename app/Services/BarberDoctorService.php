@@ -407,7 +407,7 @@ class BarberDoctorService
                     'category' => 'Resiliência & Backups',
                     'name' => 'Backups Locais em Disco',
                     'status' => 'warning',
-                    'details' => count($backups)." backup(s) no total. O último backup foi criado há mais de ".round($hoursOld)." horas ({$latest['created_at']}).",
+                    'details' => count($backups).' backup(s) no total. O último backup foi criado há mais de '.round($hoursOld)." horas ({$latest['created_at']}).",
                     'recommendation' => 'Gere um novo backup local recente para garantir recuperação confiável.',
                 ];
             }
@@ -416,7 +416,7 @@ class BarberDoctorService
                 'category' => 'Resiliência & Backups',
                 'name' => 'Backups Locais em Disco',
                 'status' => 'ok',
-                'details' => count($backups)." backup(s) íntegros. Último criado há ".round($hoursOld, 1)." horas ({$latest['created_at']}).",
+                'details' => count($backups).' backup(s) íntegros. Último criado há '.round($hoursOld, 1)." horas ({$latest['created_at']}).",
                 'recommendation' => null,
             ];
         } catch (Throwable $e) {

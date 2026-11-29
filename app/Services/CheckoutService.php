@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Jobs\SendAppointmentWhatsAppJob;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Models\CashMovement;
@@ -157,6 +158,19 @@ class CheckoutService
                 'amount' => $grandTotal,
                 'date' => now()->toDateString(),
             ]);
+
+            $barbershop = Barbershop::query()->with('saasPlan')->find($lockedAppointment->barbershop_id);
+            if ($barbershop
+                && $barbershop->isWhatsAppConnected()
+                && $barbershop->whatsapp_send_rating
+                && $barbershop->canUseWhatsAppAutomation()) {
+                SendAppointmentWhatsAppJob::dispatch(
+                    $barbershop->id,
+                    $lockedAppointment->id,
+                    WhatsAppNotificationService::TYPE_RATING,
+                    $barbershop->schema_name,
+                )->afterCommit();
+            }
 
             return $grandTotal;
         });

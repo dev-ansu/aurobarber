@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ClientAppointmentController;
 use App\Http\Controllers\DynamicPageController;
 use App\Http\Controllers\LandingLeadController;
 use App\Http\Controllers\SaasPaymentProofController;
@@ -171,6 +172,19 @@ Route::get('/{slug}/manifest.json', function (string $slug) {
         'icons' => $icons,
     ])->header('Content-Type', 'application/manifest+json');
 })->name('barbershop.manifest');
+
+// 3.1 Autoatendimento do Cliente (Consultar, Reagendar ou Cancelar via token único)
+Route::get('/{slug}/agendamento/{token}', [ClientAppointmentController::class, 'show'])
+    ->middleware('throttle:booking-slots')
+    ->name('appointment.manage.show');
+
+Route::post('/{slug}/agendamento/{token}/cancelar', [ClientAppointmentController::class, 'cancel'])
+    ->middleware('throttle:booking-submission')
+    ->name('appointment.manage.cancel');
+
+Route::post('/{slug}/agendamento/{token}/reagendar', [ClientAppointmentController::class, 'reschedule'])
+    ->middleware('throttle:booking-submission')
+    ->name('appointment.manage.reschedule');
 
 // Rota de Agendamento / Página Dinâmica CMS (com restrição para evitar colisão com painéis e rotas internas)
 Route::get('/{slug}', [DynamicPageController::class, 'show'])
