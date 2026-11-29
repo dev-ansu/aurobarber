@@ -2,6 +2,8 @@
     $shop = $this->barbershop;
     $status = $shop?->whatsapp_status ?? 'disconnected';
     $isConnected = $shop?->isWhatsAppConnected() ?? false;
+    $qrCodeBase64 = $this->qrCodeBase64;
+    $pairingCode = $this->pairingCode;
 @endphp
 
 <div class="space-y-5">

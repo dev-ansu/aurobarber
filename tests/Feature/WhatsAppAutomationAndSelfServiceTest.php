@@ -1,17 +1,21 @@
 <?php
 
+use App\Filament\Pages\WhatsAppAutomationPage;
 use App\Jobs\SendAppointmentWhatsAppJob;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Models\Professional;
 use App\Models\SaasPlan;
 use App\Models\Service;
+use App\Models\User;
 use App\Services\CheckoutService;
 use App\Services\EvolutionApiService;
 use App\Services\WhatsAppNotificationService;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -318,4 +322,25 @@ test('client self service allows rescheduling and cancelling within policy and b
         ->assertSessionHas('error');
 
     expect($lateAppointment->fresh()->status)->toBe('confirmed');
+});
+
+test('whatsapp automation filament page renders and saves settings', function () {
+    [$shop] = makeWhatsAppShop();
+
+    $owner = User::factory()->create([
+        'name' => 'Dono Teste',
+        'role' => 'owner',
+        'barbershop_id' => $shop->id,
+    ]);
+    $shop->users()->attach($owner->id);
+
+    $this->actingAs($owner);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    Filament::setTenant($shop, isQuiet: true);
+
+    Livewire::test(WhatsAppAutomationPage::class)
+        ->assertSuccessful()
+        ->assertSee('Conexão do WhatsApp da Barbearia')
+        ->call('saveSettings')
+        ->assertHasNoErrors();
 });
