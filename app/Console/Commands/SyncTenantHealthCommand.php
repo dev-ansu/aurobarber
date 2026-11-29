@@ -118,6 +118,9 @@ class SyncTenantHealthCommand extends Command
             return [$schema];
         }
 
-        return $tenantService->getAllTenantSchemas();
+        return array_values(array_map(
+            static fn (array $tenant): string => (string) $tenant['name'],
+            $tenantService->listTenants()
+        ));
     }
 }
