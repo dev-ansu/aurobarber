@@ -220,6 +220,42 @@ class ClubManagementPage extends Page
             ->send();
     }
 
+    public function deletePlan(int $planId): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $shop = $this->barbershop;
+        if (! $shop) {
+            return;
+        }
+
+        $plan = ClubPlan::query()->where('barbershop_id', $shop->id)->findOrFail($planId);
+
+        $hasActiveSubscriptions = ClientSubscription::query()
+            ->where('barbershop_id', $shop->id)
+            ->where('club_plan_id', $plan->id)
+            ->where('status', 'active')
+            ->exists();
+
+        if ($hasActiveSubscriptions) {
+            Notification::make()
+                ->title('Não é possível excluir este plano')
+                ->body('Cancele primeiro as assinaturas ativas vinculadas a este plano (ou apenas pause o plano para não receber novos assinantes).')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $planName = $plan->name;
+        $plan->delete();
+
+        Notification::make()
+            ->title("Plano \"{$planName}\" excluído com sucesso!")
+            ->success()
+            ->send();
+    }
+
     public function createSubscription(): void
     {
         abort_unless(static::canAccess(), 403);
