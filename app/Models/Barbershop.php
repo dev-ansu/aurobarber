@@ -66,6 +66,9 @@ class Barbershop extends Model
         'max_units',
         'has_unrestricted_access',
         'max_professionals',
+        'whatsapp_auto_birthday',
+        'whatsapp_daily_owner_summary',
+        'whatsapp_owner_summary_last_sent_date',
     ];
 
     protected $casts = [
@@ -86,6 +89,9 @@ class Barbershop extends Model
         'whatsapp_send_reminder' => 'boolean',
         'whatsapp_reminder_hours' => 'integer',
         'whatsapp_send_rating' => 'boolean',
+        'whatsapp_auto_birthday' => 'boolean',
+        'whatsapp_daily_owner_summary' => 'boolean',
+        'whatsapp_owner_summary_last_sent_date' => 'date',
         'allow_client_self_service' => 'boolean',
         'client_cancel_min_hours' => 'integer',
         'onboarding_completed_at' => 'datetime',

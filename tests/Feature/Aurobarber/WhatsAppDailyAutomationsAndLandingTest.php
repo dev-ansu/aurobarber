@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Appointment;
+use App\Models\Barbershop;
+use App\Models\BarbershopClient;
+use App\Models\CashMovement;
+use App\Models\Professional;
+use App\Models\Service;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+test('landing page displays 14-day trial and highlights whatsapp automation and club', function () {
+    $response = $this->get('/');
+
+    $response->assertOk()
+        ->assertSee('WhatsApp Automático')
+        ->assertSee('Clube de Assinatura')
+        ->assertSee('14 dias')
+        ->assertDontSee('teste grátis de 7 dias');
+});
+
+test('send birthday messages command sends once per day for opted-in connected barbershops', function () {
+    config([
+        'services.evolution.url' => 'https://evolution.example.test',
+        'services.evolution.api_key' => 'test-key',
+    ]);
+
+    Http::fake([
+        'https://evolution.example.test/message/sendText/*' => Http::response(['key' => ['id' => 'msg-1']], 200),
+    ]);
+
+    $shop = Barbershop::create([
+        'name' => 'Barbearia Aniversário',
+        'slug' => 'barbearia-aniversario',
+        'is_active' => true,
+        'license_status' => 'active',
+        'license_expires_at' => now()->addDays(30),
+        'whatsapp_status' => 'open',
+        'whatsapp_instance_name' => 'aurobarber_aniversario',
+        'whatsapp_auto_birthday' => true,
+    ]);
+
+    $birthdayClient = BarbershopClient::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Carlos Aniversariante',
+        'phone' => '85999112233',
+        'birth_date' => now()->subYears(28)->toDateString(),
+    ]);
+
+    BarbershopClient::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Outro Dia',
+        'phone' => '85999445566',
+        'birth_date' => now()->addDays(3)->subYears(25)->toDateString(),
+    ]);
+
+    $this->artisan('aurobarber:send-birthday-messages')
+        ->expectsOutput('Mensagens de aniversário enviadas: 1.')
+        ->assertSuccessful();
+
+    // Segunda execução no mesmo dia deve ser idempotente (0 envios)
+    $this->artisan('aurobarber:send-birthday-messages')
+        ->expectsOutput('Mensagens de aniversário enviadas: 0.')
+        ->assertSuccessful();
+
+    expect($birthdayClient->fresh()->last_retention_contact_at)->not->toBeNull();
+    Http::assertSentCount(1);
+});
+
+test('send daily owner summary command sends financial closing once per day', function () {
+    config([
+        'services.evolution.url' => 'https://evolution.example.test',
+        'services.evolution.api_key' => 'test-key',
+    ]);
+
+    Http::fake([
+        'https://evolution.example.test/message/sendText/*' => Http::response(['key' => ['id' => 'msg-summary']], 200),
+    ]);
+
+    $owner = User::create([
+        'name' => 'Dono Resumo',
+        'email' => 'dono-resumo@example.test',
+        'phone' => '85988001122',
+        'password' => 'password',
+        'role' => 'owner',
+        'is_active' => true,
+    ]);
+
+    $shop = Barbershop::create([
+        'name' => 'Barbearia Resumo',
+        'slug' => 'barbearia-resumo',
+        'owner_id' => $owner->id,
+        'is_active' => true,
+        'license_status' => 'active',
+        'license_expires_at' => now()->addDays(30),
+        'whatsapp_status' => 'open',
+        'whatsapp_instance_name' => 'aurobarber_resumo',
+        'whatsapp_daily_owner_summary' => true,
+    ]);
+
+    $prof = Professional::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'João',
+        'is_active' => true,
+    ]);
+    $service = Service::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Corte',
+        'price' => 50,
+        'duration_minutes' => 30,
+        'is_active' => true,
+    ]);
+
+    Appointment::create([
+        'barbershop_id' => $shop->id,
+        'professional_id' => $prof->id,
+        'service_id' => $service->id,
+        'service_price' => 50,
+        'products_total' => 25,
+        'commission_rate' => 50,
+        'commission_amount' => 25,
+        'scheduled_at' => now()->setTime(10, 0),
+        'ends_at' => now()->setTime(10, 30),
+        'client_name' => 'Cliente Hoje',
+        'client_phone' => '85988112233',
+        'status' => 'completed',
+    ]);
+
+    CashMovement::create([
+        'barbershop_id' => $shop->id,
+        'type' => 'inflow',
+        'description' => 'Corte + Pomada',
+        'amount' => 75,
+        'payment_method' => 'pix',
+        'date' => now()->toDateString(),
+    ]);
+
+    $this->artisan('aurobarber:send-daily-owner-summary')
+        ->expectsOutput('Resumos diários enviados: 1.')
+        ->assertSuccessful();
+
+    // Segunda execução no mesmo dia deve ser idempotente (0 envios)
+    $this->artisan('aurobarber:send-daily-owner-summary')
+        ->expectsOutput('Resumos diários enviados: 0.')
+        ->assertSuccessful();
+
+    expect($shop->fresh()->whatsapp_owner_summary_last_sent_date?->toDateString())->toBe(now()->toDateString());
+    Http::assertSentCount(1);
+});

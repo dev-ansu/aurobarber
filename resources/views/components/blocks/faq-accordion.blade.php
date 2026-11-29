@@ -28,8 +28,16 @@
             'answer' => 'Sim! O AuroBarber conta com módulo de Comanda e Balcão completo. Enquanto o cliente corta o cabelo, você adiciona cervejas ou cosméticos na comanda dele, dando baixa em tempo real no seu estoque.'
         ],
         [
-            'question' => 'Como funciona o teste grátis de 7 dias?',
-            'answer' => 'Basta clicar em qualquer botão de contratação ou demonstração e preencher seus dados. Nossa equipe criará seu ambiente na hora para você testar com seus barbeiros e clientes sem nenhum compromisso.'
+            'question' => 'Como funciona a automação de WhatsApp do AuroBarber?',
+            'answer' => 'Você conecta o próprio WhatsApp da barbearia escaneando um QR Code direto no painel, sem pagar taxa por mensagem. O sistema envia automaticamente confirmação do agendamento (com link para o cliente reagendar ou cancelar), lembrete antes do horário para zerar faltas, pedido de avaliação 5 estrelas após o corte, parabéns automático para aniversariantes e resumo diário do faturamento no WhatsApp do dono.'
+        ],
+        [
+            'question' => 'Consigo criar um Clube de Assinatura mensal de cortes para meus clientes?',
+            'answer' => 'Sim! Você cria planos mensais (ex.: Corte Ilimitado ou 4 cortes/mês), vincula os assinantes e o caixa reconhece automaticamente quando o cliente é do clube — zerando a cobrança no balcão sem duplicar receita e preservando integralmente a comissão do barbeiro.'
+        ],
+        [
+            'question' => 'Como funciona o teste grátis de 14 dias?',
+            'answer' => 'Clique em "Começar Teste Grátis", preencha os dados da sua barbearia e valide o código de 6 dígitos. Em menos de 3 minutos seu ambiente exclusivo fica pronto com link de agendamento, equipe e serviços para você testar tudo por 14 dias sem compromisso e sem cartão de crédito.'
         ],
     ];
 @endphp
