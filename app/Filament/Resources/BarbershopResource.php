@@ -266,6 +266,8 @@ class BarbershopResource extends Resource
                                         if ($state && ($plan = SaasPlan::query()->find($state))) {
                                             $set('monthly_price', (float) $plan->monthly_price);
                                             $set('max_units', (int) $plan->max_units);
+                                        } else {
+                                            $set('max_units', null);
                                         }
                                     })
                                     ->helperText('Selecione o plano contratado pela barbearia. O valor mensal e cota de unidades são preenchidos automaticamente e podem ser personalizados abaixo.')
@@ -283,7 +285,14 @@ class BarbershopResource extends Resource
                                     ->numeric()
                                     ->integer()
                                     ->minValue(1)
-                                    ->placeholder('Ex: 1 (padrão) ou personalizado (ex: 3, 5, 10)')
+                                    ->placeholder(function (Get $get): string {
+                                        $planId = $get('saas_plan_id');
+                                        if ($planId && ($plan = SaasPlan::query()->find($planId))) {
+                                            return "Herdado do plano ({$plan->name}): {$plan->max_units} un.";
+                                        }
+
+                                        return 'Ex: 1 (padrão) ou personalizado (ex: 3, 5, 10)';
+                                    })
                                     ->disabled(fn (Get $get): bool => (bool) $get('has_unrestricted_access'))
                                     ->helperText(fn (Get $get): string => (bool) $get('has_unrestricted_access')
                                         ? 'Desabilitado porque o Cliente VIP possui unidades ilimitadas.'

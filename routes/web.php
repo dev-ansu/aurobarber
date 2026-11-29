@@ -49,12 +49,20 @@ Route::post('/landing/lead', [LandingLeadController::class, 'store'])
     ->middleware('throttle:landing-leads')
     ->name('landing.lead.store');
 
-// 1.1.1 Cadastro Self-Service com Teste Grátis (Trial)
+// 1.1.1 Cadastro Self-Service com Teste Grátis (Trial) + Verificação OTP
 Route::get('/comecar', [SelfServiceTrialController::class, 'show'])
     ->name('trial.signup.show');
 Route::post('/comecar', [SelfServiceTrialController::class, 'store'])
     ->middleware('throttle:trial-signup')
     ->name('trial.signup.store');
+Route::get('/comecar/verificar', [SelfServiceTrialController::class, 'showVerify'])
+    ->name('trial.verify.show');
+Route::post('/comecar/verificar', [SelfServiceTrialController::class, 'verify'])
+    ->middleware('throttle:trial-signup')
+    ->name('trial.verify.submit');
+Route::post('/comecar/reenviar', [SelfServiceTrialController::class, 'resend'])
+    ->middleware('throttle:trial-signup')
+    ->name('trial.verify.resend');
 Route::redirect('/teste-gratis', '/comecar');
 
 // 1.2 Páginas Legais Institucionais (Termos de Uso e Política de Privacidade LGPD)
