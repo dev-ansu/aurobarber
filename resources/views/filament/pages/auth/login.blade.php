@@ -210,11 +210,21 @@
                 </div>
 
                 @if (! $isSaas && ! $isMfa)
-                    <div class="mt-5 border-t border-slate-200/80 dark:border-slate-800 pt-4 text-center text-xs text-slate-600 dark:text-slate-400">
-                        Ainda não tem conta?
-                        <a href="{{ route('trial.signup.show') }}" class="font-semibold text-amber-600 dark:text-amber-400 hover:underline">
-                            Começar teste grátis por {{ config('services.saas_master.trial_days', 14) }} dias &rarr;
-                        </a>
+                    <div class="mt-5 border-t border-slate-200/80 dark:border-slate-800 pt-4 text-center text-xs text-slate-600 dark:text-slate-400 space-y-2.5">
+                        <div>
+                            Ainda não tem conta?
+                            <a href="{{ route('trial.signup.show') }}" class="font-semibold text-amber-600 dark:text-amber-400 hover:underline">
+                                Começar teste grátis por {{ config('services.saas_master.trial_days', 14) }} dias &rarr;
+                            </a>
+                        </div>
+
+                        @if (config('demo.enabled', true) && config('demo.show_login_hints', true))
+                            <div>
+                                <a href="{{ route('demo.enter') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-600 dark:text-amber-300 hover:bg-amber-500/20 transition">
+                                    Testar painel em 1 clique (Demonstração) &rarr;
+                                </a>
+                            </div>
+                        @endif
                     </div>
                 @endif
             </div>

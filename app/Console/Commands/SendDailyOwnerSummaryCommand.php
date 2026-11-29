@@ -41,7 +41,7 @@ class SendDailyOwnerSummaryCommand extends Command
         $sent = 0;
 
         foreach ($barbershops as $barbershop) {
-            if (! $barbershop->isLicenseActive() || ! $barbershop->canUseWhatsAppAutomation()) {
+            if (! $barbershop->isLicenseActive() || ! $barbershop->canSendRealWhatsApp()) {
                 continue;
             }
 

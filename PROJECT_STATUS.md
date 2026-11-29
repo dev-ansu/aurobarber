@@ -5,11 +5,19 @@
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (120 testes Pest, 676 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (124 testes Pest, 730 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Ambiente de Demonstração Resetável, Auto-Login Seguro e Blindagem Anti-Abuso:**
+  - Criada configuração centralizada `config/demo.php` e helpers `Barbershop::isDemo()`, `Barbershop::canSendRealWhatsApp()` e `User::isDemoAccount()`.
+  - Implementado auto-login seguro (`DemoAutoLoginController`): página de entrada em 1 clique (`/demo/painel`), endpoint `POST /demo/entrar` (CSRF + `throttle:15,1`) e link comercial criptograficamente assinado `GET /demo/acesso` (`signed` + `throttle:15,1`), além de atalho na tela `/admin/login` e banner informativo no topo do `/admin/demo`.
+  - **Blindagem total do WhatsApp na demo:** bloqueio em profundidade na `EvolutionApiService` (rejeitando `Barbershop::demoInstanceName()`) e em todos os pontos de disparo (`WhatsAppAutomationPage`, `WhatsAppNotificationService`, `BookingController`, `CheckoutService`, `ClientRetentionPage`, `ClubManagementPage` e comandos cron).
+  - **Travas anti-abuso no servidor:** bloqueio de troca de senha/e-mail/2FA e reset de senha por e-mail para contas demo (`EditOwnProfile`, `User`), travamento de `slug` e uploads de imagens (`EditBarbershopProfile`, `ServiceResource`), bloqueio de criação de filiais (`RegisterBarbershop`), bloqueio de edição/exclusão de contas demo e limite de usuários (`UserResource`), e bloqueio de comprovantes PIX / troca de plano SaaS (`ClientSubscriptionPage`, `TenantSaasPaymentController`).
+  - Evoluído `aurobarber:seed-demo-barbershop --reset` para reset completo (barbearia, usuários Proprietário + Barbeiro, cargos, 6 serviços, 4 produtos, 6 clientes com aniversariante e clientes sumidos, 2 planos/assinaturas do Clube, agenda e caixa do dia), agendado a cada 3 horas em `routes/console.php`, com botões **"Resetar Demo"** e **"Link Auto-Login"** no painel `/saas` (`BarbershopResource`).
+  - Adicionada suíte dedicada `tests/Feature/Aurobarber/DemoEnvironmentTest.php`.
 
 - **Vitrine Pública da Barbearia (`/{slug}`) Evoluída:**
   - Upload de foto por serviço (`services.image_url`, migration `2026_11_29_180000_add_image_url_to_services_table`) com validação de imagem JPG/PNG/WebP e limite máximo de **5 MB** (`maxSize(5120)`) + editor no `ServiceResource`.

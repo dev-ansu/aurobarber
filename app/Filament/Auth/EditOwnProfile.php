@@ -6,6 +6,7 @@ use App\Models\Barbershop;
 use Filament\Auth\Pages\EditProfile;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -44,6 +45,26 @@ class EditOwnProfile extends EditProfile
         return auth()->check();
     }
 
+    protected function isDemoUser(): bool
+    {
+        return (bool) auth()->user()?->isDemoAccount();
+    }
+
+    public function save(): void
+    {
+        if ($this->isDemoUser()) {
+            Notification::make()
+                ->title('Ação bloqueada no Modo Demonstração')
+                ->body('Não é permitido alterar e-mail, senha ou 2FA da conta de demonstração.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        parent::save();
+    }
+
     public static function getLabel(): string
     {
         return 'Meu Perfil & Segurança';
@@ -75,12 +96,13 @@ class EditOwnProfile extends EditProfile
 
     public function form(Schema $schema): Schema
     {
-        $mfaComponent = $this->getMultiFactorAuthenticationContentComponent();
+        $isDemo = $this->isDemoUser();
+        $mfaComponent = $isDemo ? null : $this->getMultiFactorAuthenticationContentComponent();
 
         return $schema
             ->components([
                 Tabs::make('Perfil & Segurança')
-                    ->tabs([
+                    ->tabs(array_values(array_filter([
                         Tab::make('Dados Pessoais')
                             ->icon('heroicon-o-user')
                             ->schema([
@@ -88,12 +110,15 @@ class EditOwnProfile extends EditProfile
                                     ->label('Nome Completo')
                                     ->required()
                                     ->maxLength(255)
+                                    ->disabled($isDemo)
                                     ->columnSpanFull(),
 
-                                $this->getEmailFormComponent()->columnSpanFull(),
+                                $this->getEmailFormComponent()
+                                    ->disabled($isDemo)
+                                    ->columnSpanFull(),
                             ]),
 
-                        Tab::make('Segurança & Senha')
+                        $isDemo ? null : Tab::make('Segurança & Senha')
                             ->icon('heroicon-o-key')
                             ->schema([
                                 $this->getPasswordFormComponent(),
@@ -101,12 +126,12 @@ class EditOwnProfile extends EditProfile
                                 $this->getCurrentPasswordFormComponent(),
                             ]),
 
-                        Tab::make('Autenticação em Duas Etapas (2FA)')
+                        $isDemo ? null : Tab::make('Autenticação em Duas Etapas (2FA)')
                             ->icon('heroicon-o-shield-check')
                             ->schema(array_filter([
                                 $mfaComponent,
                             ])),
-                    ])
+                    ])))
                     ->columnSpanFull(),
             ]);
     }

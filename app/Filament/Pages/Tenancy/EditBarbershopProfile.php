@@ -65,6 +65,9 @@ class EditBarbershopProfile extends EditTenantProfile
                                     ->label('Link Exclusivo (Slug)')
                                     ->prefix('barber.aurosoft.com.br/')
                                     ->required()
+                                    ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                                    ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
+                                    ->helperText(fn (): ?string => filament()->getTenant()?->isDemo() ? 'No ambiente de demonstração o link /demo é protegido.' : null)
                                     ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
                                     ->rule(Rule::notIn(RegisterBarbershop::RESERVED_SLUGS))
                                     ->unique(
@@ -93,7 +96,9 @@ class EditBarbershopProfile extends EditTenantProfile
                                     ->image()
                                     ->disk('public')
                                     ->directory('barbershops/logos')
-                                    ->helperText('Exibida no topo do sistema e na página pública de agendamento.')
+                                    ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                                    ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
+                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo() ? 'Upload de imagens desativado no Modo Demonstração.' : 'Exibida no topo do sistema e na página pública de agendamento.')
                                     ->columnSpanFull(),
 
                                 FileUpload::make('banner_url')
@@ -101,6 +106,9 @@ class EditBarbershopProfile extends EditTenantProfile
                                     ->image()
                                     ->disk('public')
                                     ->directory('barbershops/banners')
+                                    ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                                    ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
+                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo() ? 'Upload de imagens desativado no Modo Demonstração.' : 'Exibido como imagem de destaque na página pública.')
                                     ->columnSpanFull(),
 
                                 Textarea::make('description')

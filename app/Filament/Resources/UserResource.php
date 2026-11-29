@@ -20,6 +20,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 
 class UserResource extends Resource
@@ -45,6 +46,36 @@ class UserResource extends Resource
         return filament()->getTenant() !== null
             && auth()->user()?->role !== 'master_admin'
             && ! auth()->user()?->isRestrictedBarber();
+    }
+
+    public static function canCreate(): bool
+    {
+        $tenant = filament()->getTenant();
+        if ($tenant instanceof Barbershop && $tenant->isDemo()) {
+            $maxUsers = (int) config('demo.limits.users', 5);
+
+            return static::getEloquentQuery()->count() < $maxUsers;
+        }
+
+        return parent::canCreate();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        if ($record instanceof User && $record->isDemoAccount() && auth()->user()?->role !== 'master_admin') {
+            return false;
+        }
+
+        return parent::canEdit($record);
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        if ($record instanceof User && $record->isDemoAccount()) {
+            return false;
+        }
+
+        return parent::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder

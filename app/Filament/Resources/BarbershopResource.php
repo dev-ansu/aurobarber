@@ -25,6 +25,8 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
@@ -548,6 +550,52 @@ class BarbershopResource extends Resource
                     ->visible(fn (Barbershop $record): bool => ! $record->trashed())
                     ->url(fn (Barbershop $record): string => url("/admin/{$record->slug}"))
                     ->openUrlInNewTab(),
+
+                Action::make('reset_demo')
+                    ->label('Resetar Demo')
+                    ->icon('heroicon-m-arrow-path')
+                    ->color('warning')
+                    ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
+                    ->requiresConfirmation()
+                    ->modalHeading('Resetar Ambiente de Demonstração?')
+                    ->modalDescription('Todos os agendamentos, clientes, vendas, usuários extras e alterações da barbearia demo serão limpos e restaurados para o estado inicial.')
+                    ->modalSubmitActionLabel('Resetar Agora')
+                    ->action(function (): void {
+                        Artisan::call('aurobarber:seed-demo-barbershop', ['--reset' => true]);
+
+                        Notification::make()
+                            ->title('Ambiente de Demonstração resetado!')
+                            ->body('Dados fictícios, usuários padrão e configurações da demo foram restaurados.')
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('demo_autologin_link')
+                    ->label('Link Auto-Login')
+                    ->icon('heroicon-m-link')
+                    ->color('success')
+                    ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
+                    ->modalHeading('Link Seguro de Auto-Login da Demonstração')
+                    ->modalDescription('Compartilhe o link abaixo com clientes interessados para entrada direta no painel demo em 1 clique (assinado criptograficamente).')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Fechar')
+                    ->form([
+                        Forms\Components\TextInput::make('owner_signed_url')
+                            ->label('Link Direto (Proprietário — 1 clique)')
+                            ->default(fn (): string => URL::signedRoute('demo.signed-login', ['perfil' => 'owner']))
+                            ->readOnly()
+                            ->columnSpanFull(),
+                        Forms\Components\TextInput::make('barber_signed_url')
+                            ->label('Link Direto (Barbeiro — 1 clique)')
+                            ->default(fn (): string => URL::signedRoute('demo.signed-login', ['perfil' => 'barber']))
+                            ->readOnly()
+                            ->columnSpanFull(),
+                        Forms\Components\TextInput::make('chooser_url')
+                            ->label('Página de Escolha de Perfil (/demo/painel)')
+                            ->default(fn (): string => url('/demo/painel'))
+                            ->readOnly()
+                            ->columnSpanFull(),
+                    ]),
 
                 Action::make('change_due_date')
                     ->label('Vencimento')

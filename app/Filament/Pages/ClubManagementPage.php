@@ -396,6 +396,16 @@ class ClubManagementPage extends Page
             return;
         }
 
+        if ($shop->isDemo()) {
+            Notification::make()
+                ->title('Disparo real desativado no Modo Demonstração')
+                ->body('Os lembretes automáticos via WhatsApp ficam bloqueados na demonstração para evitar abusos.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         if (! $shop->canUseWhatsAppAutomation()) {
             Notification::make()
                 ->title('Automação WhatsApp disponível a partir do Semestral Pro')

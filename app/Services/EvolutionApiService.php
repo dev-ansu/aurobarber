@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Barbershop;
 use App\Models\SaasSetting;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -51,6 +52,16 @@ class EvolutionApiService
         return $digits;
     }
 
+    public function isBlockedDemoInstance(string $instanceName): bool
+    {
+        $normalized = strtolower(trim($instanceName));
+        if ($normalized === '') {
+            return false;
+        }
+
+        return $normalized === strtolower(Barbershop::demoInstanceName());
+    }
+
     /**
      * Cria ou reconecta a instância na Evolution API v2 e retorna o QR Code (base64) ou status atual.
      *
@@ -58,6 +69,16 @@ class EvolutionApiService
      */
     public function createOrConnectInstance(string $instanceName): array
     {
+        if ($this->isBlockedDemoInstance($instanceName)) {
+            return [
+                'ok' => false,
+                'state' => 'disconnected',
+                'qrcode' => null,
+                'pairing_code' => null,
+                'message' => 'Modo Demonstração: a conexão real de WhatsApp está desativada neste ambiente.',
+            ];
+        }
+
         if (! $this->isConfigured()) {
             return [
                 'ok' => false,
@@ -139,6 +160,16 @@ class EvolutionApiService
      */
     public function connectInstance(string $instanceName): array
     {
+        if ($this->isBlockedDemoInstance($instanceName)) {
+            return [
+                'ok' => false,
+                'state' => 'disconnected',
+                'qrcode' => null,
+                'pairing_code' => null,
+                'message' => 'Modo Demonstração: a geração de QR Code está desativada neste ambiente.',
+            ];
+        }
+
         if (! $this->isConfigured()) {
             return [
                 'ok' => false,
@@ -194,7 +225,7 @@ class EvolutionApiService
      */
     public function fetchConnectionState(string $instanceName): string
     {
-        if (! $this->isConfigured()) {
+        if ($this->isBlockedDemoInstance($instanceName) || ! $this->isConfigured()) {
             return 'disconnected';
         }
 
@@ -223,7 +254,7 @@ class EvolutionApiService
      */
     public function logoutInstance(string $instanceName): bool
     {
-        if (! $this->isConfigured()) {
+        if ($this->isBlockedDemoInstance($instanceName) || ! $this->isConfigured()) {
             return false;
         }
 
@@ -248,6 +279,13 @@ class EvolutionApiService
      */
     public function sendText(string $instanceName, string $phone, string $text): array
     {
+        if ($this->isBlockedDemoInstance($instanceName)) {
+            return [
+                'ok' => false,
+                'message' => 'Modo Demonstração: disparos reais de WhatsApp estão desativados neste ambiente.',
+            ];
+        }
+
         if (! $this->isConfigured()) {
             return [
                 'ok' => false,

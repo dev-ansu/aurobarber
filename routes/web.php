@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ClientAppointmentController;
+use App\Http\Controllers\DemoAutoLoginController;
 use App\Http\Controllers\DynamicPageController;
 use App\Http\Controllers\LandingLeadController;
 use App\Http\Controllers\SaasPaymentProofController;
@@ -65,6 +66,16 @@ Route::post('/comecar/reenviar', [SelfServiceTrialController::class, 'resend'])
     ->middleware('throttle:trial-signup')
     ->name('trial.verify.resend');
 Route::redirect('/teste-gratis', '/comecar');
+
+// 1.1.2 Ambiente de Demonstração — Auto-login seguro (POST com CSRF + link assinado)
+Route::get('/demo/painel', [DemoAutoLoginController::class, 'show'])
+    ->name('demo.enter');
+Route::post('/demo/entrar', [DemoAutoLoginController::class, 'login'])
+    ->middleware('throttle:15,1')
+    ->name('demo.autologin');
+Route::get('/demo/acesso', [DemoAutoLoginController::class, 'signedLogin'])
+    ->middleware(['signed', 'throttle:15,1'])
+    ->name('demo.signed-login');
 
 // 1.2 Páginas Legais Institucionais (Termos de Uso e Política de Privacidade LGPD)
 Route::get('/termos', function () {
