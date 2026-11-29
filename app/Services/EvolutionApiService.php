@@ -278,6 +278,46 @@ class EvolutionApiService
         }
     }
 
+    /**
+     * Verifica na Evolution API v2 se um telefone possui conta ativa no WhatsApp.
+     * Retorna true (existe), false (não existe) ou null (não foi possível verificar).
+     */
+    public function checkWhatsAppNumber(string $instanceName, string $phone): ?bool
+    {
+        if (! $this->isConfigured() || trim($instanceName) === '') {
+            return null;
+        }
+
+        $normalizedPhone = $this->normalizePhone($phone);
+        if ($normalizedPhone === null) {
+            return false;
+        }
+
+        try {
+            $response = $this->client()->post('/chat/whatsappNumbers/'.rawurlencode($instanceName), [
+                'numbers' => [$normalizedPhone],
+            ]);
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $payload = $response->json();
+            if (is_array($payload) && isset($payload[0]) && is_array($payload[0]) && array_key_exists('exists', $payload[0])) {
+                return (bool) $payload[0]['exists'];
+            }
+
+            return null;
+        } catch (Throwable $e) {
+            Log::warning('Evolution API checkWhatsAppNumber exception', [
+                'instance' => $instanceName,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
     private function client(): PendingRequest
     {
         return Http::baseUrl((string) config('services.evolution.url'))

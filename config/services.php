@@ -58,6 +58,7 @@ return [
         'api_key' => env('EVOLUTION_API_KEY'),
         'timeout' => (int) env('EVOLUTION_API_TIMEOUT', 15),
         'instance_prefix' => env('EVOLUTION_INSTANCE_PREFIX', 'aurobarber'),
+        'system_instance' => env('EVOLUTION_SYSTEM_INSTANCE'),
     ],
 
 ];
