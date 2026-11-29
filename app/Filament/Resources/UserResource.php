@@ -109,6 +109,7 @@ class UserResource extends Resource
                                         'roles',
                                         'name',
                                         modifyQueryUsing: fn (Builder $query): Builder => $query
+                                            ->where('barbershop_id', filament()->getTenant()?->getKey() ?? -1)
                                             ->whereNotIn('name', ['super_admin', 'master_admin']),
                                     )
                                     ->multiple()

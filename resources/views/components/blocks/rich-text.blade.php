@@ -23,7 +23,7 @@
         @endif
 
         <div class="prose prose-invert prose-amber max-w-none text-slate-300 leading-relaxed">
-            {!! $content !!}
+            {!! \Illuminate\Support\Str::hasMacro('sanitizeHtml') ? \Illuminate\Support\Str::sanitizeHtml((string) $content) : e((string) $content) !!}
         </div>
     </div>
 </section>

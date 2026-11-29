@@ -8,6 +8,7 @@ use App\Models\Barbershop;
 use App\Models\BarbershopClient;
 use App\Services\EvolutionApiService;
 use App\Services\SensitiveClientData;
+use App\Services\SensitiveClientDataAccess;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -140,8 +141,45 @@ class ClientRetentionPage extends Page
         }
     }
 
+    public function canViewSensitiveContacts(): bool
+    {
+        return app(SensitiveClientDataAccess::class)->canView();
+    }
+
+    public function openManualWhatsApp(int $clientId, string $kind = 'reactivation'): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $access = app(SensitiveClientDataAccess::class);
+        abort_unless($access->canView(), 403, 'Você não tem permissão para visualizar o telefone deste cliente.');
+
+        $shop = $this->barbershop;
+        if (! $shop) {
+            return;
+        }
+
+        $client = BarbershopClient::query()->where('barbershop_id', $shop->id)->findOrFail($clientId);
+        $access->record($client, ['phone']);
+
+        $url = $this->manualWhatsAppUrl($client, $kind);
+        if (! $url) {
+            Notification::make()
+                ->title('Cliente sem telefone válido')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $this->js('window.open('.json_encode($url, JSON_UNESCAPED_SLASHES).', "_blank", "noopener,noreferrer")');
+    }
+
     public function manualWhatsAppUrl(BarbershopClient $client, string $kind = 'reactivation'): ?string
     {
+        if (! app(SensitiveClientDataAccess::class)->canView()) {
+            return null;
+        }
+
         $shop = $this->barbershop;
         $phone = $client->phone;
         if (! $shop || empty($phone)) {

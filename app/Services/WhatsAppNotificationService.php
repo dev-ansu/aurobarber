@@ -86,7 +86,9 @@ class WhatsAppNotificationService
             ? route('appointment.manage.show', ['slug' => $barbershop->slug, 'token' => $appointment->public_token])
             : url('/'.$barbershop->slug);
 
-        $ratingUrl = route('appointment.rate.show', ['appointment' => $appointment->id]);
+        $ratingUrl = $appointment->public_token
+            ? route('appointment.rate.show', ['slug' => $barbershop->slug, 'token' => $appointment->public_token])
+            : url('/'.$barbershop->slug);
 
         return strtr($template, [
             '{cliente}' => $appointment->client_name ?: 'Cliente',

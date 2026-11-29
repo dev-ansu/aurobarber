@@ -26,8 +26,7 @@ class VerifySaasWebhookSecret
 
         $providedSecret = $request->header('X-Auro-Secret')
             ?? $request->header('X-SaaS-Secret')
-            ?? $request->bearerToken()
-            ?? $request->input('secret');
+            ?? $request->bearerToken();
 
         if (! is_string($providedSecret) || ! hash_equals($expectedSecret, $providedSecret)) {
             return response()->json([

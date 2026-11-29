@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Roles\Pages;
 
 use App\Filament\Resources\Roles\RoleResource;
+use App\Models\Barbershop;
+use App\Models\Role;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -35,11 +37,21 @@ class EditRole extends EditRecord
             ->filter(fn (mixed $permission): bool => is_string($permission) && filled($permission))
             ->unique();
 
-        if (Utils::isTenancyEnabled() && Arr::has($data, Utils::getTenantModelForeignKey()) && filled($data[Utils::getTenantModelForeignKey()])) {
-            return Arr::only($data, ['name', 'guard_name', 'description', Utils::getTenantModelForeignKey()]);
+        $tenant = filament()->getTenant();
+        abort_unless($tenant instanceof Barbershop, 403);
+        abort_unless((int) $this->record->barbershop_id === (int) $tenant->getKey(), 403);
+
+        $result = Arr::only($data, ['name', 'guard_name', 'description']);
+        $result[Utils::getTenantModelForeignKey()] = $tenant->getKey();
+
+        // Impede renomear cargos protegidos do sistema mesmo via manipulação de payload
+        if (in_array($this->record->name, Role::PROTECTED_ROLE_NAMES, true)) {
+            $result['name'] = $this->record->name;
+        } elseif (in_array(strtolower(trim((string) ($result['name'] ?? ''))), ['super_admin', 'master_admin'], true)) {
+            abort(403, 'Nome de cargo reservado pelo sistema.');
         }
 
-        return Arr::only($data, ['name', 'guard_name', 'description']);
+        return $result;
     }
 
     protected function afterSave(): void

@@ -10,6 +10,7 @@ use App\Http\Controllers\TenantSaasPaymentController;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Rules\Turnstile;
+use App\Services\TenantService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -119,14 +120,54 @@ Route::get('/manifest.json', function (Request $request) {
     ])->header('Content-Type', 'application/manifest+json');
 })->name('pwa.manifest.admin');
 
-// 2. Avaliação Pós-Atendimento (1 a 5 Estrelas)
-Route::get('/avaliar/{appointment}', function (Appointment $appointment) {
+// 2. Avaliação Pós-Atendimento (1 a 5 Estrelas — isolada por tenant e token público)
+Route::get('/{slug}/avaliar/{token}', function (string $slug, string $token) {
+    $tenantService = app(TenantService::class);
+    $tenantService->switchToPublic();
+
+    $barbershop = Barbershop::query()
+        ->where('slug', $slug)
+        ->where('is_active', true)
+        ->firstOrFail();
+
+    if (! empty($barbershop->schema_name)) {
+        $tenantService->switchToTenant($barbershop->schema_name);
+    }
+
+    $appointment = Appointment::query()
+        ->where('barbershop_id', $barbershop->id)
+        ->where('is_blocked_slot', false)
+        ->where('public_token', $token)
+        ->firstOrFail();
+
+    abort_if($appointment->status !== 'completed', 404);
+
     $appointment->load(['barbershop', 'professional', 'service', 'services']);
 
     return view('public.rate-appointment', compact('appointment'));
 })->middleware(['throttle:public-rating'])->name('appointment.rate.show');
 
-Route::post('/avaliar/{appointment}', function (Request $request, Appointment $appointment) {
+Route::post('/{slug}/avaliar/{token}', function (Request $request, string $slug, string $token) {
+    $tenantService = app(TenantService::class);
+    $tenantService->switchToPublic();
+
+    $barbershop = Barbershop::query()
+        ->where('slug', $slug)
+        ->where('is_active', true)
+        ->firstOrFail();
+
+    if (! empty($barbershop->schema_name)) {
+        $tenantService->switchToTenant($barbershop->schema_name);
+    }
+
+    $appointment = Appointment::query()
+        ->where('barbershop_id', $barbershop->id)
+        ->where('is_blocked_slot', false)
+        ->where('public_token', $token)
+        ->firstOrFail();
+
+    abort_if($appointment->status !== 'completed', 404);
+
     if ($appointment->rated_at !== null) {
         return back()->with('rated_success', true)->with('already_rated', true);
     }

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\BarbershopResource\Pages;
 use App\Filament\Resources\BarbershopResource;
 use App\Models\Barbershop;
 use App\Models\User;
+use App\Services\TenantRoleService;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -39,7 +40,6 @@ class EditBarbershop extends EditRecord
                 'is_active' => true,
             ]);
 
-            $owner->assignRole('barbershop_owner');
             $data['owner_id'] = $owner->id;
         }
 
@@ -55,6 +55,11 @@ class EditBarbershop extends EditRecord
                     'is_primary' => true,
                 ],
             ]);
+
+            $ownerUser = User::query()->find($updated->owner_id);
+            if ($ownerUser instanceof User && $ownerUser->role !== 'master_admin') {
+                app(TenantRoleService::class)->assignRoleForBarbershop($ownerUser, $updated, 'barbershop_owner');
+            }
         }
 
         return $updated;

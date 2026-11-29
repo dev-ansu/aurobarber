@@ -97,6 +97,27 @@ class ClientAppointmentController extends Controller
             return back()->with('error', 'A barbearia não funciona neste dia da semana.');
         }
 
+        $shopStartStr = substr((string) ($openingHours['start_time'] ?? '08:00'), 0, 5);
+        $shopEndStr = substr((string) ($openingHours['end_time'] ?? '19:30'), 0, 5);
+        $prof = $appointment->professional;
+        $pStartStr = ($prof && $prof->work_start_time) ? substr((string) $prof->work_start_time, 0, 5) : $shopStartStr;
+        $pEndStr = ($prof && $prof->work_end_time) ? substr((string) $prof->work_end_time, 0, 5) : $shopEndStr;
+        $workStart = Carbon::createFromFormat('Y-m-d H:i', "{$validated['date']} {$pStartStr}");
+        $workEnd = Carbon::createFromFormat('Y-m-d H:i', "{$validated['date']} {$pEndStr}");
+
+        if ($newScheduledAt->lt($workStart) || $newEndsAt->gt($workEnd)) {
+            return back()->with('error', 'O horário escolhido está fora do expediente de atendimento.');
+        }
+
+        if ($prof && $prof->has_lunch_break && $prof->lunch_start_time && $prof->lunch_end_time) {
+            $lunchStart = Carbon::createFromFormat('Y-m-d H:i', "{$validated['date']} ".substr((string) $prof->lunch_start_time, 0, 5));
+            $lunchEnd = Carbon::createFromFormat('Y-m-d H:i', "{$validated['date']} ".substr((string) $prof->lunch_end_time, 0, 5));
+
+            if ($newScheduledAt->lt($lunchEnd) && $newEndsAt->gt($lunchStart)) {
+                return back()->with('error', 'Este profissional está em intervalo de almoço neste horário.');
+            }
+        }
+
         $conflictFound = false;
 
         DB::transaction(function () use ($barbershop, $appointment, $newScheduledAt, $newEndsAt, &$conflictFound): void {

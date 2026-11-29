@@ -11,6 +11,7 @@ use App\Models\BarbershopClient;
 use App\Models\Professional;
 use App\Models\User;
 use App\Services\LocalBackupManager;
+use App\Services\TenantRoleService;
 use App\Services\TenantService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -85,18 +87,9 @@ class SaasWebhookController extends Controller
                     'password' => Hash::make($validated['owner_password'] ?? Str::random(12)),
                     'phone' => $validated['phone'] ?? null,
                     'is_active' => true,
-                    'role' => 'barbershop_owner',
+                    'role' => 'owner',
                 ]
             );
-
-            // Garante atribuição do cargo barbershop_owner
-            if (method_exists($owner, 'assignRole') && ! $owner->hasRole('barbershop_owner')) {
-                try {
-                    $owner->assignRole('barbershop_owner');
-                } catch (Throwable) {
-                    // Ignora caso role já esteja associada
-                }
-            }
 
             $schemaName = 'tenant_'.str_replace('-', '_', $slug);
 
@@ -128,6 +121,8 @@ class SaasWebhookController extends Controller
                 $owner->update(['barbershop_id' => $barbershop->id]);
             }
 
+            app(TenantRoleService::class)->assignRoleForBarbershop($owner, $barbershop, 'barbershop_owner');
+
             // 3. Cria o schema PostgreSQL isolado e migra as tabelas
             $this->tenantService->createTenant($schemaName);
 
@@ -149,10 +144,11 @@ class SaasWebhookController extends Controller
 
         } catch (Throwable $e) {
             DB::rollBack();
+            Log::error('Falha ao provisionar barbearia via webhook SaaS', ['error' => $e->getMessage()]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Erro ao provisionar barbearia: '.$e->getMessage(),
+                'message' => 'Erro interno ao provisionar barbearia.',
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

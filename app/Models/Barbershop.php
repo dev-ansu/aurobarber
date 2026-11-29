@@ -616,6 +616,11 @@ class Barbershop extends Model
             ."Se precisar remarcar ou cancelar:\n{link}";
     }
 
+    public function roles(): HasMany
+    {
+        return $this->hasMany(Role::class, 'barbershop_id');
+    }
+
     public static function defaultRatingTemplate(): string
     {
         return "Obrigado pela visita na *{barbearia}*, {cliente}! 🙌\n\n"

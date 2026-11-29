@@ -5,8 +5,8 @@ namespace App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource;
 use App\Models\Barbershop;
 use App\Models\Professional;
+use App\Services\TenantRoleService;
 use Filament\Resources\Pages\CreateRecord;
-use Spatie\Permission\Models\Role;
 
 class CreateUser extends CreateRecord
 {
@@ -41,12 +41,9 @@ class CreateUser extends CreateRecord
                 ],
             ]);
 
-            // Se não tiver nenhum cargo selecionado, atribui o cargo 'barber' por padrão
+            // Se não tiver nenhum cargo selecionado, atribui o cargo 'barber' isolado da barbearia por padrão
             if (method_exists($this->record, 'roles') && $this->record->roles()->count() === 0) {
-                $barberRole = Role::where('name', 'barber')->first();
-                if ($barberRole) {
-                    $this->record->assignRole($barberRole);
-                }
+                app(TenantRoleService::class)->assignRoleForBarbershop($this->record, $tenant, 'barber');
             }
 
             // Se for um barbeiro restrito, vincula ou cria automaticamente a ficha de Barbeiro (Professional)

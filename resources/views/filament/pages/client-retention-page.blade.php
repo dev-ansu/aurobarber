@@ -71,7 +71,7 @@
                         @foreach ($inactiveClients as $client)
                             @php
                                 $daysAgo = $client->last_visit_at ? (int) $client->last_visit_at->diffInDays(now()) : 0;
-                                $manualUrl = $this->manualWhatsAppUrl($client, 'reactivation');
+                                $canOpenManualWhatsApp = $this->canViewSensitiveContacts() && filled($client->phone);
                             @endphp
                             <div class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
@@ -99,12 +99,10 @@
                                         </x-filament::button>
                                     @endif
 
-                                    @if ($manualUrl)
+                                    @if ($canOpenManualWhatsApp)
                                         <x-filament::button
-                                            tag="a"
-                                            href="{{ $manualUrl }}"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                            type="button"
+                                            wire:click="openManualWhatsApp({{ $client->id }}, 'reactivation')"
                                             size="xs"
                                             color="gray"
                                             outlined
@@ -138,7 +136,7 @@
                         @foreach ($birthdays as $client)
                             @php
                                 $isToday = $client->birth_date?->format('m-d') === now()->format('m-d');
-                                $manualUrl = $this->manualWhatsAppUrl($client, 'birthday');
+                                $canOpenManualWhatsApp = $this->canViewSensitiveContacts() && filled($client->phone);
                             @endphp
                             <div class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
@@ -167,12 +165,10 @@
                                         </x-filament::button>
                                     @endif
 
-                                    @if ($manualUrl)
+                                    @if ($canOpenManualWhatsApp)
                                         <x-filament::button
-                                            tag="a"
-                                            href="{{ $manualUrl }}"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                            type="button"
+                                            wire:click="openManualWhatsApp({{ $client->id }}, 'birthday')"
                                             size="xs"
                                             color="gray"
                                             outlined

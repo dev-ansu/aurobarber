@@ -40,7 +40,7 @@
             </a>
         @endif
     @else
-        <form method="POST" action="{{ route('appointment.rate.submit', $appointment->id) }}">
+        <form method="POST" action="{{ route('appointment.rate.submit', ['slug' => $barbershop->slug, 'token' => $appointment->public_token]) }}">
             @csrf
             {{-- Campo Honeypot anti-spam invisível --}}
             <div style="display:none; position:absolute; left:-9999px;">

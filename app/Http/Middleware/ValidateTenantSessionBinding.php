@@ -58,7 +58,7 @@ class ValidateTenantSessionBinding
 
         if (
             $currentTenant instanceof Barbershop
-            && $request->is('admin/*')
+            && ($request->is('admin/*') || $request->is('livewire/*') || $request->hasHeader('X-Livewire'))
             && method_exists($user, 'canAccessTenant')
             && ! $user->canAccessTenant($currentTenant)
         ) {

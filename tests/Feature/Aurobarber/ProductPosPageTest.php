@@ -154,7 +154,14 @@ test('pos prevents selling above stock and prevents underpayment', function () {
 test('barber with Sell:Product permission can sell in POS with commission but cannot create products', function () {
     [$tenant] = createPosTenantContext();
 
-    $barberRole = Role::findOrCreate('barber', 'web');
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    Filament::setTenant($tenant, isQuiet: true);
+
+    $barberRole = Role::firstOrCreate([
+        'name' => 'barber',
+        'guard_name' => 'web',
+        'barbershop_id' => $tenant->id,
+    ]);
     $sellPermission = Permission::findOrCreate('Sell:Product', 'web');
     $barberRole->givePermissionTo($sellPermission);
 

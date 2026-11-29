@@ -22,6 +22,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Models\UserTrustedDevice;
 use App\Services\TenantService;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -92,6 +93,18 @@ test('public models qualify public schema and tenant models stay unqualified on 
 });
 
 test('edit role ignores null description when extracting permissions and preserves description', function () {
+    $barbershop = Barbershop::create([
+        'name' => 'Barbearia Roles',
+        'slug' => 'barbearia-roles',
+    ]);
+    Filament::setTenant($barbershop, isQuiet: true);
+
+    $role = Role::create([
+        'name' => 'barber',
+        'guard_name' => 'web',
+        'barbershop_id' => $barbershop->id,
+    ]);
+
     $page = new class extends EditRole
     {
         public function callMutate(array $data): array
@@ -99,6 +112,7 @@ test('edit role ignores null description when extracting permissions and preserv
             return $this->mutateFormDataBeforeSave($data);
         }
     };
+    $page->record = $role;
 
     $mutated = $page->callMutate([
         'name' => 'barber',
@@ -112,6 +126,7 @@ test('edit role ignores null description when extracting permissions and preserv
         'name' => 'barber',
         'guard_name' => 'web',
         'description' => null,
+        'barbershop_id' => $barbershop->id,
     ])->and($page->permissions->values()->all())->toBe(['view_any_appointment']);
 });
 
