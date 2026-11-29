@@ -217,7 +217,7 @@
                     </label>
 
                     @if (! empty($turnstileSiteKey))
-                        <div class="cf-turnstile" data-sitekey="{{ $turnstileSiteKey }}" data-theme="dark"></div>
+                        <div class="cf-turnstile" data-sitekey="{{ $turnstileSiteKey }}" data-action="trial_signup" data-theme="dark"></div>
                     @endif
 
                     <button

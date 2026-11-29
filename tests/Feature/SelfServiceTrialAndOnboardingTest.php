@@ -109,3 +109,23 @@ test('quick onboarding filament page renders, updates data and completes onboard
     $professional = Professional::query()->where('barbershop_id', $shop->id)->first();
     expect($professional?->name)->toBe('Carlos Master');
 });
+
+test('purge test account command permanently deletes soft-deleted barbershop and owner user', function () {
+    ['user' => $owner, 'barbershop' => $shop] = app(TrialProvisioningService::class)->provision([
+        'barbershop_name' => 'Barbearia Temporaria',
+        'owner_name' => 'Teste Purge',
+        'owner_email' => 'purge@teste.local',
+        'whatsapp' => '85999998888',
+        'password' => 'SenhaForte@2026!',
+    ]);
+
+    $shop->delete(); // soft delete
+
+    $this->artisan('aurobarber:purge-test-account', [
+        '--email' => 'purge@teste.local',
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    expect(Barbershop::withTrashed()->where('id', $shop->id)->exists())->toBeFalse()
+        ->and(User::query()->where('id', $owner->id)->exists())->toBeFalse();
+});
