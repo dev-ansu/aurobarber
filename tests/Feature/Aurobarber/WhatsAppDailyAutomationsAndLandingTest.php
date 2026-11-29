@@ -7,6 +7,7 @@ use App\Models\Barbershop;
 use App\Models\BarbershopClient;
 use App\Models\CashMovement;
 use App\Models\Professional;
+use App\Models\SaasPlan;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -151,4 +152,37 @@ test('send daily owner summary command sends financial closing once per day', fu
 
     expect($shop->fresh()->whatsapp_owner_summary_last_sent_date?->toDateString())->toBe(now()->toDateString());
     Http::assertSentCount(1);
+});
+
+test('saas pricing ladder has solo plan with 1 professional limit and accurate annual copy', function () {
+    $plans = SaasPlan::query()->where('is_active', true)->orderBy('sort_order')->get();
+
+    expect($plans->pluck('slug')->all())->toBe(['solo', 'mensal', 'semestral', 'anual']);
+
+    $solo = $plans->firstWhere('slug', 'solo');
+    $anual = $plans->firstWhere('slug', 'anual');
+
+    expect((float) $solo->monthly_price)->toBe(49.90)
+        ->and($solo->max_professionals)->toBe(1)
+        ->and($solo->whatsapp_enabled)->toBeFalse()
+        ->and($anual->description)->not->toContain('2 meses grátis')
+        ->and($anual->description)->toContain('240');
+
+    $shop = Barbershop::create([
+        'name' => 'Barbearia Solo',
+        'slug' => 'barbearia-solo',
+        'saas_plan_id' => $solo->id,
+        'is_active' => true,
+    ]);
+
+    expect($shop->getAllowedProfessionals())->toBe(1)
+        ->and($shop->canAddProfessional())->toBeTrue();
+
+    Professional::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Barbeiro Único',
+        'is_active' => true,
+    ]);
+
+    expect($shop->fresh()->canAddProfessional())->toBeFalse();
 });

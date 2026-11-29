@@ -88,7 +88,7 @@ test('client subscription page displays active plan, supports early payment and 
     $this->actingAs($owner);
 
     Livewire::test(ClientSubscriptionPage::class)
-        ->assertSee('Plano Mensal')
+        ->assertSee('Plano Equipe')
         ->assertSee('Antecipar pagamento')
         ->call('showEarlyPayment')
         ->assertSet('earlyPaymentRequested', true)

@@ -441,7 +441,16 @@ class Barbershop extends Model
             return null;
         }
 
-        return $this->max_professionals !== null ? (int) $this->max_professionals : null;
+        if ($this->max_professionals !== null) {
+            return (int) $this->max_professionals;
+        }
+
+        $plan = $this->relationLoaded('saasPlan') ? $this->saasPlan : $this->saasPlan()->first();
+        if ($plan && $plan->max_professionals !== null) {
+            return (int) $plan->max_professionals;
+        }
+
+        return null;
     }
 
     /**

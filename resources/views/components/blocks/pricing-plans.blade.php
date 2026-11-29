@@ -29,10 +29,18 @@
             <p class="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed">
                 {{ $subtitle }}
             </p>
+            <div class="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300">
+                <span>💡</span>
+                <span>Sem taxa por barbeiro adicional a partir do Plano Equipe — economize até R$ 200/mês comparado a apps por cadeira.</span>
+            </div>
         </div>
 
         @if($saasPlans->isNotEmpty())
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto items-stretch">
+            <div @class([
+                'grid grid-cols-1 gap-6 mx-auto items-stretch',
+                'md:grid-cols-2 lg:grid-cols-4 max-w-7xl' => $saasPlans->count() >= 4,
+                'md:grid-cols-3 max-w-6xl' => $saasPlans->count() < 4,
+            ])>
                 @foreach($saasPlans as $plan)
                     @php
                         $isRecommended = (bool) $plan->is_featured || str_contains(mb_strtolower($plan->name), 'semestral');

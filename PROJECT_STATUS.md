@@ -5,11 +5,15 @@
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (117 testes Pest, 650 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (118 testes Pest, 661 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Grade de 4 Planos SaaS (Solo + Equipe + Semestral Pro + Anual VIP):**
+  - Adicionada coluna `max_professionals` em `public.saas_plans` (`SaasPlan`, `SaasPlanResource`), fallback em `Barbershop::getAllowedProfessionals()` e bloqueio no servidor em `CreateProfessional` para o **Plano Solo** (R\$ 49,90/mês, 1 profissional).
+  - Criada migration não destrutiva `2026_11_29_170000_add_solo_plan_and_update_saas_pricing_ladder` cadastrando o Plano Solo e atualizando Equipe (R\$ 89,90), Semestral Pro (R\$ 79,90 + WhatsApp Automático) e Anual VIP (R\$ 69,90 — economia real de R\$ 240/ano, 22% OFF), além de atualizar `pricing-plans.blade.php` para 4 colunas com ancoragem de economia por cadeira.
 
 - **Landing Page Comercial Atualizada + Automações Diárias WhatsApp (Aniversariantes & Resumo do Dono):**
   - Corrigidas todas as menções de teste grátis para **14 dias** (`faq-accordion`, `landing-lead-modal`, `CmsInitialContentSeeder` e sincronização da home salva em `public.pages`) e adicionados destaques para **WhatsApp Automático**, **Clube de Assinatura** e **Retenção Ativa**.

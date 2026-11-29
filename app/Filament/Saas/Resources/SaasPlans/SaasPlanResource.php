@@ -99,6 +99,14 @@ class SaasPlanResource extends Resource
                                         ->minValue(1)
                                         ->required()
                                         ->columnSpanFull(),
+                                    TextInput::make('max_professionals')
+                                        ->label('Limite de profissionais (vazio = ilimitado)')
+                                        ->numeric()
+                                        ->integer()
+                                        ->minValue(1)
+                                        ->nullable()
+                                        ->helperText('Ex.: 1 para o Plano Solo; deixe em branco para liberar barbeiros ilimitados.')
+                                        ->columnSpanFull(),
                                     TagsInput::make('features')
                                         ->label('Recursos exibidos no cartão do plano')
                                         ->placeholder('Digite um recurso e pressione Enter')

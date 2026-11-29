@@ -1,5 +1,11 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-11-29 — Grade de 4 Planos SaaS (Plano Solo + Ancoragem por Cadeira + Limite de Profissionais)
+
+- Adicionada coluna `max_professionals` em `public.saas_plans` via migration `2026_11_29_170000_add_solo_plan_and_update_saas_pricing_ladder`, cadastrando o **Plano Solo** (R\$ 49,90/mês, 1 profissional, 1 unidade) e atualizando os textos/degrau de valor de **Plano Equipe** (R\$ 89,90), **Semestral Pro** (R\$ 79,90 + WhatsApp Automático + até 3 unidades) e **Anual VIP** (R\$ 69,90 + economia real de R\$ 240/ano / 22% OFF + até 6 unidades).
+- Atualizados `SaasPlan`, `SaasPlanResource`, `Barbershop::getAllowedProfessionals()` e `CreateProfessional::mutateFormDataBeforeCreate()` para aplicar o limite de profissionais no servidor.
+- Atualizado `resources/views/components/blocks/pricing-plans.blade.php` para grid responsivo de 4 colunas (`lg:grid-cols-4`) com selo de ancoragem de economia por cadeira.
+
 ## 2026-11-29 — Landing Page (14 dias + WhatsApp/Clube) e Automações Diárias WhatsApp
 
 - Atualizados blocos da Landing Page ([faq-accordion.blade.php](resources/views/components/blocks/faq-accordion.blade.php), [modules-grid.blade.php](resources/views/components/blocks/modules-grid.blade.php), [comparison-table.blade.php](resources/views/components/blocks/comparison-table.blade.php), [landing-lead-modal.blade.php](resources/views/components/landing-lead-modal.blade.php)) e `CmsInitialContentSeeder` para corrigir o período de teste grátis para **14 dias** e destacar **WhatsApp Automático**, **Clube de Assinatura** e **Retenção Ativa**.
