@@ -336,7 +336,17 @@ class WhatsAppAutomationPage extends Page implements HasForms
         abort_unless(static::canAccess(), 403);
 
         $shop = $this->barbershop;
-        if (! $shop || ! $shop->isWhatsAppConnected()) {
+        if (! $shop || ! $shop->canUseWhatsAppAutomation()) {
+            Notification::make()
+                ->title('Recurso indisponível no plano atual')
+                ->body('A automação via WhatsApp está disponível a partir do plano Semestral Pro.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if (! $shop->isWhatsAppConnected()) {
             Notification::make()
                 ->title('Conecte o WhatsApp primeiro')
                 ->warning()

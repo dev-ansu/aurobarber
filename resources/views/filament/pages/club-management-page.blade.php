@@ -12,6 +12,25 @@
     @endphp
 
     <div x-data="{ activeTab: @entangle('activeTab') }" class="space-y-6">
+        @if (! $this->canUseClub)
+            <div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-sm text-amber-200 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="font-bold text-amber-100">Clube de Assinatura disponível a partir do Plano Equipe</p>
+                    <p class="text-xs text-amber-200/80 mt-1">
+                        Sua unidade está no Plano Solo. Faça upgrade para o Plano Equipe, Semestral Pro ou Anual VIP para criar planos recorrentes de corte/barba e aumentar sua receita previsível.
+                    </p>
+                </div>
+                @if ($shop)
+                    <a
+                        href="{{ url('/admin/' . $shop->slug . '/planos-de-licenciamento') }}"
+                        class="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 transition"
+                    >
+                        Ver Planos de Upgrade →
+                    </a>
+                @endif
+            </div>
+        @endif
+
         {{-- Navegação em Abas (Design System AuroBarber) --}}
         <div class="flex flex-wrap border-b border-gray-200 dark:border-gray-800">
             <button

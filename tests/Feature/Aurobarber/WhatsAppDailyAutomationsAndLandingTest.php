@@ -2,14 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Filament\Pages\ClientRetentionPage;
+use App\Filament\Pages\ClubManagementPage;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Models\BarbershopClient;
 use App\Models\CashMovement;
+use App\Models\ClubPlan;
 use App\Models\Professional;
 use App\Models\SaasPlan;
 use App\Models\Service;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 
@@ -184,5 +188,63 @@ test('saas pricing ladder has solo plan with 1 professional limit and accurate a
         'is_active' => true,
     ]);
 
-    expect($shop->fresh()->canAddProfessional())->toBeFalse();
+    expect($shop->fresh()->canAddProfessional())->toBeFalse()
+        ->and($shop->fresh()->canUseClubFeature())->toBeFalse()
+        ->and($shop->fresh()->canUseWhatsAppAutomation())->toBeFalse();
+
+    $equipe = $plans->firstWhere('slug', 'mensal');
+    $semestral = $plans->firstWhere('slug', 'semestral');
+
+    $shop->update(['saas_plan_id' => $equipe->id]);
+    expect($shop->fresh()->canAddProfessional())->toBeTrue()
+        ->and($shop->fresh()->canUseClubFeature())->toBeTrue()
+        ->and($shop->fresh()->canUseWhatsAppAutomation())->toBeFalse();
+
+    $shop->update(['saas_plan_id' => $semestral->id]);
+    expect($shop->fresh()->canUseWhatsAppAutomation())->toBeTrue();
+});
+
+test('solo plan blocks club creation and manual retention whatsapp via evolution api', function () {
+    Http::fake();
+
+    $solo = SaasPlan::query()->where('slug', 'solo')->firstOrFail();
+    $owner = User::create([
+        'name' => 'Dono Solo',
+        'email' => 'dono-solo-lock@example.test',
+        'password' => 'password',
+        'role' => 'owner',
+        'is_active' => true,
+    ]);
+    $shop = Barbershop::create([
+        'name' => 'Barbearia Solo Travada',
+        'slug' => 'barbearia-solo-travada',
+        'owner_id' => $owner->id,
+        'saas_plan_id' => $solo->id,
+        'is_active' => true,
+        'whatsapp_status' => 'open',
+        'whatsapp_instance_name' => 'aurobarber_solo_travada',
+    ]);
+    $owner->barbershops()->attach($shop->id, ['role' => 'owner', 'is_primary' => true]);
+
+    $client = BarbershopClient::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Cliente Sumido',
+        'phone' => '85999001122',
+        'last_visit_at' => now()->subDays(40),
+    ]);
+
+    Filament::setTenant($shop, isQuiet: true);
+    $this->actingAs($owner);
+
+    $clubPage = new ClubManagementPage;
+    $clubPage->planName = 'Plano Proibido';
+    $clubPage->planMonthlyPrice = '99.90';
+    $clubPage->createPlan();
+
+    expect(ClubPlan::query()->where('barbershop_id', $shop->id)->count())->toBe(0);
+
+    $retentionPage = new ClientRetentionPage;
+    $retentionPage->sendRetentionWhatsApp($client->id, 'reactivation');
+
+    Http::assertNothingSent();
 });

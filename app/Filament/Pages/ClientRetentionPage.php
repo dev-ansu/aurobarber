@@ -100,7 +100,17 @@ class ClientRetentionPage extends Page
         abort_unless(static::canAccess(), 403);
 
         $shop = $this->barbershop;
-        if (! $shop || ! $shop->isWhatsAppConnected()) {
+        if (! $shop || ! $shop->canUseWhatsAppAutomation()) {
+            Notification::make()
+                ->title('Automação WhatsApp disponível a partir do Semestral Pro')
+                ->body('Faça upgrade em Planos de licenciamento para liberar disparos automáticos via WhatsApp.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if (! $shop->isWhatsAppConnected()) {
             Notification::make()
                 ->title('WhatsApp não conectado')
                 ->body('Conecte o WhatsApp em "WhatsApp & Automações" ou use o botão de abrir manualmente.')

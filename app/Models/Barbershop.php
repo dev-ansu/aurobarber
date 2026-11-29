@@ -583,6 +583,21 @@ class Barbershop extends Model
         return substr("{$prefix}_{$slugPart}", 0, 60);
     }
 
+    public function canUseClubFeature(): bool
+    {
+        if ((bool) $this->has_unrestricted_access) {
+            return true;
+        }
+
+        if ($this->saas_plan_id === null) {
+            return true;
+        }
+
+        $plan = $this->relationLoaded('saasPlan') ? $this->saasPlan : $this->saasPlan()->first();
+
+        return ! $plan || $plan->slug !== 'solo';
+    }
+
     public function canUseWhatsAppAutomation(): bool
     {
         if ((bool) $this->has_unrestricted_access) {
