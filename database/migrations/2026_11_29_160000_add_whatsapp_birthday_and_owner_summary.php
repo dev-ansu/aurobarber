@@ -36,9 +36,9 @@ return new class extends Migration
 
         // Atualiza a página inicial do CMS em produção (7 dias -> 14 dias + FAQ/Módulos de WhatsApp e Clube)
         if (Schema::hasTable('pages')) {
-            $home = Page::query()->where('is_home', true)->first();
-            if ($home && is_array($home->content_blocks)) {
-                $blocks = $home->content_blocks;
+            $home = Page::query()->whereIn('slug', ['/', 'home'])->first();
+            if ($home && is_array($home->content)) {
+                $blocks = $home->content;
                 $changed = false;
 
                 foreach ($blocks as &$block) {
@@ -99,7 +99,7 @@ return new class extends Migration
                 unset($block);
 
                 if ($changed) {
-                    $home->forceFill(['content_blocks' => $blocks])->saveQuietly();
+                    $home->forceFill(['content' => $blocks])->save();
                     Cache::forget('aurobarber_landing_cms');
                 }
             }
