@@ -22,7 +22,6 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables;
-use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -539,8 +538,6 @@ class BarbershopResource extends Resource
                     ->options(fn () => Barbershop::whereNull('parent_id')->orderBy('name')->pluck('name', 'id')->toArray())
                     ->searchable()
                     ->preload(),
-
-                TrashedFilter::make(),
             ])
             ->actions([
                 Action::make('open_panel')
