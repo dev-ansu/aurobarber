@@ -7,6 +7,14 @@
 - Adicionados estilos escopados em `resources/css/filament/admin/theme.css` e assets recompilados via `npm run build`.
 - Adicionado teste de cobertura `tests/Feature/LoginPageDesignTest.php`.
 
+## 2026-11-28 — Fase 4: Conexão Única PostgreSQL (`pgsql`), FKs Cross-Schema e Saúde de Tenants
+
+- Removida a segunda conexão `pgsql_public` de `config/database.php`; `App\Models\Concerns\UsesPublicSchema` agora qualifica `getTable()` como `public.<tabela>` em PostgreSQL (padrão Aurosoft).
+- `Barbershop` e `User` migrados para `UsesPublicSchema` com pivot `public.barbershop_user` em PostgreSQL; `sessions`, `cache`, `cache_locks`, `jobs` e tabelas Spatie (`roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions`) qualificadas como `public.*` em PostgreSQL.
+- Criada migration segura `2026_11_28_233000_repoint_tenant_foreign_keys_to_public_schema` que reaponta FKs de `barbershop_id`, `user_id` e `created_by_id` nos schemas `tenant_*` para `public.barbershops(id)` e `public.users(id)` com `NOT VALID` (zero perda de dados).
+- Criado comando `php artisan aurobarber:sync-tenant-health [--tenant=] [--dry-run]` para auditoria de contagens e ressincronização de sequences PostgreSQL.
+- Corrigida `2026_11_14_094726_add_description_to_roles_table` para respeitar `config('permission.table_names.roles')` ao rodar migrations em novos schemas de tenant.
+
 ## 2026-11-28 — Blindagem Multi-Tenant, Segurança HTTP e Padrão Aurosoft (Fases 1–3)
 
 ### Multi-Tenancy e Relacionamentos

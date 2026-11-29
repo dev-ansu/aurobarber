@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class Page extends Model
 {
@@ -19,13 +18,6 @@ class Page extends Model
     use UsesPublicSchema;
 
     protected $table = 'pages';
-
-    public function getTable(): string
-    {
-        return DB::connection()->getDriverName() === 'pgsql'
-            ? 'public.pages'
-            : 'pages';
-    }
 
     protected $fillable = [
         'title',

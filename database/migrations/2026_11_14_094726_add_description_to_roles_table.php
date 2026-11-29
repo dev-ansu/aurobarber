@@ -12,11 +12,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('roles', function (Blueprint $table) {
-            if (! Schema::hasColumn('roles', 'description')) {
+        $rolesTable = (string) config('permission.table_names.roles', 'roles');
+
+        if (! Schema::hasColumn($rolesTable, 'description')) {
+            Schema::table($rolesTable, function (Blueprint $table) {
                 $table->text('description')->nullable()->after('guard_name');
-            }
-        });
+            });
+        }
 
         // Preenche descrições amigáveis para leigos nas funções padrão
         $descriptions = [
@@ -29,7 +31,7 @@ return new class extends Migration
         ];
 
         foreach ($descriptions as $roleName => $desc) {
-            DB::table('roles')
+            DB::table($rolesTable)
                 ->where('name', $roleName)
                 ->whereNull('description')
                 ->update(['description' => $desc]);
@@ -41,10 +43,12 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('roles', function (Blueprint $table) {
-            if (Schema::hasColumn('roles', 'description')) {
+        $rolesTable = (string) config('permission.table_names.roles', 'roles');
+
+        if (Schema::hasColumn($rolesTable, 'description')) {
+            Schema::table($rolesTable, function (Blueprint $table) {
                 $table->dropColumn('description');
-            }
-        });
+            });
+        }
     }
 };

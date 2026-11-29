@@ -28,58 +28,64 @@ use Symfony\Component\HttpFoundation\Response;
 
 uses(RefreshDatabase::class);
 
-test('public models stay on pgsql_public and tenant models stay on pgsql across relationships', function () {
+test('public models qualify public schema and tenant models stay unqualified on single pgsql connection', function () {
     $originalDefault = config('database.default');
 
     try {
         config(['database.default' => 'pgsql']);
 
+        expect(config('database.connections.pgsql_public'))->toBeNull();
+
         $publicModels = [
-            new Barbershop,
-            new User,
-            new Role,
-            new Permission,
-            new SecurityEvent,
-            new UserTrustedDevice,
-            new LandingLead,
-            new Page,
-            new SaasRestoreTestRun,
+            Barbershop::class => 'public.barbershops',
+            User::class => 'public.users',
+            Role::class => 'public.roles',
+            Permission::class => 'public.permissions',
+            SecurityEvent::class => 'public.security_events',
+            UserTrustedDevice::class => 'public.user_trusted_devices',
+            LandingLead::class => 'public.landing_leads',
+            Page::class => 'public.pages',
+            SaasRestoreTestRun::class => 'public.saas_restore_test_runs',
         ];
 
-        foreach ($publicModels as $model) {
-            expect($model->getConnectionName())->toBe('pgsql_public', $model::class);
+        foreach ($publicModels as $class => $expectedTable) {
+            $model = new $class;
+            expect($model->getConnectionName())->toBeNull($class)
+                ->and($model->getTable())->toBe($expectedTable, $class);
         }
 
         $tenantModels = [
-            new Appointment,
-            new BarbershopClient,
-            new CashMovement,
-            new CommissionPayout,
-            new FinancialType,
-            new Payable,
-            new Product,
-            new ProductSale,
-            new Professional,
-            new Service,
+            Appointment::class => 'appointments',
+            BarbershopClient::class => 'barbershop_clients',
+            CashMovement::class => 'cash_movements',
+            CommissionPayout::class => 'commission_payouts',
+            FinancialType::class => 'financial_types',
+            Payable::class => 'payables',
+            Product::class => 'products',
+            ProductSale::class => 'product_sales',
+            Professional::class => 'professionals',
+            Service::class => 'services',
         ];
 
-        foreach ($tenantModels as $model) {
-            expect($model->getConnectionName())->toBe('pgsql', $model::class);
+        foreach ($tenantModels as $class => $expectedTable) {
+            $model = new $class;
+            expect($model->getConnectionName())->toBeNull($class)
+                ->and($model->getTable())->toBe($expectedTable, $class);
         }
 
         $barbershop = new Barbershop;
         $user = new User;
 
-        expect($barbershop->appointments()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->professionals()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->services()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->products()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->cashMovements()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->payables()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->clients()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($user->professional()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($user->roles()->getRelated()->getConnectionName())->toBe('pgsql_public')
-            ->and((new Role)->permissions()->getRelated()->getConnectionName())->toBe('pgsql_public');
+        expect($barbershop->users()->getTable())->toBe('public.barbershop_user')
+            ->and($user->barbershops()->getTable())->toBe('public.barbershop_user')
+            ->and($barbershop->appointments()->getRelated()->getTable())->toBe('appointments')
+            ->and($barbershop->professionals()->getRelated()->getTable())->toBe('professionals')
+            ->and($barbershop->services()->getRelated()->getTable())->toBe('services')
+            ->and($barbershop->products()->getRelated()->getTable())->toBe('products')
+            ->and($barbershop->cashMovements()->getRelated()->getTable())->toBe('cash_movements')
+            ->and($barbershop->payables()->getRelated()->getTable())->toBe('payables')
+            ->and($barbershop->clients()->getRelated()->getTable())->toBe('barbershop_clients')
+            ->and($user->professional()->getRelated()->getTable())->toBe('professionals');
     } finally {
         config(['database.default' => $originalDefault]);
     }

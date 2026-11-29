@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPublicSchema;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -28,11 +29,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     use InteractsWithAppAuthentication;
     use InteractsWithAppAuthenticationRecovery;
     use InteractsWithEmailAuthentication;
-
-    public function getConnectionName(): ?string
-    {
-        return config('database.default') === 'pgsql' ? 'pgsql_public' : parent::getConnectionName();
-    }
+    use UsesPublicSchema;
 
     protected $fillable = [
         'barbershop_id',
@@ -70,7 +67,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function barbershops(): BelongsToMany
     {
-        return $this->belongsToMany(Barbershop::class)
+        $pivot = config('database.default') === 'pgsql' ? 'public.barbershop_user' : 'barbershop_user';
+
+        return $this->belongsToMany(Barbershop::class, $pivot)
             ->withPivot('role', 'is_primary')
             ->withTimestamps();
     }

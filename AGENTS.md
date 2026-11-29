@@ -21,9 +21,11 @@ A documentação deve acompanhar o código. Não trate documentos como prova de 
 ## Regras permanentes de trabalho
 
 1. **Segredos e dados sensíveis:** nunca leia, imprima ou versiona segredos de `.env`, credenciais, tokens, chaves ou dados pessoais reais de produção. Documente apenas nomes de variáveis de ambiente.
-2. **Conexões PostgreSQL (`pgsql_public` vs `pgsql`):**
-   - Todo model global (schema `public`) **deve** usar `App\Models\Concerns\UsesPublicSchema` (ou fixar `pgsql_public`), incluindo `Barbershop`, `User`, `Role`, `Permission`, `SecurityEvent`, `UserTrustedDevice`, `LandingLead`, `Page` e models `Saas*`.
-   - Todo model operacional de barbearia (schema `tenant_xxx`) **deve** usar `App\Models\Concerns\UsesTenantSchema` (`pgsql`) para nunca herdar `pgsql_public` quando acessado via relacionamentos a partir de `Barbershop` ou `User`.
+2. **Conexão única PostgreSQL (`pgsql`) e qualificação de schemas:**
+   - O projeto usa **uma única conexão `pgsql`** (padrão Aurosoft; `pgsql_public` foi removida).
+   - Todo model global (schema `public`) **deve** usar `App\Models\Concerns\UsesPublicSchema` (que qualifica `getTable()` como `public.<tabela>` em PostgreSQL), incluindo `Barbershop`, `User`, `Role`, `Permission`, `SecurityEvent`, `UserTrustedDevice`, `LandingLead`, `Page` e models `Saas*`.
+   - Tabelas globais de infraestrutura (`sessions`, `cache`, `cache_locks`, `jobs`, `roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions`, `barbershop_user`) usam qualificação `public.*` em PostgreSQL.
+   - Todo model operacional de barbearia (schema `tenant_xxx`) **deve** usar `App\Models\Concerns\UsesTenantSchema` com nome de tabela não qualificado, resolvido via `search_path`.
 3. **Troca de schema segura:** toda troca via `TenantService::switchToTenant()` fora do middleware HTTP deve sanitizar o nome com `TenantService::sanitizeSchemaName()` e restaurar o contexto público em `finally { $tenantService->switchToPublic(); }`. O middleware `ResolveTenantSchema` restaura o `search_path` em `terminate()`.
 4. **Migrations em produção:** ao criar novas migrations que afetam tabelas de tenant, o deploy na VPS **sempre** exige `php artisan migrate --force` seguido de `php artisan saas:migrate-tenants`. Nunca execute `migrate:fresh` em produção.
 5. **Autorização no servidor:** esconder um botão na interface Filament não substitui autorização. Preserve Policies, `canAccessPanel`, `canAccessTenant`, `isRestrictedBarber()` e permissões do Shield.

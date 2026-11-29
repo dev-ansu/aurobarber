@@ -99,7 +99,7 @@ test('daily schedule complete appointment action supports split payments without
         ->and((float) CashMovement::first()->amount)->toBe(80.0);
 });
 
-test('tenant relationships from Barbershop and User keep pgsql tenant connection instead of inheriting pgsql_public', function () {
+test('tenant relationships from Barbershop and User stay on single pgsql connection with unqualified tenant tables', function () {
     $originalDefault = config('database.default');
 
     try {
@@ -108,16 +108,17 @@ test('tenant relationships from Barbershop and User keep pgsql tenant connection
         $barbershop = new Barbershop;
         $user = new User;
 
-        expect($barbershop->getConnectionName())->toBe('pgsql_public')
-            ->and($user->getConnectionName())->toBe('pgsql_public')
-            ->and($barbershop->appointments()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->professionals()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->services()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->products()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->cashMovements()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->payables()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($barbershop->clients()->getRelated()->getConnectionName())->toBe('pgsql')
-            ->and($user->professional()->getRelated()->getConnectionName())->toBe('pgsql');
+        expect(config('database.connections.pgsql_public'))->toBeNull()
+            ->and($barbershop->getTable())->toBe('public.barbershops')
+            ->and($user->getTable())->toBe('public.users')
+            ->and($barbershop->appointments()->getRelated()->getTable())->toBe('appointments')
+            ->and($barbershop->professionals()->getRelated()->getTable())->toBe('professionals')
+            ->and($barbershop->services()->getRelated()->getTable())->toBe('services')
+            ->and($barbershop->products()->getRelated()->getTable())->toBe('products')
+            ->and($barbershop->cashMovements()->getRelated()->getTable())->toBe('cash_movements')
+            ->and($barbershop->payables()->getRelated()->getTable())->toBe('payables')
+            ->and($barbershop->clients()->getRelated()->getTable())->toBe('barbershop_clients')
+            ->and($user->professional()->getRelated()->getTable())->toBe('professionals');
     } finally {
         config(['database.default' => $originalDefault]);
     }

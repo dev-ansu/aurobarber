@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPublicSchema;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,11 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Barbershop extends Model
 {
     use HasFactory, SoftDeletes;
-
-    public function getConnectionName(): ?string
-    {
-        return config('database.default') === 'pgsql' ? 'pgsql_public' : parent::getConnectionName();
-    }
+    use UsesPublicSchema;
 
     protected $fillable = [
         'owner_id',
@@ -474,7 +471,9 @@ class Barbershop extends Model
 
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)
+        $pivot = config('database.default') === 'pgsql' ? 'public.barbershop_user' : 'barbershop_user';
+
+        return $this->belongsToMany(User::class, $pivot)
             ->withPivot('role', 'is_primary')
             ->withTimestamps();
     }

@@ -18,6 +18,7 @@ composer install --no-dev --optimize-autoloader --no-interaction
 npm ci && npm run build
 php artisan migrate --force
 php artisan saas:migrate-tenants
+php artisan aurobarber:sync-tenant-health
 php artisan optimize:clear
 php artisan config:cache
 php artisan route:cache

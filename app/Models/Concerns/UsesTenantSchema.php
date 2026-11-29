@@ -7,11 +7,11 @@ namespace App\Models\Concerns;
 trait UsesTenantSchema
 {
     /**
-     * Garante que models de tenant nunca herdem a conexão `pgsql_public`
-     * quando acessados por relacionamentos a partir de `Barbershop` ou `User`.
+     * Mantém o model operacional na conexão padrão (`pgsql`) usando tabela não qualificada,
+     * resolvida dinamicamente pelo `search_path` do schema do tenant ativo.
      */
     public function getConnectionName(): ?string
     {
-        return parent::getConnectionName() ?? (config('database.default') === 'pgsql' ? 'pgsql' : null);
+        return parent::getConnectionName();
     }
 }

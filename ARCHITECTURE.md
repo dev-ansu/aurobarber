@@ -10,21 +10,21 @@ O AuroBarber é uma aplicação Laravel + Filament 5 com dois painéis administr
 
 ---
 
-## Multi-Tenancy e Conexões PostgreSQL
+## Multi-Tenancy e Conexão Única PostgreSQL (Padrão Aurosoft)
 
-Em produção (PostgreSQL), o sistema opera atualmente com **isolamento por schema (`tenant_<slug>`)** controlado por `App\Services\TenantService` e `App\Http\Middleware\ResolveTenantSchema`, utilizando duas conexões em `config/database.php`:
+Em produção (PostgreSQL), o sistema opera com **uma única conexão `pgsql`** e **isolamento por schema (`tenant_<slug>`)** controlado por `App\Services\TenantService` e `App\Http\Middleware\ResolveTenantSchema`:
 
-- **`pgsql_public` (`search_path = public`):** tabelas globais e de governança SaaS.
-- **`pgsql` (`search_path = "<tenant_schema>", public`):** tabelas operacionais da barbearia ativa na requisição.
+- **Tabelas globais (`public.*`):** qualificadas explicitamente via `App\Models\Concerns\UsesPublicSchema::getTable()` e nas configurações de `session.php`, `cache.php`, `queue.php` e `permission.php`.
+- **Tabelas operacionais do tenant (`search_path = "<tenant_schema>", public`):** nomes não qualificados resolvidos dinamicamente para o schema da barbearia ativa (ou `public` em modo retrocompatível quando `schema_name` é nulo).
 
 ### Classificação dos Models
 
-- **Schema `public` (`pgsql_public` — `UsesPublicSchema` ou override direto):**
+- **Schema `public` (`UsesPublicSchema` → `public.<tabela>`):**
   `Barbershop`, `User`, `Role`, `Permission`, `SecurityEvent`, `UserTrustedDevice`, `LandingLead`, `Page`, `SaasPlan`, `SaasSetting`, `SaasBillingSetting`, `SaasBackupSetting`, `SaasPaymentSubmission`, `SaasPaymentReceipt`, `SaasPlanChangeRequest`, `SaasRestoreTestRun`, `SecurityAccessRule`.
-- **Schema do tenant (`pgsql` — `UsesTenantSchema`):**
+- **Schema do tenant (`UsesTenantSchema` → tabela não qualificada via `search_path`):**
   `Appointment`, `BarbershopClient`, `CashMovement`, `CommissionPayout`, `FinancialType`, `Payable`, `Product`, `ProductSale`, `Professional`, `Service`.
 
-> **Regra crítica de Eloquent:** `UsesTenantSchema` retorna explicitamente `'pgsql'` quando o driver padrão é `pgsql`. Isso impede que `HasRelationships::newRelatedInstance()` propague `'pgsql_public'` quando relacionamentos de tenant são chamados a partir de `Barbershop` ou `User` (ex.: `$tenant->appointments()`, `$tenant->professionals()`, `$user->professional()`).
+> **Benefícios da conexão única (`pgsql`):** elimina propagação indevida de conexões no Eloquent, garante atomicidade real de `DB::transaction()` entre `public.*` e `tenant_*`, reduz pela metade o número de conexões PostgreSQL na VPS compartilhada com o Aurosoft e mantém integridade referencial das FKs de tenant apontando para `public.barbershops(id)` e `public.users(id)`.
 
 ### Ciclo de Requisição e Segurança HTTP (`bootstrap/app.php`)
 
@@ -45,6 +45,7 @@ Em produção (PostgreSQL), o sistema opera atualmente com **isolamento por sche
 
 ---
 
-## Evolução Planejada (Fase 4 — Convergência Total ao Aurosoft)
+## Saúde e Manutenção de Schemas de Tenant
 
-A arquitetura alvo para a Fase 4 elimina a segunda conexão `pgsql_public`, qualifica tabelas SaaS via `getTable()` (`public.*`) e torna cada schema `tenant_xxx` 100% autocontido (com seus próprios `users`, `roles`, `permissions` e cookies isolados por subdomínio), exigindo janela programada de migração na VPS.
+- A migration `2026_11_28_233000_repoint_tenant_foreign_keys_to_public_schema` reaponta FKs de `barbershop_id`, `user_id` e `created_by_id` nos schemas `tenant_*` para `public.barbershops(id)` e `public.users(id)` sem alterar dados existentes.
+- O comando `php artisan aurobarber:sync-tenant-health [--tenant=marinho] [--dry-run]` audita contagens de registros e ressincroniza todas as sequences PostgreSQL dos tenants (prevenindo colisões `SQLSTATE[23505]`).

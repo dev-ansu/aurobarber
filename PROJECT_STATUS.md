@@ -21,13 +21,17 @@
 - **Qualidade & CI:** corrigidos `BarberAgendaIsolationTest` e `BarbershopSlugReuseTest` (índice parcial no SQLite); adicionado job `postgres-tenancy` no `.github/workflows/quality.yml`.
 - **Documentação & Governança:** criados `AGENTS.md`, `ARCHITECTURE.md`, `PROJECT_STATUS.md`, `DESIGN_SYSTEM.md`, `CHANGELOG_DEV.md`, `docs/MANUAL_DE_IMPLANTACAO_VPS.md` e `docs/PLANO_DE_RECUPERACAO_DE_DESASTRE.md`.
 
+- **Fase 4 — Conexão Única PostgreSQL (`pgsql`) + Saúde de Tenants (Zero perda de dados):**
+  - Removida a segunda conexão `pgsql_public`; `UsesPublicSchema` agora qualifica `getTable()` como `public.<tabela>` (mesmo padrão do Aurosoft).
+  - Qualificadas `public.sessions`, `public.cache`, `public.cache_locks`, `public.jobs`, `public.barbershop_user` e tabelas Spatie (`public.roles`, `public.permissions`, etc.) em PostgreSQL.
+  - Criada migration não destrutiva `2026_11_28_233000_repoint_tenant_foreign_keys_to_public_schema` reapontando FKs dos schemas `tenant_*` para `public.barbershops`/`public.users` sem tocar em registros existentes.
+  - Criado comando `php artisan aurobarber:sync-tenant-health [--tenant=marinho] [--dry-run]` para auditoria e ressincronização segura de sequences PostgreSQL.
+  - Validado ponta a ponta em PostgreSQL 16 local real + 105 testes Pest (601 asserções).
+
 ---
 
-## Pendências Operacionais e Próximas Etapas
+## Pendências Operacionais na VPS
 
-1. **Deploy na VPS (`/var/www/aurobarber`):**
-   - Subir as correções e rodar `php artisan migrate --force`, `php artisan saas:migrate-tenants` e `php artisan optimize:clear` (resolve colunas pendentes como `amount_paid` e `financial_type_id` em `payables` nos schemas de tenant).
-2. **Verificação de sequences nos tenants da VPS:**
-   - Auditar sequences de `appointments` (e demais tabelas operacionais) nos schemas `tenant_*` para evitar colisões `appointments_pkey` observadas nos logs de 19–20/11.
-3. **Fase 4 (janela programada):**
-   - Migração estrutural multi-tenant para o padrão 100% Aurosoft (1 conexão única `pgsql`, tabelas SaaS qualificadas `public.*` e tenants autocontidos com usuários/cargos/cookies próprios por subdomínio).
+1. **Deploy da Fase 4 na VPS (`/var/www/aurobarber`) preservando `/marinho`:**
+   - Fazer backup preventivo (`php artisan saas:backup` ou dump do PostgreSQL).
+   - Subir o código e rodar: `php artisan migrate --force`, `php artisan saas:migrate-tenants`, `php artisan aurobarber:sync-tenant-health --tenant=marinho` e `php artisan optimize:clear`.

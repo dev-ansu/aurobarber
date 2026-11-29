@@ -73,7 +73,7 @@ return [
     |
     */
 
-    'connection' => env('SESSION_CONNECTION') ?: (env('DB_CONNECTION') === 'pgsql' ? 'pgsql_public' : null),
+    'connection' => env('SESSION_CONNECTION'),
 
     /*
     |--------------------------------------------------------------------------
@@ -86,7 +86,7 @@ return [
     |
     */
 
-    'table' => env('SESSION_TABLE', 'sessions'),
+    'table' => env('SESSION_TABLE') ?: (env('DB_CONNECTION') === 'pgsql' ? 'public.sessions' : 'sessions'),
 
     /*
     |--------------------------------------------------------------------------
