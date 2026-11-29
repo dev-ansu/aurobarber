@@ -30,6 +30,14 @@ return new class extends Migration
         // Em ambientes PostgreSQL já migrados antes de teams=true, adiciona barbershop_id sem perda de dados
         $driver = DB::connection()->getDriverName();
 
+        // As tabelas de roles/permissões vivem exclusivamente em public.*; ignora execução dentro de schemas tenant_*
+        if ($driver === 'pgsql') {
+            $currentSchema = (string) (DB::selectOne('SELECT current_schema() AS s')?->s ?? 'public');
+            if ($currentSchema !== 'public') {
+                return;
+            }
+        }
+
         if (! Schema::hasColumn($rolesTable, $teamKey)) {
             Schema::table($rolesTable, function (Blueprint $table) use ($teamKey): void {
                 $table->unsignedBigInteger($teamKey)->nullable()->after('id');
@@ -37,7 +45,17 @@ return new class extends Migration
             });
 
             if ($driver === 'pgsql') {
-                DB::statement('ALTER TABLE public.roles DROP CONSTRAINT IF EXISTS roles_name_guard_name_unique');
+                $uniqueConstraints = DB::select("
+                    SELECT conname
+                    FROM pg_constraint
+                    WHERE conrelid = 'public.roles'::regclass
+                      AND contype = 'u'
+                ");
+                foreach ($uniqueConstraints as $constraint) {
+                    $name = str_replace('"', '""', (string) $constraint->conname);
+                    DB::statement("ALTER TABLE public.roles DROP CONSTRAINT IF EXISTS \"{$name}\"");
+                }
+                DB::statement('DROP INDEX IF EXISTS public.roles_name_guard_name_unique');
                 DB::statement('CREATE UNIQUE INDEX IF NOT EXISTS roles_team_name_guard_unique ON public.roles (barbershop_id, name, guard_name)');
             } else {
                 Schema::table($rolesTable, function (Blueprint $table) use ($teamKey): void {
@@ -58,8 +76,11 @@ return new class extends Migration
             });
 
             if ($driver === 'pgsql') {
-                DB::statement('ALTER TABLE public.model_has_roles DROP CONSTRAINT IF EXISTS model_has_roles_role_model_type_primary');
-                DB::statement("ALTER TABLE public.model_has_roles ADD CONSTRAINT model_has_roles_role_model_type_primary PRIMARY KEY ({$teamKey}, {$pivotRole}, {$morphKey}, model_type)");
+                $this->replacePostgresPrimaryKey(
+                    'public.model_has_roles',
+                    'model_has_roles_role_model_type_primary',
+                    "{$teamKey}, {$pivotRole}, {$morphKey}, model_type",
+                );
             }
         }
 
@@ -70,8 +91,11 @@ return new class extends Migration
             });
 
             if ($driver === 'pgsql') {
-                DB::statement('ALTER TABLE public.model_has_permissions DROP CONSTRAINT IF EXISTS model_has_permissions_permission_model_type_primary');
-                DB::statement("ALTER TABLE public.model_has_permissions ADD CONSTRAINT model_has_permissions_permission_model_type_primary PRIMARY KEY ({$teamKey}, {$pivotPermission}, {$morphKey}, model_type)");
+                $this->replacePostgresPrimaryKey(
+                    'public.model_has_permissions',
+                    'model_has_permissions_permission_model_type_primary',
+                    "{$teamKey}, {$pivotPermission}, {$morphKey}, model_type",
+                );
             }
         }
 
@@ -187,6 +211,23 @@ return new class extends Migration
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    private function replacePostgresPrimaryKey(string $qualifiedTable, string $newConstraintName, string $columnsSql): void
+    {
+        $existingPks = DB::select("
+            SELECT conname
+            FROM pg_constraint
+            WHERE conrelid = ?::regclass
+              AND contype = 'p'
+        ", [$qualifiedTable]);
+
+        foreach ($existingPks as $pk) {
+            $pkName = str_replace('"', '""', (string) $pk->conname);
+            DB::statement("ALTER TABLE {$qualifiedTable} DROP CONSTRAINT IF EXISTS \"{$pkName}\"");
+        }
+
+        DB::statement("ALTER TABLE {$qualifiedTable} ADD CONSTRAINT \"{$newConstraintName}\" PRIMARY KEY ({$columnsSql})");
     }
 
     public function down(): void
