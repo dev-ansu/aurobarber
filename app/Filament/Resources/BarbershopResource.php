@@ -7,6 +7,7 @@ use App\Models\Barbershop;
 use App\Models\SaasPlan;
 use App\Models\User;
 use App\Services\LocalBackupManager;
+use App\Services\TenantService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -546,6 +547,7 @@ class BarbershopResource extends Resource
                     ->label('Acessar Painel ↗')
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->color('info')
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
                     ->url(fn (Barbershop $record): string => url("/admin/{$record->slug}"))
                     ->openUrlInNewTab(),
 
@@ -553,6 +555,7 @@ class BarbershopResource extends Resource
                     ->label('Vencimento')
                     ->icon('heroicon-m-calendar')
                     ->color('warning')
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
                     ->modalHeading(fn (Barbershop $record): string => "Definir Vencimento: {$record->name}")
                     ->modalDescription('Defina uma data de vencimento específica combinada com o cliente.')
                     ->modalSubmitActionLabel('Salvar Vencimento')
@@ -590,6 +593,7 @@ class BarbershopResource extends Resource
                     ->label('Renovar +30d')
                     ->icon('heroicon-m-arrow-path')
                     ->color('success')
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
                     ->requiresConfirmation()
                     ->modalHeading('Renovar Licença por +30 Dias')
                     ->modalDescription(fn (Barbershop $record): string => "Deseja renovar a licença de {$record->name}? O novo vencimento será ".(($record->license_expires_at && $record->license_expires_at->isFuture()) ? $record->license_expires_at->copy()->addDays(30)->format('d/m/Y') : now()->addDays(30)->format('d/m/Y')).'.')
@@ -606,6 +610,7 @@ class BarbershopResource extends Resource
                     ->label(fn (Barbershop $record): string => $record->isSuspended() ? 'Reativar' : 'Suspender')
                     ->icon(fn (Barbershop $record): string => $record->isSuspended() ? 'heroicon-m-check-circle' : 'heroicon-m-no-symbol')
                     ->color(fn (Barbershop $record): string => $record->isSuspended() ? 'success' : 'danger')
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
                     ->requiresConfirmation()
                     ->modalHeading(fn (Barbershop $record): string => $record->isSuspended() ? "Reativar Sistema: {$record->name}" : "Suspender Sistema: {$record->name}")
                     ->modalDescription(fn (Barbershop $record): string => $record->isSuspended() ? "O acesso da barbearia {$record->name} será liberado imediatamente." : "O acesso da barbearia {$record->name} será bloqueado por inadimplência.")
@@ -649,7 +654,8 @@ class BarbershopResource extends Resource
                         }
                     }),
 
-                EditAction::make(),
+                EditAction::make()
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed()),
                 DeleteAction::make()
                     ->label('Lixeira')
                     ->modalHeading(fn (Barbershop $record): string => "Exclusão Administrativa: {$record->name}")
@@ -700,21 +706,42 @@ class BarbershopResource extends Resource
                         }
                     }),
                 RestoreAction::make()
+                    ->label('Restaurar')
                     ->after(function (Barbershop $record): void {
                         if ($record->owner_id && ($owner = User::find($record->owner_id))) {
                             $owner->update(['is_active' => true]);
                         }
                     }),
                 ForceDeleteAction::make()
+                    ->label('Purgar Permanentemente')
+                    ->icon('heroicon-m-fire')
+                    ->color('danger')
+                    ->modalHeading(fn (Barbershop $record): string => "Purgar Barbearia Permanentemente: {$record->name}")
+                    ->modalDescription(fn (Barbershop $record): string => "ATENÇÃO: esta ação é irreversível! Será removido o schema PostgreSQL isolado ({$record->schema_name}), os arquivos de storage, o registro da barbearia e a conta do proprietário (caso não tenha outras barbearias nem seja master_admin).")
+                    ->modalSubmitActionLabel('Sim, Purgar Tudo')
+                    ->before(function (Barbershop $record): void {
+                        if (! empty($record->schema_name)) {
+                            app(TenantService::class)->dropTenant($record->schema_name);
+                        }
+
+                        $record->users()->detach();
+                    })
                     ->after(function (Barbershop $record): void {
                         if ($record->owner_id && ($owner = User::find($record->owner_id))) {
                             $hasOtherShops = $owner->ownedBarbershops()->withTrashed()->where('id', '!=', $record->id)->exists()
                                 || $owner->barbershops()->withTrashed()->where('barbershops.id', '!=', $record->id)->exists();
 
                             if (! $hasOtherShops && $owner->role !== 'master_admin') {
+                                $owner->barbershops()->detach();
                                 $owner->delete();
                             }
                         }
+
+                        Notification::make()
+                            ->title('Barbearia purgada permanentemente!')
+                            ->body("Schema, arquivos e registros de {$record->name} foram removidos.")
+                            ->success()
+                            ->send();
                     }),
             ]);
     }
