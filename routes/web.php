@@ -203,11 +203,6 @@ Route::post('/{slug}/agendamento/{token}/reagendar', [ClientAppointmentControlle
     ->middleware('throttle:booking-submission')
     ->name('appointment.manage.reschedule');
 
-// Rota de Agendamento / Página Dinâmica CMS (com restrição para evitar colisão com painéis e rotas internas)
-Route::get('/{slug}', [DynamicPageController::class, 'show'])
-    ->where('slug', '^(?!(admin|api|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
-    ->name('barbershop.show');
-
 Route::get('/{slug}/slots', [BookingController::class, 'getAvailableSlots'])
     ->middleware('throttle:booking-slots')
     ->name('barbershop.slots');
@@ -215,3 +210,8 @@ Route::get('/{slug}/slots', [BookingController::class, 'getAvailableSlots'])
 Route::post('/{slug}/book', [BookingController::class, 'store'])
     ->middleware('throttle:booking-submission')
     ->name('barbershop.book');
+
+// Rota de Agendamento / Página Dinâmica CMS (sempre por último para não engolir /{slug}/slots ou /{slug}/agendamento/...)
+Route::get('/{slug}', [DynamicPageController::class, 'show'])
+    ->where('slug', '^(?!(admin|api|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
+    ->name('barbershop.show');

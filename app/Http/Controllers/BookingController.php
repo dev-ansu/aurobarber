@@ -75,15 +75,23 @@ class BookingController extends Controller
     {
         $request->validate([
             'service_id' => 'nullable|integer',
-            'service_ids' => 'nullable|array',
+            'service_ids' => 'nullable',
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'professional_id' => 'nullable|string',
         ]);
 
         $barbershop = $this->resolveActiveBarbershop($slug);
 
-        // Extrai a lista de serviços solicitados
-        $serviceIds = (array) ($request->service_ids ?: ($request->service_id ? [$request->service_id] : []));
+        // Extrai a lista de serviços solicitados (aceita array ?service_ids[]=1 ou string separada por vírgula ?service_ids=1,2)
+        $rawServiceIds = $request->input('service_ids');
+        if (is_string($rawServiceIds)) {
+            $serviceIds = array_values(array_filter(array_map('intval', explode(',', $rawServiceIds))));
+        } elseif (is_array($rawServiceIds)) {
+            $serviceIds = array_values(array_filter(array_map('intval', $rawServiceIds)));
+        } else {
+            $serviceIds = $request->service_id ? [(int) $request->service_id] : [];
+        }
+
         if (empty($serviceIds)) {
             return response()->json(['slots' => [], 'message' => 'Nenhum serviço selecionado.'], 422);
         }

@@ -229,6 +229,20 @@ test('booking and checkout dispatch whatsapp jobs when barbershop is connected',
 
     $bookingDate = now()->addDays(2)->format('Y-m-d');
 
+    // Garante que /{slug}/slots retorna JSON com horários disponíveis (aceita tanto array quanto string separada por vírgula)
+    $this->getJson(route('barbershop.slots', [
+        'slug' => $shop->slug,
+        'date' => $bookingDate,
+        'service_ids' => [$service->id],
+        'professional_id' => (string) $professional->id,
+    ]))
+        ->assertOk()
+        ->assertJsonStructure(['date', 'slots']);
+
+    $this->getJson("/{$shop->slug}/slots?date={$bookingDate}&service_ids={$service->id}&professional_id={$professional->id}")
+        ->assertOk()
+        ->assertJsonStructure(['date', 'slots']);
+
     $response = $this->postJson(route('barbershop.book', ['slug' => $shop->slug]), [
         'service_ids' => [$service->id],
         'professional_id' => (string) $professional->id,
