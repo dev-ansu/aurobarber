@@ -118,4 +118,13 @@ class ResolveTenantSchema
 
         return $response;
     }
+
+    /**
+     * Garante que o search_path do PostgreSQL seja restaurado para o schema public
+     * ao término de cada ciclo de requisição HTTP.
+     */
+    public function terminate(Request $request, Response $response): void
+    {
+        $this->tenantService->switchToPublic();
+    }
 }

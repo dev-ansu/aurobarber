@@ -29,25 +29,28 @@ class EditRole extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $this->permissions = collect($data)
-            ->filter(fn (mixed $permission, string $key): bool => ! in_array($key, ['name', 'guard_name', 'select_all', Utils::getTenantModelForeignKey()], true))
+            ->filter(fn (mixed $permission, string $key): bool => ! in_array($key, ['name', 'guard_name', 'description', 'select_all', Utils::getTenantModelForeignKey()], true))
             ->values()
             ->flatten()
+            ->filter(fn (mixed $permission): bool => is_string($permission) && filled($permission))
             ->unique();
 
         if (Utils::isTenancyEnabled() && Arr::has($data, Utils::getTenantModelForeignKey()) && filled($data[Utils::getTenantModelForeignKey()])) {
-            return Arr::only($data, ['name', 'guard_name', Utils::getTenantModelForeignKey()]);
+            return Arr::only($data, ['name', 'guard_name', 'description', Utils::getTenantModelForeignKey()]);
         }
 
-        return Arr::only($data, ['name', 'guard_name']);
+        return Arr::only($data, ['name', 'guard_name', 'description']);
     }
 
     protected function afterSave(): void
     {
         $permissionModels = collect();
-        $this->permissions->each(function (string $permission) use ($permissionModels): void {
+        $guardName = $this->data['guard_name'] ?? Utils::getFilamentAuthGuard();
+
+        $this->permissions->each(function (string $permission) use ($permissionModels, $guardName): void {
             $permissionModels->push(Utils::getPermissionModel()::firstOrCreate([
                 'name' => $permission,
-                'guard_name' => $this->data['guard_name'],
+                'guard_name' => $guardName,
             ]));
         });
 

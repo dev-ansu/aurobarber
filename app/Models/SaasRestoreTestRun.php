@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPublicSchema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SaasRestoreTestRun extends Model
 {
+    use UsesPublicSchema;
+
     protected $table = 'saas_restore_test_runs';
 
     protected $fillable = [
