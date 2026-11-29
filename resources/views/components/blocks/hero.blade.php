@@ -3,18 +3,26 @@
 ])
 
 @php
-    $badge = $data['section_badge'] ?? 'O Sistema Operacional Completo para Barbearias de Alto Padrão';
-    $title = $data['title'] ?? 'Transforme sua barbearia em uma máquina de agenda cheia, comanda lucrativa e gestão no piloto automático.';
-    $subtitle = $data['subtitle'] ?? 'Link exclusivo White-Label para seu cliente agendar em 30 segundos sem baixar nada, comanda com estoque de bar e cosméticos, cartão fidelidade automático e visão restrita individual no celular de cada barbeiro.';
-    $primaryCtaText = $data['primary_cta_text'] ?? 'Quero Implantar na Minha Barbearia';
-    $secondaryCtaText = $data['secondary_cta_text'] ?? 'Ver Demonstração Interativa';
-    $secondaryCtaUrl = $data['secondary_cta_url'] ?? '#recursos';
+    $trialDays = (int) config('services.saas_master.trial_days', 14);
+    $hasDemoShop = false;
+    try {
+        $hasDemoShop = \App\Models\Barbershop::query()->where('slug', 'demo')->where('is_active', true)->exists();
+    } catch (\Throwable) {
+        $hasDemoShop = false;
+    }
+
+    $badge = $data['section_badge'] ?? 'WhatsApp Automático • Clube de Assinatura • Pronto em 3 Minutos';
+    $title = $data['title'] ?? 'Encha as cadeiras da sua barbearia com agendamento online, lembrete no WhatsApp e clube de assinatura.';
+    $subtitle = $data['subtitle'] ?? 'Link exclusivo para seu cliente agendar em 30 segundos sem baixar app, confirmação e lembrete no WhatsApp da própria barbearia (reduz faltas), clube mensal de cortes, caixa e comissões no celular.';
+    $primaryCtaText = $data['primary_cta_text'] ?? "Começar Teste Grátis ({$trialDays} dias)";
+    $secondaryCtaText = $hasDemoShop ? 'Testar Agendamento Demo' : ($data['secondary_cta_text'] ?? 'Ver Demonstração Interativa');
+    $secondaryCtaUrl = $hasDemoShop ? url('/demo') : ($data['secondary_cta_url'] ?? '#recursos');
     $previewImage = $data['preview_image'] ?? null;
     $metrics = $data['highlight_metrics'] ?? [
-        ['value' => '30 seg', 'label' => 'Agendamento Online s/ Senha'],
+        ['value' => '3 min', 'label' => 'Link no Ar na Bio do Instagram'],
+        ['value' => 'WhatsApp', 'label' => 'Lembretes no Número da Barbearia'],
+        ['value' => 'Clube VIP', 'label' => 'Planos Mensais & Receita Recorrente'],
         ['value' => '0% Taxa', 'label' => '100% do Pix e Caixa é Seu'],
-        ['value' => 'App PWA', 'label' => 'Instalável no Android & iPhone'],
-        ['value' => 'Recibo PJ', 'label' => 'Comissão com Validade Jurídica'],
     ];
 @endphp
 
@@ -45,17 +53,26 @@
 
             {{-- CTAs Principais --}}
             <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-                <button
-                    type="button"
-                    @click="leadModalOpen = true"
-                    class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm tracking-wide transition shadow-xl shadow-amber-500/25 flex items-center justify-center gap-2.5 active:scale-95 group cursor-pointer"
+                <a
+                    href="{{ route('trial.signup.show') }}"
+                    class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm tracking-wide transition shadow-xl shadow-amber-500/25 flex items-center justify-center gap-2.5 active:scale-95 group"
                 >
-                    <span>✂️</span>
+                    <span>🚀</span>
                     <span>{{ $primaryCtaText }}</span>
                     <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
-                </button>
+                </a>
 
-                @if(!empty($secondaryCtaUrl) && str_starts_with($secondaryCtaUrl, 'http'))
+                @if($hasDemoShop)
+                    <a
+                        href="{{ $secondaryCtaUrl }}"
+                        target="_blank"
+                        rel="noopener"
+                        class="w-full sm:w-auto px-8 py-4 rounded-2xl border border-slate-600 hover:border-amber-400/80 bg-slate-800/90 hover:bg-slate-700/90 text-white hover:text-amber-300 font-bold text-sm tracking-wide transition shadow-lg flex items-center justify-center gap-2.5 active:scale-95"
+                    >
+                        <span>💈</span>
+                        <span>{{ $secondaryCtaText }}</span>
+                    </a>
+                @elseif(!empty($secondaryCtaUrl) && str_starts_with($secondaryCtaUrl, 'http'))
                     <a
                         href="{{ $secondaryCtaUrl }}"
                         target="_blank"
@@ -75,6 +92,13 @@
                     </a>
                 @endif
             </div>
+
+            <p class="text-xs text-slate-400">
+                Sem cartão de crédito • Ativação imediata •
+                <button type="button" @click="leadModalOpen = true" class="text-amber-400 hover:underline font-semibold cursor-pointer">
+                    Prefere falar com um consultor?
+                </button>
+            </p>
 
             {{-- Selos de Confiança / Badges de Autoridade --}}
             @if(!empty($metrics))

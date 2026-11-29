@@ -1,5 +1,13 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-11-29 — Conversão na Landing Page, Barbearia Demo (`/demo`) e Correções de Produção
+
+- Atualizados os CTAs principais da Landing Page ([landing-navbar.blade.php](resources/views/components/landing-navbar.blade.php), [hero.blade.php](resources/views/components/blocks/hero.blade.php), [cta-banner.blade.php](resources/views/components/blocks/cta-banner.blade.php), [pricing-plans.blade.php](resources/views/components/blocks/pricing-plans.blade.php)) para apontar diretamente para o teste grátis self-service (`/comecar`) e exibir botão automático **"Testar Agendamento Demo"** (`/demo`) quando a barbearia demo estiver ativa, mantendo contato com consultor como opção secundária.
+- Criado comando `php artisan aurobarber:seed-demo-barbershop [--reset]` (`App\Console\Commands\SeedDemoBarbershopCommand`) para provisionar a Barbearia Demo pública (`/demo`) com 3 barbeiros e 5 serviços (e reservado o slug `demo` em `TrialProvisioningService`).
+- Corrigida qualificação `public.sensitive_data_access_logs` em `SensitiveClientDataAccess::record()` (resolve erro FK 500 em tenants novos).
+- Corrigida ordem das rotas `/{slug}/slots` e `/{slug}/book` em `routes/web.php`, suporte a `service_ids` separado por vírgula e herança automática de dias/horários da barbearia quando o profissional não define turno individual em `BookingController`.
+- Corrigida persistência de `phone_hash` em `BarbershopClient` / `Appointment` (eliminando duplicação de clientes com mesmo telefone) e criado `php artisan aurobarber:deduplicate-clients`.
+
 ## 2026-11-29 — Entregas 3 e 4: Clube de Assinatura da Barbearia e Retenção Ativa
 
 - Criada migration `2026_11_29_140000_create_club_and_retention_tables` (`club_plans`, `client_subscriptions`, colunas `client_subscription_id`/`covered_by_club` em `appointments` e `last_retention_contact_at` em `barbershop_clients`).

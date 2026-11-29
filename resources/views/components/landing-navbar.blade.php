@@ -52,14 +52,13 @@
                 <span>Login do Painel</span>
             </a>
 
-            <button
-                type="button"
-                @click="selectedPlanName = 'Demonstração Comercial'; selectedPlanId = null; leadModalOpen = true"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 text-xs font-black transition shadow-lg shadow-amber-500/25 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
+            <a
+                href="{{ route('trial.signup.show') }}"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 text-xs font-black transition shadow-lg shadow-amber-500/25 active:scale-95 whitespace-nowrap shrink-0"
             >
                 <span>🚀</span>
-                <span>Criar Minha Barbearia</span>
-            </button>
+                <span>Testar Grátis ({{ config('services.saas_master.trial_days', 14) }}d)</span>
+            </a>
         </div>
 
         {{-- Botões Mobile --}}
@@ -70,13 +69,12 @@
             >
                 Entrar
             </a>
-            <button
-                type="button"
-                @click="selectedPlanName = 'Demonstração Comercial'; selectedPlanId = null; leadModalOpen = true"
+            <a
+                href="{{ route('trial.signup.show') }}"
                 class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20"
             >
-                Contratar
-            </button>
+                Testar Grátis
+            </a>
         </div>
     </div>
 </header>

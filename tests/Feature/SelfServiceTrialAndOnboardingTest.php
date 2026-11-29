@@ -212,3 +212,25 @@ test('purge test account command permanently deletes soft-deleted barbershop and
     expect(Barbershop::withTrashed()->where('id', $shop->id)->exists())->toBeFalse()
         ->and(User::query()->where('id', $owner->id)->exists())->toBeFalse();
 });
+
+test('seed-demo-barbershop command creates interactive /demo barbershop with working slots', function () {
+    $this->artisan('aurobarber:seed-demo-barbershop')
+        ->assertExitCode(0);
+
+    $demo = Barbershop::query()->where('slug', 'demo')->first();
+    expect($demo)->not->toBeNull()
+        ->and(Professional::query()->where('barbershop_id', $demo->id)->count())->toBe(3)
+        ->and(Service::query()->where('barbershop_id', $demo->id)->count())->toBe(5);
+
+    $this->get('/demo')
+        ->assertOk()
+        ->assertSee('Barbearia AuroBarber Demo')
+        ->assertSee('Lucas Fade');
+
+    $service = Service::query()->where('barbershop_id', $demo->id)->firstOrFail();
+    $date = now()->addDays(2)->format('Y-m-d');
+
+    $this->getJson("/demo/slots?date={$date}&service_ids={$service->id}")
+        ->assertOk()
+        ->assertJsonStructure(['date', 'slots']);
+});

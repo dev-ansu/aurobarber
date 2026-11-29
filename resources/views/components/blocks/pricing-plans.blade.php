@@ -129,17 +129,25 @@
                             </ul>
                         </div>
 
-                        <button
-                            type="button"
-                            @click="selectedPlanName = '{{ $plan->name }} (R$ {{ number_format((float) $plan->monthly_price, 2, ',', '.') }}/mês)'; selectedPlanId = '{{ $plan->id }}'; leadModalOpen = true"
-                            @class([
-                                'mt-8 w-full py-3.5 rounded-xl font-black text-xs transition cursor-pointer active:scale-95',
-                                'bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 shadow-lg shadow-amber-500/25' => $isRecommended,
-                                'border border-slate-700 hover:border-amber-400/60 bg-slate-800/90 hover:bg-slate-700/90 text-white hover:text-amber-300 font-bold shadow-md' => !$isRecommended,
-                            ])
-                        >
-                            Contratar {{ $plan->name }} ➔
-                        </button>
+                        <div class="mt-8 space-y-2">
+                            <a
+                                href="{{ route('trial.signup.show') }}"
+                                @class([
+                                    'block w-full py-3.5 rounded-xl font-black text-xs text-center transition active:scale-95',
+                                    'bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 shadow-lg shadow-amber-500/25' => $isRecommended,
+                                    'border border-slate-700 hover:border-amber-400/60 bg-slate-800/90 hover:bg-slate-700/90 text-white hover:text-amber-300 font-bold shadow-md' => !$isRecommended,
+                                ])
+                            >
+                                Testar {{ $plan->name }} Grátis ({{ config('services.saas_master.trial_days', 14) }}d) ➔
+                            </a>
+                            <button
+                                type="button"
+                                @click="selectedPlanName = '{{ $plan->name }} (R$ {{ number_format((float) $plan->monthly_price, 2, ',', '.') }}/mês)'; selectedPlanId = '{{ $plan->id }}'; leadModalOpen = true"
+                                class="w-full py-1.5 text-[11px] font-semibold text-slate-400 hover:text-amber-400 transition cursor-pointer"
+                            >
+                                Falar com consultor sobre este plano
+                            </button>
+                        </div>
                     </div>
                 @endforeach
             </div>

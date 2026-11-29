@@ -32,6 +32,7 @@ class TrialProvisioningService
         'comecar',
         'cadastro',
         'teste-gratis',
+        'demo',
         'avaliar',
         'landing',
     ];
