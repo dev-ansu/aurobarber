@@ -1,5 +1,12 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-11-29 — Evolução da Página Pública da Barbearia (`/{slug}`): Busca, Filtros, Fotos (≤5MB) e Clube
+
+- Criada migration de tenant `2026_11_29_180000_add_image_url_to_services_table` adicionando `image_url` em `services`; atualizado `App\Models\Service` (`resolved_image_url`) e `App\Filament\Resources\ServiceResource` com `FileUpload` validado para JPG/PNG/WebP até 5 MB (`maxSize(5120)`) e `ImageColumn` na listagem.
+- Atualizado `BookingController::show()` para carregar planos ativos de `ClubPlan` (quando `canUseClubFeature()` é verdadeiro) e repassar para `resources/views/barbershop-public.blade.php`.
+- Redesenhada a vitrine de serviços em `barbershop-public.blade.php` com barra de busca instantânea, filtros por categoria, grid responsivo em 2 colunas com miniatura da foto, botão *"Ver mais serviços"* (limite inicial de 6 itens para evitar rolagem infinita) e seção **Clube de Assinatura** com botão direto para o WhatsApp da barbearia.
+- Adicionada cobertura em `tests/Feature/Aurobarber/WhatsAppDailyAutomationsAndLandingTest.php` (120 testes Pest, 676 asserções).
+
 ## 2026-11-29 — Grade de 4 Planos SaaS (Plano Solo + Ancoragem por Cadeira + Limite de Profissionais)
 
 - Adicionada coluna `max_professionals` em `public.saas_plans` via migration `2026_11_29_170000_add_solo_plan_and_update_saas_pricing_ladder`, cadastrando o **Plano Solo** (R\$ 49,90/mês, 1 profissional, 1 unidade) e atualizando os textos/degrau de valor de **Plano Equipe** (R\$ 89,90), **Semestral Pro** (R\$ 79,90 + WhatsApp Automático + até 3 unidades) e **Anual VIP** (R\$ 69,90 + economia real de R\$ 240/ano / 22% OFF + até 6 unidades).

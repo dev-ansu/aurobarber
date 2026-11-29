@@ -82,6 +82,17 @@ class ServiceResource extends Resource
                                     ->rows(3)
                                     ->columnSpanFull(),
 
+                                Forms\Components\FileUpload::make('image_url')
+                                    ->label('Foto do Serviço (Opcional)')
+                                    ->image()
+                                    ->disk('public')
+                                    ->directory('services')
+                                    ->maxSize(5120)
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                    ->imageEditor()
+                                    ->helperText('Exibida na página pública de agendamento. Formatos JPG, PNG ou WebP (máximo 5 MB).')
+                                    ->columnSpanFull(),
+
                                 Forms\Components\Toggle::make('is_active')
                                     ->label('Disponível para Agendamento Online')
                                     ->default(true)
@@ -116,6 +127,12 @@ class ServiceResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\ImageColumn::make('image_url')
+                    ->label('Foto')
+                    ->disk('public')
+                    ->circular()
+                    ->defaultImageUrl(null),
+
                 Tables\Columns\TextColumn::make('name')
                     ->label('Serviço')
                     ->searchable()
