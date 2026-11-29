@@ -367,9 +367,22 @@
                                         R$ {{ number_format((float) $plan->monthly_price, 2, ',', '.') }} / {{ $plan->billing_cycle_days }} dias • {{ $plan->limit_label }}
                                     </p>
                                 </div>
-                                <x-filament::button type="button" size="xs" color="gray" outlined wire:click="togglePlanStatus({{ $plan->id }})">
-                                    {{ $plan->is_active ? 'Pausar' : 'Reativar' }}
-                                </x-filament::button>
+                                <div class="flex items-center gap-2">
+                                    <x-filament::button type="button" size="xs" color="gray" outlined wire:click="togglePlanStatus({{ $plan->id }})">
+                                        {{ $plan->is_active ? 'Pausar' : 'Reativar' }}
+                                    </x-filament::button>
+                                    <x-filament::button
+                                        type="button"
+                                        size="xs"
+                                        color="danger"
+                                        outlined
+                                        icon="heroicon-m-trash"
+                                        wire:click="deletePlan({{ $plan->id }})"
+                                        wire:confirm="Tem certeza que deseja excluir o plano '{{ $plan->name }}'?"
+                                    >
+                                        Excluir
+                                    </x-filament::button>
+                                </div>
                             </div>
                         @endforeach
                     </div>
