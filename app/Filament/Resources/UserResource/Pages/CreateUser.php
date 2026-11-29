@@ -6,7 +6,9 @@ use App\Filament\Resources\UserResource;
 use App\Models\Barbershop;
 use App\Models\Professional;
 use App\Services\TenantRoleService;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Validation\ValidationException;
 
 class CreateUser extends CreateRecord
 {
@@ -19,6 +21,22 @@ class CreateUser extends CreateRecord
 
         if (auth()->user()?->role === 'master_admin') {
             abort(403);
+        }
+
+        if (($data['role'] ?? 'barber') === 'barber' && ! $tenant->canAddProfessional()) {
+            $allowed = $tenant->getAllowedProfessionals();
+            $message = "O plano atual permite no máximo {$allowed} ".($allowed === 1 ? 'profissional' : 'profissionais').'. Faça upgrade para o Plano Equipe (barbeiros ilimitados) em Planos de licenciamento.';
+
+            Notification::make()
+                ->title('Limite de Profissionais Atingido')
+                ->body($message)
+                ->danger()
+                ->persistent()
+                ->send();
+
+            throw ValidationException::withMessages([
+                'name' => $message,
+            ]);
         }
 
         $data['barbershop_id'] = $tenant->id;
@@ -60,7 +78,7 @@ class CreateUser extends CreateRecord
 
                 if ($existingProf) {
                     $existingProf->update(['user_id' => $this->record->id]);
-                } else {
+                } elseif ($tenant->canAddProfessional()) {
                     Professional::firstOrCreate(
                         [
                             'barbershop_id' => $tenant->id,

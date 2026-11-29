@@ -77,6 +77,20 @@ class ClubManagementPage extends Page
         return $tenant instanceof Barbershop ? $tenant : null;
     }
 
+    public function getCanUseClubProperty(): bool
+    {
+        return (bool) $this->barbershop?->canUseClubFeature();
+    }
+
+    private function notifyClubUpgradeRequired(): void
+    {
+        Notification::make()
+            ->title('Clube de Assinatura disponível a partir do Plano Equipe')
+            ->body('Seu plano atual (Solo) não inclui o módulo de Clube de Assinatura. Faça upgrade em Planos de licenciamento para liberar planos recorrentes.')
+            ->warning()
+            ->send();
+    }
+
     public function getPlansProperty(): Collection
     {
         $shop = $this->barbershop;
@@ -143,6 +157,12 @@ class ClubManagementPage extends Page
             return;
         }
 
+        if (! $shop->canUseClubFeature()) {
+            $this->notifyClubUpgradeRequired();
+
+            return;
+        }
+
         $validated = $this->validate([
             'planName' => ['required', 'string', 'min:2', 'max:120'],
             'planDescription' => ['nullable', 'string', 'max:500'],
@@ -200,6 +220,12 @@ class ClubManagementPage extends Page
 
         $shop = $this->barbershop;
         if (! $shop) {
+            return;
+        }
+
+        if (! $shop->canUseClubFeature()) {
+            $this->notifyClubUpgradeRequired();
+
             return;
         }
 
@@ -316,7 +342,23 @@ class ClubManagementPage extends Page
         abort_unless(static::canAccess(), 403);
 
         $shop = $this->barbershop;
-        if (! $shop || ! $shop->isWhatsAppConnected()) {
+        if (! $shop || ! $shop->canUseClubFeature()) {
+            $this->notifyClubUpgradeRequired();
+
+            return;
+        }
+
+        if (! $shop->canUseWhatsAppAutomation()) {
+            Notification::make()
+                ->title('Automação WhatsApp disponível a partir do Semestral Pro')
+                ->body('Faça upgrade em Planos de licenciamento para enviar lembretes automáticos via WhatsApp.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if (! $shop->isWhatsAppConnected()) {
             Notification::make()
                 ->title('Conecte o WhatsApp primeiro')
                 ->body('Acesse WhatsApp & Automações para escanear o QR Code e enviar lembretes automáticos.')

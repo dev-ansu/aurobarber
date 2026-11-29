@@ -307,7 +307,7 @@ class QuickOnboardingPage extends Page implements HasForms
                 'work_start_time' => $state['start_time'].':00',
                 'work_end_time' => $state['end_time'].':00',
             ]);
-        } else {
+        } elseif ($shop->canAddProfessional()) {
             Professional::create([
                 'barbershop_id' => $shop->id,
                 'user_id' => auth()->id(),
