@@ -5,6 +5,7 @@ use App\Http\Controllers\ClientAppointmentController;
 use App\Http\Controllers\DynamicPageController;
 use App\Http\Controllers\LandingLeadController;
 use App\Http\Controllers\SaasPaymentProofController;
+use App\Http\Controllers\SelfServiceTrialController;
 use App\Http\Controllers\TenantSaasPaymentController;
 use App\Models\Appointment;
 use App\Models\Barbershop;
@@ -47,6 +48,14 @@ Route::get('/', [DynamicPageController::class, 'show'])->name('home');
 Route::post('/landing/lead', [LandingLeadController::class, 'store'])
     ->middleware('throttle:landing-leads')
     ->name('landing.lead.store');
+
+// 1.1.1 Cadastro Self-Service com Teste Grátis (Trial)
+Route::get('/comecar', [SelfServiceTrialController::class, 'show'])
+    ->name('trial.signup.show');
+Route::post('/comecar', [SelfServiceTrialController::class, 'store'])
+    ->middleware('throttle:trial-signup')
+    ->name('trial.signup.store');
+Route::redirect('/teste-gratis', '/comecar');
 
 // 1.2 Páginas Legais Institucionais (Termos de Uso e Política de Privacidade LGPD)
 Route::get('/termos', function () {
@@ -188,7 +197,7 @@ Route::post('/{slug}/agendamento/{token}/reagendar', [ClientAppointmentControlle
 
 // Rota de Agendamento / Página Dinâmica CMS (com restrição para evitar colisão com painéis e rotas internas)
 Route::get('/{slug}', [DynamicPageController::class, 'show'])
-    ->where('slug', '^(?!(admin|api|login|auth|saas|storage|up|pwa|livewire)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
+    ->where('slug', '^(?!(admin|api|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
     ->name('barbershop.show');
 
 Route::get('/{slug}/slots', [BookingController::class, 'getAvailableSlots'])

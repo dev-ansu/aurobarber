@@ -40,6 +40,7 @@ class Barbershop extends Model
         'whatsapp_rating_template',
         'allow_client_self_service',
         'client_cancel_min_hours',
+        'onboarding_completed_at',
         'address',
         'city',
         'instagram',
@@ -87,6 +88,7 @@ class Barbershop extends Model
         'whatsapp_send_rating' => 'boolean',
         'allow_client_self_service' => 'boolean',
         'client_cancel_min_hours' => 'integer',
+        'onboarding_completed_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -574,6 +576,16 @@ class Barbershop extends Model
     public function isWhatsAppConnected(): bool
     {
         return $this->whatsapp_status === 'open' && ! empty($this->whatsapp_instance_name);
+    }
+
+    public function isOnTrial(): bool
+    {
+        return $this->license_status === 'trial';
+    }
+
+    public function needsOnboarding(): bool
+    {
+        return $this->onboarding_completed_at === null;
     }
 
     public static function defaultConfirmationTemplate(): string
