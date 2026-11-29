@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
-use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
+use Illuminate\Auth\Access\HandlesAuthorization;
 
 class RolePolicy
 {
     use HandlesAuthorization;
-
+    
     public function viewAny(AuthUser $authUser): bool
     {
         return $authUser->can('ViewAny:Role');
@@ -19,10 +19,6 @@ class RolePolicy
 
     public function view(AuthUser $authUser, Role $role): bool
     {
-        if (in_array($role->name, ['super_admin', 'master_admin'], true)) {
-            return false;
-        }
-
         return $authUser->can('View:Role');
     }
 
@@ -33,19 +29,11 @@ class RolePolicy
 
     public function update(AuthUser $authUser, Role $role): bool
     {
-        if (in_array($role->name, ['super_admin', 'master_admin'], true)) {
-            return false;
-        }
-
         return $authUser->can('Update:Role');
     }
 
     public function delete(AuthUser $authUser, Role $role): bool
     {
-        if (in_array($role->name, ['super_admin', 'master_admin', 'barbershop_owner'], true)) {
-            return false;
-        }
-
         return $authUser->can('Delete:Role');
     }
 
@@ -83,4 +71,5 @@ class RolePolicy
     {
         return $authUser->can('Reorder:Role');
     }
+
 }

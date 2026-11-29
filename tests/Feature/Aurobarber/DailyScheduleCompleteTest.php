@@ -98,3 +98,27 @@ test('daily schedule complete appointment action supports split payments without
         ->and(CashMovement::count())->toBe(1)
         ->and((float) CashMovement::first()->amount)->toBe(80.0);
 });
+
+test('tenant relationships from Barbershop and User keep pgsql tenant connection instead of inheriting pgsql_public', function () {
+    $originalDefault = config('database.default');
+
+    try {
+        config(['database.default' => 'pgsql']);
+
+        $barbershop = new Barbershop;
+        $user = new User;
+
+        expect($barbershop->getConnectionName())->toBe('pgsql_public')
+            ->and($user->getConnectionName())->toBe('pgsql_public')
+            ->and($barbershop->appointments()->getRelated()->getConnectionName())->toBe('pgsql')
+            ->and($barbershop->professionals()->getRelated()->getConnectionName())->toBe('pgsql')
+            ->and($barbershop->services()->getRelated()->getConnectionName())->toBe('pgsql')
+            ->and($barbershop->products()->getRelated()->getConnectionName())->toBe('pgsql')
+            ->and($barbershop->cashMovements()->getRelated()->getConnectionName())->toBe('pgsql')
+            ->and($barbershop->payables()->getRelated()->getConnectionName())->toBe('pgsql')
+            ->and($barbershop->clients()->getRelated()->getConnectionName())->toBe('pgsql')
+            ->and($user->professional()->getRelated()->getConnectionName())->toBe('pgsql');
+    } finally {
+        config(['database.default' => $originalDefault]);
+    }
+});

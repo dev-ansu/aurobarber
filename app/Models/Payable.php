@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesTenantSchema;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use DomainException;
@@ -18,6 +19,7 @@ use Illuminate\Support\Str;
 class Payable extends Model
 {
     use HasFactory;
+    use UsesTenantSchema;
 
     protected $fillable = [
         'barbershop_id',
