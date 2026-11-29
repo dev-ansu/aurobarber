@@ -17,6 +17,7 @@ class BarbershopClient extends Model
         'barbershop_id',
         'name',
         'phone',
+        'phone_hash',
         'birth_date',
         'notes',
         'loyalty_stamps',
@@ -53,7 +54,9 @@ class BarbershopClient extends Model
 
     public function setPhoneAttribute(?string $value): void
     {
-        $this->attributes['phone'] = SensitiveClientData::encrypt($value);
+        $plain = SensitiveClientData::decrypt($value);
+        $this->attributes['phone'] = SensitiveClientData::encrypt($plain);
+        $this->attributes['phone_hash'] = SensitiveClientData::phoneHash($plain);
     }
 
     public function barbershop(): BelongsTo

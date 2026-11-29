@@ -100,19 +100,44 @@ class Appointment extends Model
                 return;
             }
 
-            $client = BarbershopClient::firstOrNew([
-                'barbershop_id' => $appointment->barbershop_id,
-                'phone_hash' => $appointment->client_phone_hash,
-            ]);
-            $client->phone = $cleanPhone;
+            $phoneHash = $appointment->client_phone_hash ?: SensitiveClientData::phoneHash($cleanPhone);
+            if (empty($phoneHash)) {
+                return;
+            }
 
-            $client->name = $appointment->client_name ?: ($client->name ?: 'Cliente');
+            $client = BarbershopClient::query()
+                ->where('barbershop_id', $appointment->barbershop_id)
+                ->where('phone_hash', $phoneHash)
+                ->orderBy('id')
+                ->first();
+
+            // Fallback para registros legados salvos sem phone_hash: reutiliza e corrige o hash em vez de duplicar
+            if (! $client) {
+                $client = BarbershopClient::query()
+                    ->where('barbershop_id', $appointment->barbershop_id)
+                    ->whereNull('phone_hash')
+                    ->orderBy('id')
+                    ->get()
+                    ->first(fn (BarbershopClient $candidate): bool => SensitiveClientData::phoneHash($candidate->phone) === $phoneHash);
+            }
+
+            if (! $client) {
+                $client = new BarbershopClient([
+                    'barbershop_id' => $appointment->barbershop_id,
+                ]);
+            }
+
+            $client->phone = $cleanPhone;
+            $client->phone_hash = $phoneHash;
+            $client->name = ($client->exists && filled($client->name))
+                ? $client->name
+                : ($appointment->client_name ?: 'Cliente');
 
             // Recalcula métricas baseadas nos agendamentos concluídos
             $completedQuery = static::where('barbershop_id', $appointment->barbershop_id)
                 ->where('is_blocked_slot', false)
                 ->where('status', 'completed')
-                ->where('client_phone_hash', $appointment->client_phone_hash);
+                ->where('client_phone_hash', $phoneHash);
 
             $completedCount = (int) $completedQuery->count();
             $totalServiceSpent = (float) $completedQuery->sum('service_price');
