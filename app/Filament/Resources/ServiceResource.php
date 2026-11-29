@@ -90,7 +90,9 @@ class ServiceResource extends Resource
                                     ->maxSize(5120)
                                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                     ->imageEditor()
-                                    ->helperText('Exibida na página pública de agendamento. Formatos JPG, PNG ou WebP (máximo 5 MB).')
+                                    ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                                    ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
+                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo() ? 'Upload de imagens desativado no Modo Demonstração.' : 'Exibida na página pública de agendamento. Formatos JPG, PNG ou WebP (máximo 5 MB).')
                                     ->columnSpanFull(),
 
                                 Forms\Components\Toggle::make('is_active')

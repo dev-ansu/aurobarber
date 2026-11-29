@@ -100,6 +100,16 @@ class ClientRetentionPage extends Page
         abort_unless(static::canAccess(), 403);
 
         $shop = $this->barbershop;
+        if ($shop?->isDemo()) {
+            Notification::make()
+                ->title('Disparo real desativado no Modo Demonstração')
+                ->body('As campanhas reais de WhatsApp ficam bloqueadas no ambiente de demonstração para evitar abusos.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         if (! $shop || ! $shop->canUseWhatsAppAutomation()) {
             Notification::make()
                 ->title('Automação WhatsApp disponível a partir do Semestral Pro')

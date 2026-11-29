@@ -23,6 +23,7 @@ class TenantSaasPaymentController extends Controller
 
         $barbershop = Barbershop::query()->where('slug', $tenant)->firstOrFail();
         abort_unless($user->canAccessTenant($barbershop), 403);
+        abort_if($barbershop->isDemo(), 403, 'Envio de comprovantes desativado no Modo Demonstração.');
 
         $withinPaymentWindow = $barbershop->license_expires_at !== null
             && Carbon::parse($barbershop->license_expires_at)->startOfDay()->lte(today()->addDays(5));

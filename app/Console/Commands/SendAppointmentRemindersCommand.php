@@ -43,7 +43,7 @@ class SendAppointmentRemindersCommand extends Command
         $sync = (bool) $this->option('sync');
 
         foreach ($barbershops as $barbershop) {
-            if (! $barbershop->isLicenseActive() || ! $barbershop->canUseWhatsAppAutomation()) {
+            if (! $barbershop->isLicenseActive() || ! $barbershop->canSendRealWhatsApp()) {
                 continue;
             }
 

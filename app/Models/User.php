@@ -217,4 +217,31 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     {
         return ! empty($this->role);
     }
+
+    public function isDemoAccount(): bool
+    {
+        $email = strtolower(trim((string) $this->email));
+        if ($email === '') {
+            return false;
+        }
+
+        $demoEmails = array_filter(array_map(
+            static fn (mixed $value): string => strtolower(trim((string) $value)),
+            [
+                config('demo.owner_email'),
+                config('demo.barber_email'),
+            ]
+        ));
+
+        return in_array($email, $demoEmails, true);
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        if ($this->isDemoAccount()) {
+            return;
+        }
+
+        parent::sendPasswordResetNotification($token);
+    }
 }

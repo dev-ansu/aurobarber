@@ -26,7 +26,7 @@ class WhatsAppNotificationService
             return false;
         }
 
-        if (! $barbershop->canUseWhatsAppAutomation() || ! $barbershop->isWhatsAppConnected()) {
+        if (! $barbershop->canSendRealWhatsApp() || ! $barbershop->isWhatsAppConnected()) {
             return false;
         }
 

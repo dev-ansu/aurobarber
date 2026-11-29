@@ -7,7 +7,15 @@
 @endphp
 
 <div class="space-y-5">
-    @if (! $this->isEvolutionConfigured)
+    @if ($this->isDemoBarbershop)
+        <div class="rounded-xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+            <p class="font-semibold text-amber-300">Modo Demonstração — WhatsApp Simulado</p>
+            <p class="mt-1 opacity-90">
+                Você pode explorar as regras de automação e editar os modelos de mensagem, mas a conexão via QR Code e os disparos reais de WhatsApp ficam bloqueados neste ambiente para evitar abusos.
+                <a href="{{ url('/comecar') }}" target="_blank" class="underline font-semibold text-amber-300 hover:text-amber-200">Crie seu teste grátis de 14 dias</a> para conectar o número da sua barbearia.
+            </p>
+        </div>
+    @elseif (! $this->isEvolutionConfigured)
         <div class="rounded-xl border border-warning-300 bg-warning-50 p-4 text-sm text-warning-900 dark:border-warning-700/60 dark:bg-warning-950/30 dark:text-warning-200">
             <p class="font-semibold">Integração Evolution API ainda não configurada no servidor.</p>
             <p class="mt-1 opacity-90">

@@ -598,6 +598,31 @@ class Barbershop extends Model
         return ! $plan || $plan->slug !== 'solo';
     }
 
+    public function isDemo(): bool
+    {
+        $demoSlug = strtolower(trim((string) config('demo.slug', 'demo')));
+
+        return $demoSlug !== '' && strtolower(trim((string) $this->slug)) === $demoSlug;
+    }
+
+    public static function demoInstanceName(): string
+    {
+        $prefix = preg_replace('/[^a-z0-9_]/', '', strtolower((string) config('services.evolution.instance_prefix', 'aurobarber'))) ?: 'aurobarber';
+        $demoSlug = preg_replace('/[^a-z0-9_]/', '_', strtolower((string) config('demo.slug', 'demo')));
+        $demoSlug = trim((string) preg_replace('/_+/', '_', (string) $demoSlug), '_') ?: 'demo';
+
+        return substr("{$prefix}_{$demoSlug}", 0, 60);
+    }
+
+    public function canSendRealWhatsApp(): bool
+    {
+        if ($this->isDemo()) {
+            return false;
+        }
+
+        return $this->canUseWhatsAppAutomation();
+    }
+
     public function canUseWhatsAppAutomation(): bool
     {
         if ((bool) $this->has_unrestricted_access) {

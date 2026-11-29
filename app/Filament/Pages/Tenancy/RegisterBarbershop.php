@@ -38,6 +38,10 @@ class RegisterBarbershop extends RegisterTenant
             return false;
         }
 
+        if ($user->isDemoAccount() || filament()->getTenant()?->isDemo()) {
+            return false;
+        }
+
         return in_array($user->role, ['master_admin', 'owner'], true)
             && ! $user->isRestrictedBarber();
     }

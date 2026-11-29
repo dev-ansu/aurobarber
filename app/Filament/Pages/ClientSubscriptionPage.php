@@ -218,6 +218,16 @@ class ClientSubscriptionPage extends Page
             return;
         }
 
+        if ($shop->isDemo()) {
+            Notification::make()
+                ->title('Ação desativada no Modo Demonstração')
+                ->body('Para contratar um plano ou iniciar seu teste grátis de 14 dias, acesse /comecar.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $plan = SaasPlan::query()->where('is_active', true)->findOrFail($planId);
 
         if ((int) $shop->saas_plan_id === (int) $plan->id) {

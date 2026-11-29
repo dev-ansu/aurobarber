@@ -1,5 +1,14 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-11-29 — Ambiente de Demonstração Resetável, Auto-Login Seguro e Blindagem WhatsApp
+
+- Criada configuração `config/demo.php` (`DEMO_ENABLED`, `DEMO_SLUG`, `DEMO_OWNER_EMAIL`, `DEMO_OWNER_PASSWORD`, `DEMO_BARBER_EMAIL`, `DEMO_BARBER_PASSWORD`, `DEMO_RESET_INTERVAL_HOURS`, `DEMO_SHOW_LOGIN_HINTS`) e helpers `Barbershop::isDemo()`, `Barbershop::demoInstanceName()`, `Barbershop::canSendRealWhatsApp()` e `User::isDemoAccount()` (com supressão de `sendPasswordResetNotification` para contas demo).
+- Criado `App\Http\Controllers\DemoAutoLoginController` com rotas `/demo/painel` (GET escolha de perfil), `/demo/entrar` (POST com CSRF + `throttle:15,1`) e `/demo/acesso` (GET com middleware `signed` + `throttle:15,1`), além de `resources/views/demo/enter.blade.php`, `resources/views/filament/components/demo-banner.blade.php` (renderizado via `AdminPanelProvider`) e atalho em `resources/views/filament/pages/auth/login.blade.php`.
+- Bloqueadas 100% das chamadas reais à `EvolutionApiService` para a barbearia demo (defesa em profundidade por `instanceName` + modo simulado em `WhatsAppAutomationPage`, `WhatsAppNotificationService`, `BookingController`, `CheckoutService`, `ClientRetentionPage`, `ClubManagementPage` e comandos cron).
+- Adicionadas travas anti-abuso em `EditOwnProfile`, `EditBarbershopProfile`, `RegisterBarbershop`, `UserResource`, `ServiceResource`, `ClientSubscriptionPage` e `TenantSaasPaymentController`.
+- Evoluído `App\Console\Commands\SeedDemoBarbershopCommand` (`--reset` completo com usuários demo, cargos isolados, equipe, serviços, produtos, clientes, clube de assinatura, agenda e caixa com datas relativas a `now()`), agendado `everyThreeHours()` em `routes/console.php`, e adicionadas ações **Resetar Demo** e **Link Auto-Login** em `BarbershopResource` (`/saas`).
+- Adicionada suíte `tests/Feature/Aurobarber/DemoEnvironmentTest.php` (124 testes Pest, 730 asserções).
+
 ## 2026-11-29 — Evolução da Página Pública da Barbearia (`/{slug}`): Busca, Filtros, Fotos (≤5MB) e Clube
 
 - Criada migration de tenant `2026_11_29_180000_add_image_url_to_services_table` adicionando `image_url` em `services`; atualizado `App\Models\Service` (`resolved_image_url`) e `App\Filament\Resources\ServiceResource` com `FileUpload` validado para JPG/PNG/WebP até 5 MB (`maxSize(5120)`) e `ImageColumn` na listagem.

@@ -514,7 +514,7 @@ class BookingController extends Controller
 
             if ($barbershop->isWhatsAppConnected()
                 && $barbershop->whatsapp_send_confirmation
-                && $barbershop->canUseWhatsAppAutomation()) {
+                && $barbershop->canSendRealWhatsApp()) {
                 SendAppointmentWhatsAppJob::dispatch(
                     $barbershop->id,
                     $appointment->id,

@@ -180,7 +180,7 @@ class CheckoutService
             if ($barbershop
                 && $barbershop->isWhatsAppConnected()
                 && $barbershop->whatsapp_send_rating
-                && $barbershop->canUseWhatsAppAutomation()) {
+                && $barbershop->canSendRealWhatsApp()) {
                 SendAppointmentWhatsAppJob::dispatch(
                     $barbershop->id,
                     $lockedAppointment->id,

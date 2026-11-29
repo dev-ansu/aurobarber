@@ -217,11 +217,26 @@ class WhatsAppAutomationPage extends Page implements HasForms
         return (bool) $this->barbershop?->canUseWhatsAppAutomation();
     }
 
+    public function getIsDemoBarbershopProperty(): bool
+    {
+        return (bool) $this->barbershop?->isDemo();
+    }
+
     public function connectWhatsApp(): void
     {
         abort_unless(static::canAccess(), 403);
 
         $shop = $this->barbershop;
+        if ($shop?->isDemo()) {
+            Notification::make()
+                ->title('WhatsApp simulado no Modo Demonstração')
+                ->body('Para evitar abusos, conexões via QR Code e disparos reais de WhatsApp estão desativados na demonstração. Crie seu teste grátis de 14 dias para conectar o número da sua barbearia.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         if (! $shop || ! $shop->canUseWhatsAppAutomation()) {
             Notification::make()
                 ->title('Recurso indisponível no plano atual')
@@ -277,6 +292,16 @@ class WhatsAppAutomationPage extends Page implements HasForms
             return;
         }
 
+        if ($shop->isDemo()) {
+            Notification::make()
+                ->title('WhatsApp simulado no Modo Demonstração')
+                ->body('Conexões reais de WhatsApp permanecem desativadas na barbearia de demonstração.')
+                ->info()
+                ->send();
+
+            return;
+        }
+
         $instanceName = $shop->whatsappInstanceName();
         $state = app(EvolutionApiService::class)->fetchConnectionState($instanceName);
 
@@ -309,7 +334,7 @@ class WhatsAppAutomationPage extends Page implements HasForms
         abort_unless(static::canAccess(), 403);
 
         $shop = $this->barbershop;
-        if (! $shop) {
+        if (! $shop || $shop->isDemo()) {
             return;
         }
 
@@ -336,6 +361,16 @@ class WhatsAppAutomationPage extends Page implements HasForms
         abort_unless(static::canAccess(), 403);
 
         $shop = $this->barbershop;
+        if ($shop?->isDemo()) {
+            Notification::make()
+                ->title('Disparo real desativado na demonstração')
+                ->body('Para evitar spam, o envio de mensagens reais via WhatsApp fica bloqueado na demonstração. Crie sua conta grátis de 14 dias para testar com seu número.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         if (! $shop || ! $shop->canUseWhatsAppAutomation()) {
             Notification::make()
                 ->title('Recurso indisponível no plano atual')

@@ -31,3 +31,9 @@ Schedule::command('aurobarber:send-birthday-messages')
 Schedule::command('aurobarber:send-daily-owner-summary')
     ->dailyAt('21:00')
     ->withoutOverlapping();
+
+if ((bool) config('demo.enabled', true)) {
+    Schedule::command('aurobarber:seed-demo-barbershop --reset')
+        ->everyThreeHours()
+        ->withoutOverlapping();
+}
