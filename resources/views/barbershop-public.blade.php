@@ -418,8 +418,21 @@
         </div>
 
         {{-- FOOTER --}}
-        <footer class="py-6 border-t border-slate-900 text-center text-xs text-slate-500">
-            <p>Desenvolvido com tecnologia <a href="https://barber.aurosoft.com.br" class="text-slate-400 hover:text-white font-bold">AuroBarber</a> &middot; Gestão de Barbearias</p>
+        <footer class="py-8 border-t border-slate-900 text-center text-xs text-slate-500 space-y-2">
+            <p>
+                Agendamento online por
+                <a href="{{ url('/') }}" class="text-slate-300 hover:text-white font-bold transition">AuroBarber</a>
+                &middot; Gestão de Barbearias
+            </p>
+            <p>
+                <a
+                    href="{{ route('trial.signup.show') }}"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-3.5 py-1 text-[11px] font-semibold text-slate-400 hover:border-amber-500/40 hover:text-amber-300 transition"
+                >
+                    <span>Tem uma barbearia?</span>
+                    <span class="text-amber-400 font-bold">Teste {{ config('services.saas_master.trial_days', 14) }} dias grátis →</span>
+                </a>
+            </p>
         </footer>
     </div>
 
