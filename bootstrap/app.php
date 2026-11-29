@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnsureLivewireChildrenMemoExists;
 use App\Http\Middleware\ResolveTenantSchema;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ValidateTenantSessionBinding;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -58,19 +60,30 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $trustedProxiesEnv = trim((string) env('TRUSTED_PROXIES', '127.0.0.1,::1'));
+        $trustedProxies = $trustedProxiesEnv === '*'
+            ? '*'
+            : array_values(array_filter(array_map('trim', explode(',', $trustedProxiesEnv))));
+
         $middleware->trustProxies(
-            at: '*',
+            at: $trustedProxies,
             headers: Request::HEADER_X_FORWARDED_FOR |
                 Request::HEADER_X_FORWARDED_HOST |
                 Request::HEADER_X_FORWARDED_PORT |
                 Request::HEADER_X_FORWARDED_PROTO
         );
+        $middleware->append([
+            SecurityHeaders::class,
+        ]);
         $middleware->validateCsrfTokens(except: [
             '*/book',
         ]);
         $middleware->web(prepend: [
             EnsureLivewireChildrenMemoExists::class,
             ResolveTenantSchema::class,
+        ]);
+        $middleware->web(append: [
+            ValidateTenantSessionBinding::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

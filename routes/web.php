@@ -31,7 +31,7 @@ Route::get('/admin/force-password-change', function () {
     if (auth()->user()->role === 'master_admin') {
         return redirect('/saas/force-password-change');
     }
-    $tenant = auth()->user()->tenants()->first();
+    $tenant = auth()->user()->barbershops()->first() ?? auth()->user()->barbershop;
     if ($tenant) {
         return redirect('/admin/'.$tenant->slug.'/force-password-change');
     }

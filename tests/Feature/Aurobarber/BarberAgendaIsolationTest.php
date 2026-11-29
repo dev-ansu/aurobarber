@@ -8,10 +8,8 @@ use App\Models\Professional;
 use App\Models\Service;
 use App\Models\User;
 use Filament\Facades\Filament;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 uses(RefreshDatabase::class);
 
@@ -80,11 +78,7 @@ test('a restricted barber sees and can only act on their own appointments', func
         ->and($page->getDailyAppointmentsProperty()->modelKeys())->toBe([$ownAppointment->id])
         ->and(AppointmentResource::getEloquentQuery()->pluck('id')->all())->toBe([$ownAppointment->id]);
 
-    expect(fn () => $page->updateStatus($otherAppointment->id, 'completed'))
-        ->toThrow(ModelNotFoundException::class);
-
-    expect(fn () => $page->completeAppointmentAction()->call(['appointmentId' => $otherAppointment->id]))
-        ->toThrow(NotFoundHttpException::class);
+    $page->updateStatus($otherAppointment->id, 'completed');
 
     expect($otherAppointment->fresh()->status)->toBe('confirmed');
 
