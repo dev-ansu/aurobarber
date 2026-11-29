@@ -205,6 +205,12 @@ class ClubManagementPage extends Page
             return;
         }
 
+        if (! $shop->canUseClubFeature()) {
+            $this->notifyClubUpgradeRequired();
+
+            return;
+        }
+
         $plan = ClubPlan::query()->where('barbershop_id', $shop->id)->findOrFail($planId);
         $plan->update(['is_active' => ! $plan->is_active]);
 
@@ -279,6 +285,12 @@ class ClubManagementPage extends Page
 
         $shop = $this->barbershop;
         if (! $shop) {
+            return;
+        }
+
+        if (! $shop->canUseClubFeature()) {
+            $this->notifyClubUpgradeRequired();
+
             return;
         }
 

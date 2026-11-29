@@ -114,17 +114,26 @@ class CommissionsPage extends Page
 
     public function getSelectedProfessionalProperty(): ?Professional
     {
-        if (auth()->user()?->isRestrictedBarber()) {
-            $proId = auth()->user()->resolveProfessionalId();
+        $tenant = filament()->getTenant();
+        if (! $tenant) {
+            return null;
+        }
 
-            return $proId ? Professional::find($proId) : null;
+        if (auth()->user()?->isRestrictedBarber()) {
+            $proId = auth()->user()->resolveProfessionalId($tenant->id);
+
+            return $proId
+                ? Professional::query()->where('barbershop_id', $tenant->id)->find($proId)
+                : null;
         }
 
         if (! $this->selectedProfessionalId) {
             return null;
         }
 
-        return Professional::find($this->selectedProfessionalId);
+        return Professional::query()
+            ->where('barbershop_id', $tenant->id)
+            ->find($this->selectedProfessionalId);
     }
 
     public function getAppointmentsProperty(): Collection
