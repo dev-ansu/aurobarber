@@ -30,6 +30,10 @@ use Illuminate\Support\Timebox;
 
 class Login extends BaseLogin
 {
+    protected string $view = 'filament.pages.auth.login';
+
+    protected static string $layout = 'filament-panels::components.layout.base';
+
     public ?string $turnstileToken = null;
 
     public function authenticate(): ?LoginResponse
@@ -196,23 +200,41 @@ class Login extends BaseLogin
             ->statePath('data.multiFactor');
     }
 
+    public function isSaasPanel(): bool
+    {
+        return Filament::getCurrentPanel()?->getId() === 'saas';
+    }
+
+    public function isMultiFactorStep(): bool
+    {
+        return filled($this->userUndertakingMultiFactorAuthentication);
+    }
+
     public function getTitle(): string|Htmlable
     {
-        return Filament::getCurrentPanel()?->getId() === 'saas'
+        return $this->isSaasPanel()
             ? 'Acesso SaaS Master • AuroBarber'
             : 'Acesso Administrativo • AuroBarber';
     }
 
     public function getHeading(): string|Htmlable|null
     {
-        return Filament::getCurrentPanel()?->getId() === 'saas'
+        if ($this->isMultiFactorStep()) {
+            return 'Verificação em Duas Etapas';
+        }
+
+        return $this->isSaasPanel()
             ? 'AuroBarber SaaS Master'
             : 'Painel da Barbearia';
     }
 
     public function getSubheading(): string|Htmlable|null
     {
-        return Filament::getCurrentPanel()?->getId() === 'saas'
+        if ($this->isMultiFactorStep()) {
+            return 'Informe o código de autenticação para confirmar seu acesso com segurança.';
+        }
+
+        return $this->isSaasPanel()
             ? 'Acesso restrito ao Administrador Global da Plataforma.'
             : 'Acesse para gerenciar agendamentos, equipe e financeiro.';
     }
@@ -223,18 +245,31 @@ class Login extends BaseLogin
             ->label('E-mail de Acesso')
             ->email()
             ->placeholder('seu.email@barbearia.com.br')
+            ->prefixIcon('heroicon-m-envelope')
             ->required()
             ->autocomplete('username')
             ->autofocus();
     }
 
+    protected function getPasswordFormComponent(): Component
+    {
+        /** @var TextInput $component */
+        $component = parent::getPasswordFormComponent();
+
+        return $component
+            ->placeholder('••••••••')
+            ->prefixIcon('heroicon-m-lock-closed');
+    }
+
     protected function getAuthenticateFormAction(): Action
     {
-        $label = Filament::getCurrentPanel()?->getId() === 'saas'
+        $label = $this->isSaasPanel()
             ? 'Entrar no SaaS Master'
             : 'Entrar no Painel';
 
         return parent::getAuthenticateFormAction()
-            ->label($label);
+            ->label($label)
+            ->size('lg')
+            ->icon('heroicon-m-arrow-right-end-on-rectangle');
     }
 }

@@ -1,5 +1,12 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-11-28 — Redesign Split-Screen das Telas de Login (`/admin/login` e `/saas/login`)
+
+- Criada view customizada `resources/views/filament/pages/auth/login.blade.php` usando `filament-panels::components.layout.base`, com layout split-screen responsivo (painel editorial da marca à esquerda no desktop + card de autenticação à direita com suporte a modo claro/escuro).
+- Atualizada `App\Filament\Pages\Auth\Login` com variação visual diferenciada para `/admin/login` (âmbar) e `/saas/login` (`SAAS MASTER` em azul/âmbar), ícones nos campos de e-mail e senha, botão de entrada destacado, títulos contextuais para o passo de 2FA, link "Voltar ao site" e rodapé institucional Aurosoft (Termos e Privacidade).
+- Adicionados estilos escopados em `resources/css/filament/admin/theme.css` e assets recompilados via `npm run build`.
+- Adicionado teste de cobertura `tests/Feature/LoginPageDesignTest.php`.
+
 ## 2026-11-28 — Blindagem Multi-Tenant, Segurança HTTP e Padrão Aurosoft (Fases 1–3)
 
 ### Multi-Tenancy e Relacionamentos

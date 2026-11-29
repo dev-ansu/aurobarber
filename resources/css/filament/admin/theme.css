@@ -49,4 +49,29 @@
         flex-wrap: wrap;
         gap: 0.5rem;
     }
+
+    /* Tela de Login Split-Screen (/admin/login e /saas/login) */
+    .auro-login-grid-bg {
+        background-image:
+            radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+        background-size: 24px 24px;
+    }
+
+    .auro-login-form .fi-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .auro-login-form .fi-ac-btn-action {
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--primary-500) 55%, transparent);
+        transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+
+    .auro-login-form .fi-ac-btn-action:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 14px 28px -10px color-mix(in srgb, var(--primary-500) 70%, transparent);
+    }
 }
