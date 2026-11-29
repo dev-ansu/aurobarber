@@ -11,6 +11,10 @@
 
 ## Entregas Recentes Concluídas
 
+- **Teste Grátis Self-Service (`/comecar`) + Onboarding Rápido em 3 Minutos (`Primeiros Passos`):**
+  - Cadastro público em `/comecar` (e `/teste-gratis`) blindado com rate limit (`trial-signup`), honeypot e Turnstile, provisionando automaticamente proprietário, barbearia em `trial` (14 dias por padrão, configurável por `SAAS_TRIAL_DAYS`), schema isolado PostgreSQL, profissional inicial e 3 serviços pré-configurados (`TrialProvisioningService`).
+  - Página Filament `QuickOnboardingPage` (`/admin/{slug}/primeiros-passos`) no padrão de formulários em abas (`1. Barbearia & Horários`, `2. Equipe & Serviços`, `3. Seu Link no Ar!`) com cópia em 1 clique para a bio do Instagram e atalho direto para conectar o WhatsApp.
+  - Link direto de teste grátis adicionado na tela `/admin/login`.
 - **WhatsApp & Automações por Barbearia (Evolution API v2) + Autoatendimento do Cliente:**
   - Integração via `EvolutionApiService` com instância própria por tenant (`QR Code` no painel Filament `WhatsApp & Automações`, status em tempo real, desconexão e mensagem de teste).
   - Disparos assíncronos e idempotentes (`SendAppointmentWhatsAppJob` + `WhatsAppNotificationService`) para confirmação no agendamento, lembretes automáticos via cron (`aurobarber:send-appointment-reminders` a cada 10 min) e avaliação pós-atendimento no checkout.

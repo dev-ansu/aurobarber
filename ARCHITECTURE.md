@@ -6,7 +6,7 @@ O AuroBarber é uma aplicação Laravel + Filament 5 com dois painéis administr
 
 - **Painel Administrativo da Barbearia (`/admin/{tenant}`):** `App\Providers\Filament\AdminPanelProvider` — operação diária (Agenda Diária, Agendamentos, Profissionais, Serviços, Produtos/PDV, Caixa, Contas a Pagar, Comissões, Clientes, Relatórios e Assinatura).
 - **Painel SaaS Master (`/saas`):** `App\Providers\Filament\SaasPanelProvider` — governança da plataforma (Barbearias, Planos, Cobrança/Comprovantes PIX, CMS da Landing Page, Leads, Regras de Segurança, Backups, Restore Sandbox e Logs). Só é registrado quando `SAAS_ENABLED=true` e restrito a `role = 'master_admin'`.
-- **Área Pública (`/` e `/{slug}`):** Landing Page dinâmica (CMS), captura de leads, páginas legais (`/termos`, `/privacidade`), avaliação pós-atendimento (`/avaliar/{appointment}`) e agendamento online (`/{slug}`, `/{slug}/slots`, `/{slug}/book`).
+- **Área Pública (`/` e `/{slug}`):** Landing Page dinâmica (CMS), captura de leads, cadastro self-service com teste grátis (`/comecar` via `SelfServiceTrialController` + `TrialProvisioningService`), páginas legais (`/termos`, `/privacidade`), avaliação pós-atendimento (`/avaliar/{appointment}`), autoatendimento do cliente (`/{slug}/agendamento/{token}`) e agendamento online (`/{slug}`, `/{slug}/slots`, `/{slug}/book`).
 
 ---
 

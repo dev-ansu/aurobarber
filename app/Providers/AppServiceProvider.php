@@ -126,5 +126,9 @@ class AppServiceProvider extends ServiceProvider
                 ], 429);
             });
         });
+
+        RateLimiter::for('trial-signup', function (Request $request) {
+            return Limit::perMinutes(15, 5)->by($request->ip());
+        });
     }
 }

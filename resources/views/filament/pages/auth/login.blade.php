@@ -208,6 +208,15 @@
                 <div class="auro-login-form">
                     {{ $this->content }}
                 </div>
+
+                @if (! $isSaas && ! $isMfa)
+                    <div class="mt-5 border-t border-slate-200/80 dark:border-slate-800 pt-4 text-center text-xs text-slate-600 dark:text-slate-400">
+                        Ainda não tem conta?
+                        <a href="{{ route('trial.signup.show') }}" class="font-semibold text-amber-600 dark:text-amber-400 hover:underline">
+                            Começar teste grátis por {{ config('services.saas_master.trial_days', 14) }} dias &rarr;
+                        </a>
+                    </div>
+                @endif
             </div>
 
             {{-- Selo discreto de ambiente seguro --}}
