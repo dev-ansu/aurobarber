@@ -9,9 +9,9 @@ use App\Services\CheckoutService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -423,9 +423,9 @@ class DailySchedule extends Page
                                     ->helperText('Você pode selecionar mais de um serviço para o mesmo encaixe. O valor e a duração total serão somados automaticamente.')
                                     ->columnSpanFull(),
 
-                                Placeholder::make('quick_services_summary')
+                                TextEntry::make('quick_services_summary')
                                     ->label('Resumo dos serviços selecionados')
-                                    ->content(function (Get $get): HtmlString {
+                                    ->state(function (Get $get): HtmlString {
                                         $selectedIds = collect((array) $get('service_ids'))
                                             ->map(fn ($id): int => (int) $id)
                                             ->filter()
@@ -633,9 +633,9 @@ class DailySchedule extends Page
                                     ->minItems(1)
                                     ->columnSpanFull(),
 
-                                Placeholder::make('edit_services_summary')
+                                TextEntry::make('edit_services_summary')
                                     ->label('Resumo dos serviços selecionados')
-                                    ->content(function (Get $get): HtmlString {
+                                    ->state(function (Get $get): HtmlString {
                                         $selectedIds = collect((array) $get('service_ids'))
                                             ->map(fn ($id): int => (int) $id)
                                             ->filter()
