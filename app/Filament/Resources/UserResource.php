@@ -4,7 +4,9 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\Barbershop;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -105,14 +107,35 @@ class UserResource extends Resource
                             ->schema([
                                 Select::make('roles')
                                     ->label('Cargo / Papel no Sistema')
-                                    ->relationship(
-                                        'roles',
-                                        'name',
-                                        modifyQueryUsing: fn (Builder $query): Builder => $query
-                                            ->whereNotIn('name', ['super_admin', 'master_admin']),
-                                    )
+                                    ->options(fn (): array => Role::query()
+                                        ->whereNotIn('name', ['super_admin', 'master_admin'])
+                                        ->orderBy('name')
+                                        ->pluck('name', 'id')
+                                        ->all())
+                                    ->afterStateHydrated(function (Select $component, ?User $record): void {
+                                        if (! $record) {
+                                            return;
+                                        }
+
+                                        $table = config('permission.table_names.model_has_roles', 'model_has_roles');
+                                        $roleIds = DB::table($table)
+                                            ->where('model_id', $record->getKey())
+                                            ->where('model_type', $record->getMorphClass())
+                                            ->pluck('role_id')
+                                            ->map(fn ($id): string => (string) $id)
+                                            ->all();
+
+                                        $component->state($roleIds);
+                                    })
+                                    ->saveRelationshipsUsing(function (User $record, ?array $state): void {
+                                        $roleNames = Role::query()
+                                            ->whereIn('id', $state ?? [])
+                                            ->pluck('name')
+                                            ->all();
+
+                                        $record->syncRoles($roleNames);
+                                    })
                                     ->multiple()
-                                    ->preload()
                                     ->searchable()
                                     ->helperText('Selecione os cargos definidos em Cargos & Permissões que determinam o que este colaborador pode acessar e operar.')
                                     ->columnSpanFull(),
