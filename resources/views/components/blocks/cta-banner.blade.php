@@ -24,14 +24,13 @@
         @endif
 
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <button
-                type="button"
-                @click="leadModalOpen = true"
-                class="w-full sm:w-auto px-9 py-4 rounded-2xl bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm tracking-wide transition shadow-xl shadow-amber-500/25 active:scale-95 cursor-pointer"
+            <a
+                href="{{ route('trial.signup.show') }}"
+                class="w-full sm:w-auto px-9 py-4 rounded-2xl bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm tracking-wide transition shadow-xl shadow-amber-500/25 active:scale-95"
             >
-                <span>✂️</span>
+                <span>🚀</span>
                 <span>{{ $buttonText }}</span>
-            </button>
+            </a>
 
             @if(!empty($secondaryButtonUrl))
                 <a

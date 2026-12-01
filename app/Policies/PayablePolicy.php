@@ -5,46 +5,70 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\Payable;
-use App\Models\User;
-use Filament\Facades\Filament;
+use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Foundation\Auth\User as AuthUser;
 
 class PayablePolicy
 {
-    public function viewAny(User $user): bool
+    use HandlesAuthorization;
+
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $this->canManageCurrentBarbershop($user);
+        return $authUser->can('ViewAny:Payable');
     }
 
-    public function view(User $user, Payable $payable): bool
+    public function view(AuthUser $authUser, Payable $payable): bool
     {
-        return $this->canManageCurrentBarbershop($user, $payable);
+        return $authUser->can('View:Payable');
     }
 
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $this->canManageCurrentBarbershop($user);
+        return $authUser->can('Create:Payable');
     }
 
-    public function update(User $user, Payable $payable): bool
+    public function update(AuthUser $authUser, Payable $payable): bool
     {
-        return $payable->status === 'pending'
-            && $this->canManageCurrentBarbershop($user, $payable);
+        return $authUser->can('Update:Payable');
     }
 
-    public function delete(User $user, Payable $payable): bool
+    public function delete(AuthUser $authUser, Payable $payable): bool
     {
-        return $payable->status === 'pending'
-            && $this->canManageCurrentBarbershop($user, $payable);
+        return $authUser->can('Delete:Payable');
     }
 
-    private function canManageCurrentBarbershop(User $user, ?Payable $payable = null): bool
+    public function deleteAny(AuthUser $authUser): bool
     {
-        $tenant = Filament::getTenant();
+        return $authUser->can('DeleteAny:Payable');
+    }
 
-        if (! $tenant || $user->isRestrictedBarber() || ! $user->canAccessTenant($tenant)) {
-            return false;
-        }
+    public function restore(AuthUser $authUser, Payable $payable): bool
+    {
+        return $authUser->can('Restore:Payable');
+    }
 
-        return $payable === null || (int) $payable->barbershop_id === (int) $tenant->getKey();
+    public function forceDelete(AuthUser $authUser, Payable $payable): bool
+    {
+        return $authUser->can('ForceDelete:Payable');
+    }
+
+    public function forceDeleteAny(AuthUser $authUser): bool
+    {
+        return $authUser->can('ForceDeleteAny:Payable');
+    }
+
+    public function restoreAny(AuthUser $authUser): bool
+    {
+        return $authUser->can('RestoreAny:Payable');
+    }
+
+    public function replicate(AuthUser $authUser, Payable $payable): bool
+    {
+        return $authUser->can('Replicate:Payable');
+    }
+
+    public function reorder(AuthUser $authUser): bool
+    {
+        return $authUser->can('Reorder:Payable');
     }
 }

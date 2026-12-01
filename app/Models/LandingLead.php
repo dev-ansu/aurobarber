@@ -4,23 +4,17 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPublicSchema;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\DB;
 
 class LandingLead extends Model
 {
     use HasFactory;
+    use UsesPublicSchema;
 
     protected $table = 'landing_leads';
-
-    public function getTable(): string
-    {
-        return DB::connection()->getDriverName() === 'pgsql'
-            ? 'public.landing_leads'
-            : 'landing_leads';
-    }
 
     protected $fillable = [
         'name',

@@ -24,6 +24,7 @@ return [
         'name' => env('SAAS_MASTER_NAME'),
         'email' => env('SAAS_MASTER_EMAIL'),
         'password' => env('SAAS_MASTER_PASSWORD'),
+        'trial_days' => (int) env('SAAS_TRIAL_DAYS', 14),
     ],
 
     'postmark' => [
@@ -50,6 +51,14 @@ return [
     'turnstile' => [
         'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
+    'evolution' => [
+        'url' => rtrim((string) env('EVOLUTION_API_URL', ''), '/'),
+        'api_key' => env('EVOLUTION_API_KEY'),
+        'timeout' => (int) env('EVOLUTION_API_TIMEOUT', 15),
+        'instance_prefix' => env('EVOLUTION_INSTANCE_PREFIX', 'aurobarber'),
+        'system_instance' => env('EVOLUTION_SYSTEM_INSTANCE'),
     ],
 
 ];

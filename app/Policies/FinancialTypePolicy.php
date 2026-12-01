@@ -5,67 +5,70 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\FinancialType;
-use App\Models\User;
-use Filament\Facades\Filament;
+use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Foundation\Auth\User as AuthUser;
 
 class FinancialTypePolicy
 {
-    public function viewAny(User $user): bool
+    use HandlesAuthorization;
+
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $this->canAccessCurrentBarbershop($user);
+        return $authUser->can('ViewAny:FinancialType');
     }
 
-    public function view(User $user, FinancialType $financialType): bool
+    public function view(AuthUser $authUser, FinancialType $financialType): bool
     {
-        return $this->canAccessCurrentBarbershop($user, $financialType);
+        return $authUser->can('View:FinancialType');
     }
 
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $this->canAccessCurrentBarbershop($user);
+        return $authUser->can('Create:FinancialType');
     }
 
-    public function update(User $user, FinancialType $financialType): bool
+    public function update(AuthUser $authUser, FinancialType $financialType): bool
     {
-        $tenant = Filament::getTenant();
-        if (! $this->canAccessCurrentBarbershop($user, $financialType)) {
-            return false;
-        }
-
-        // Permite editar se for da própria barbearia ou se for superadmin
-        return $financialType->barbershop_id === null || (int) $financialType->barbershop_id === (int) $tenant?->getKey();
+        return $authUser->can('Update:FinancialType');
     }
 
-    public function delete(User $user, FinancialType $financialType): bool
+    public function delete(AuthUser $authUser, FinancialType $financialType): bool
     {
-        $tenant = Filament::getTenant();
-        if (! $this->canAccessCurrentBarbershop($user, $financialType)) {
-            return false;
-        }
-
-        // Não permite deletar contas padrão globais do sistema sem barbearia
-        if ($financialType->barbershop_id === null) {
-            return false;
-        }
-
-        // Não permite deletar se tiver contas filhas ou despesas vinculadas
-        if ($financialType->children()->exists() || $financialType->payables()->exists()) {
-            return false;
-        }
-
-        return (int) $financialType->barbershop_id === (int) $tenant?->getKey();
+        return $authUser->can('Delete:FinancialType');
     }
 
-    private function canAccessCurrentBarbershop(User $user, ?FinancialType $financialType = null): bool
+    public function deleteAny(AuthUser $authUser): bool
     {
-        $tenant = Filament::getTenant();
+        return $authUser->can('DeleteAny:FinancialType');
+    }
 
-        if (! $tenant || $user->isRestrictedBarber() || ! $user->canAccessTenant($tenant)) {
-            return false;
-        }
+    public function restore(AuthUser $authUser, FinancialType $financialType): bool
+    {
+        return $authUser->can('Restore:FinancialType');
+    }
 
-        return $financialType === null
-            || $financialType->barbershop_id === null
-            || (int) $financialType->barbershop_id === (int) $tenant->getKey();
+    public function forceDelete(AuthUser $authUser, FinancialType $financialType): bool
+    {
+        return $authUser->can('ForceDelete:FinancialType');
+    }
+
+    public function forceDeleteAny(AuthUser $authUser): bool
+    {
+        return $authUser->can('ForceDeleteAny:FinancialType');
+    }
+
+    public function restoreAny(AuthUser $authUser): bool
+    {
+        return $authUser->can('RestoreAny:FinancialType');
+    }
+
+    public function replicate(AuthUser $authUser, FinancialType $financialType): bool
+    {
+        return $authUser->can('Replicate:FinancialType');
+    }
+
+    public function reorder(AuthUser $authUser): bool
+    {
+        return $authUser->can('Reorder:FinancialType');
     }
 }

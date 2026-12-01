@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPublicSchema;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,11 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Barbershop extends Model
 {
     use HasFactory, SoftDeletes;
-
-    public function getConnectionName(): ?string
-    {
-        return config('database.default') === 'pgsql' ? 'pgsql_public' : parent::getConnectionName();
-    }
+    use UsesPublicSchema;
 
     protected $fillable = [
         'owner_id',
@@ -31,6 +28,19 @@ class Barbershop extends Model
         'banner_url',
         'phone',
         'whatsapp',
+        'whatsapp_instance_name',
+        'whatsapp_status',
+        'whatsapp_connected_at',
+        'whatsapp_send_confirmation',
+        'whatsapp_send_reminder',
+        'whatsapp_reminder_hours',
+        'whatsapp_send_rating',
+        'whatsapp_confirmation_template',
+        'whatsapp_reminder_template',
+        'whatsapp_rating_template',
+        'allow_client_self_service',
+        'client_cancel_min_hours',
+        'onboarding_completed_at',
         'address',
         'city',
         'instagram',
@@ -56,6 +66,9 @@ class Barbershop extends Model
         'max_units',
         'has_unrestricted_access',
         'max_professionals',
+        'whatsapp_auto_birthday',
+        'whatsapp_daily_owner_summary',
+        'whatsapp_owner_summary_last_sent_date',
     ];
 
     protected $casts = [
@@ -71,6 +84,17 @@ class Barbershop extends Model
         'max_units' => 'integer',
         'has_unrestricted_access' => 'boolean',
         'max_professionals' => 'integer',
+        'whatsapp_connected_at' => 'datetime',
+        'whatsapp_send_confirmation' => 'boolean',
+        'whatsapp_send_reminder' => 'boolean',
+        'whatsapp_reminder_hours' => 'integer',
+        'whatsapp_send_rating' => 'boolean',
+        'whatsapp_auto_birthday' => 'boolean',
+        'whatsapp_daily_owner_summary' => 'boolean',
+        'whatsapp_owner_summary_last_sent_date' => 'date',
+        'allow_client_self_service' => 'boolean',
+        'client_cancel_min_hours' => 'integer',
+        'onboarding_completed_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -417,7 +441,16 @@ class Barbershop extends Model
             return null;
         }
 
-        return $this->max_professionals !== null ? (int) $this->max_professionals : null;
+        if ($this->max_professionals !== null) {
+            return (int) $this->max_professionals;
+        }
+
+        $plan = $this->relationLoaded('saasPlan') ? $this->saasPlan : $this->saasPlan()->first();
+        if ($plan && $plan->max_professionals !== null) {
+            return (int) $plan->max_professionals;
+        }
+
+        return null;
     }
 
     /**
@@ -474,7 +507,9 @@ class Barbershop extends Model
 
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)
+        $pivot = config('database.default') === 'pgsql' ? 'public.barbershop_user' : 'barbershop_user';
+
+        return $this->belongsToMany(User::class, $pivot)
             ->withPivot('role', 'is_primary')
             ->withTimestamps();
     }
@@ -514,6 +549,16 @@ class Barbershop extends Model
         return $this->hasMany(BarbershopClient::class)->orderByDesc('last_visit_at');
     }
 
+    public function clubPlans(): HasMany
+    {
+        return $this->hasMany(ClubPlan::class)->orderBy('name');
+    }
+
+    public function clientSubscriptions(): HasMany
+    {
+        return $this->hasMany(ClientSubscription::class)->orderByDesc('expires_at');
+    }
+
     public function getFormattedWhatsappAttribute(): ?string
     {
         if (! $this->whatsapp) {
@@ -523,5 +568,117 @@ class Barbershop extends Model
         $digits = preg_replace('/\D/', '', $this->whatsapp);
 
         return str_starts_with($digits, '55') ? $digits : '55'.$digits;
+    }
+
+    public function whatsappInstanceName(): string
+    {
+        if (! empty($this->whatsapp_instance_name)) {
+            return $this->whatsapp_instance_name;
+        }
+
+        $prefix = preg_replace('/[^a-z0-9_]/', '', strtolower((string) config('services.evolution.instance_prefix', 'aurobarber'))) ?: 'aurobarber';
+        $slugPart = preg_replace('/[^a-z0-9_]/', '_', strtolower((string) $this->slug));
+        $slugPart = trim((string) preg_replace('/_+/', '_', (string) $slugPart), '_');
+
+        return substr("{$prefix}_{$slugPart}", 0, 60);
+    }
+
+    public function canUseClubFeature(): bool
+    {
+        if ((bool) $this->has_unrestricted_access) {
+            return true;
+        }
+
+        if ($this->saas_plan_id === null) {
+            return true;
+        }
+
+        $plan = $this->relationLoaded('saasPlan') ? $this->saasPlan : $this->saasPlan()->first();
+
+        return ! $plan || $plan->slug !== 'solo';
+    }
+
+    public function isDemo(): bool
+    {
+        $demoSlug = strtolower(trim((string) config('demo.slug', 'demo')));
+
+        return $demoSlug !== '' && strtolower(trim((string) $this->slug)) === $demoSlug;
+    }
+
+    public static function demoInstanceName(): string
+    {
+        $prefix = preg_replace('/[^a-z0-9_]/', '', strtolower((string) config('services.evolution.instance_prefix', 'aurobarber'))) ?: 'aurobarber';
+        $demoSlug = preg_replace('/[^a-z0-9_]/', '_', strtolower((string) config('demo.slug', 'demo')));
+        $demoSlug = trim((string) preg_replace('/_+/', '_', (string) $demoSlug), '_') ?: 'demo';
+
+        return substr("{$prefix}_{$demoSlug}", 0, 60);
+    }
+
+    public function canSendRealWhatsApp(): bool
+    {
+        if ($this->isDemo()) {
+            return false;
+        }
+
+        return $this->canUseWhatsAppAutomation();
+    }
+
+    public function canUseWhatsAppAutomation(): bool
+    {
+        if ((bool) $this->has_unrestricted_access) {
+            return true;
+        }
+
+        if ($this->saas_plan_id === null) {
+            return true;
+        }
+
+        $plan = $this->relationLoaded('saasPlan') ? $this->saasPlan : $this->saasPlan()->first();
+
+        return $plan ? (bool) ($plan->whatsapp_enabled ?? true) : true;
+    }
+
+    public function isWhatsAppConnected(): bool
+    {
+        return $this->whatsapp_status === 'open' && ! empty($this->whatsapp_instance_name);
+    }
+
+    public function isOnTrial(): bool
+    {
+        return $this->license_status === 'trial';
+    }
+
+    public function needsOnboarding(): bool
+    {
+        return $this->onboarding_completed_at === null;
+    }
+
+    public static function defaultConfirmationTemplate(): string
+    {
+        return "Olá, {cliente}! Seu horário na *{barbearia}* está confirmado! 💈\n\n"
+            ."✂️ *Serviço:* {servico}\n"
+            ."👤 *Profissional:* {profissional}\n"
+            ."📅 *Data:* {data} às *{hora}*\n\n"
+            ."Precisa reagendar ou cancelar? Acesse:\n{link}";
+    }
+
+    public static function defaultReminderTemplate(): string
+    {
+        return "Olá, {cliente}! Passando para lembrar do seu horário hoje na *{barbearia}*! ⏰\n\n"
+            ."✂️ *Serviço:* {servico}\n"
+            ."👤 *Profissional:* {profissional}\n"
+            ."📅 *Horário:* {data} às *{hora}*\n\n"
+            ."Se precisar remarcar ou cancelar:\n{link}";
+    }
+
+    public function roles(): HasMany
+    {
+        return $this->hasMany(Role::class, 'barbershop_id');
+    }
+
+    public static function defaultRatingTemplate(): string
+    {
+        return "Obrigado pela visita na *{barbearia}*, {cliente}! 🙌\n\n"
+            ."Como foi seu atendimento com *{profissional}*? Sua avaliação leva menos de 10 segundos:\n{link_avaliacao}";
     }
 }

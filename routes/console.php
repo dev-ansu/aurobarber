@@ -19,3 +19,21 @@ Schedule::command('aurobarber:backup')
 Schedule::command('aurobarber:cleanup-restore-tests')
     ->dailyAt('04:00')
     ->withoutOverlapping();
+
+Schedule::command('aurobarber:send-appointment-reminders')
+    ->everyTenMinutes()
+    ->withoutOverlapping();
+
+Schedule::command('aurobarber:send-birthday-messages')
+    ->dailyAt('09:00')
+    ->withoutOverlapping();
+
+Schedule::command('aurobarber:send-daily-owner-summary')
+    ->dailyAt('21:00')
+    ->withoutOverlapping();
+
+if ((bool) config('demo.enabled', true)) {
+    Schedule::command('aurobarber:seed-demo-barbershop --reset')
+        ->everyThreeHours()
+        ->withoutOverlapping();
+}

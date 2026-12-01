@@ -7,6 +7,7 @@ use App\Models\Barbershop;
 use App\Models\SaasPlan;
 use App\Models\User;
 use App\Services\LocalBackupManager;
+use App\Services\TenantService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -25,6 +26,8 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
@@ -94,6 +97,7 @@ class BarbershopResource extends Resource
 
                                 Forms\Components\ColorPicker::make('brand_color')
                                     ->label('Cor da Marca')
+                                    ->regex('/^#[0-9A-Fa-f]{6}$/')
                                     ->default('#d97706')
                                     ->columnSpanFull(),
 
@@ -266,6 +270,8 @@ class BarbershopResource extends Resource
                                         if ($state && ($plan = SaasPlan::query()->find($state))) {
                                             $set('monthly_price', (float) $plan->monthly_price);
                                             $set('max_units', (int) $plan->max_units);
+                                        } else {
+                                            $set('max_units', null);
                                         }
                                     })
                                     ->helperText('Selecione o plano contratado pela barbearia. O valor mensal e cota de unidades são preenchidos automaticamente e podem ser personalizados abaixo.')
@@ -283,7 +289,14 @@ class BarbershopResource extends Resource
                                     ->numeric()
                                     ->integer()
                                     ->minValue(1)
-                                    ->placeholder('Ex: 1 (padrão) ou personalizado (ex: 3, 5, 10)')
+                                    ->placeholder(function (Get $get): string {
+                                        $planId = $get('saas_plan_id');
+                                        if ($planId && ($plan = SaasPlan::query()->find($planId))) {
+                                            return "Herdado do plano ({$plan->name}): {$plan->max_units} un.";
+                                        }
+
+                                        return 'Ex: 1 (padrão) ou personalizado (ex: 3, 5, 10)';
+                                    })
                                     ->disabled(fn (Get $get): bool => (bool) $get('has_unrestricted_access'))
                                     ->helperText(fn (Get $get): string => (bool) $get('has_unrestricted_access')
                                         ? 'Desabilitado porque o Cliente VIP possui unidades ilimitadas.'
@@ -537,13 +550,61 @@ class BarbershopResource extends Resource
                     ->label('Acessar Painel ↗')
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->color('info')
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
                     ->url(fn (Barbershop $record): string => url("/admin/{$record->slug}"))
                     ->openUrlInNewTab(),
+
+                Action::make('reset_demo')
+                    ->label('Resetar Demo')
+                    ->icon('heroicon-m-arrow-path')
+                    ->color('warning')
+                    ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
+                    ->requiresConfirmation()
+                    ->modalHeading('Resetar Ambiente de Demonstração?')
+                    ->modalDescription('Todos os agendamentos, clientes, vendas, usuários extras e alterações da barbearia demo serão limpos e restaurados para o estado inicial.')
+                    ->modalSubmitActionLabel('Resetar Agora')
+                    ->action(function (): void {
+                        Artisan::call('aurobarber:seed-demo-barbershop', ['--reset' => true]);
+
+                        Notification::make()
+                            ->title('Ambiente de Demonstração resetado!')
+                            ->body('Dados fictícios, usuários padrão e configurações da demo foram restaurados.')
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('demo_autologin_link')
+                    ->label('Link Auto-Login')
+                    ->icon('heroicon-m-link')
+                    ->color('success')
+                    ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
+                    ->modalHeading('Link Seguro de Auto-Login da Demonstração')
+                    ->modalDescription('Compartilhe o link abaixo com clientes interessados para entrada direta no painel demo em 1 clique (assinado criptograficamente).')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Fechar')
+                    ->form([
+                        Forms\Components\TextInput::make('owner_signed_url')
+                            ->label('Link Direto (Proprietário — 1 clique)')
+                            ->default(fn (): string => URL::signedRoute('demo.signed-login', ['perfil' => 'owner']))
+                            ->readOnly()
+                            ->columnSpanFull(),
+                        Forms\Components\TextInput::make('barber_signed_url')
+                            ->label('Link Direto (Barbeiro — 1 clique)')
+                            ->default(fn (): string => URL::signedRoute('demo.signed-login', ['perfil' => 'barber']))
+                            ->readOnly()
+                            ->columnSpanFull(),
+                        Forms\Components\TextInput::make('chooser_url')
+                            ->label('Página de Escolha de Perfil (/demo/painel)')
+                            ->default(fn (): string => url('/demo/painel'))
+                            ->readOnly()
+                            ->columnSpanFull(),
+                    ]),
 
                 Action::make('change_due_date')
                     ->label('Vencimento')
                     ->icon('heroicon-m-calendar')
                     ->color('warning')
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
                     ->modalHeading(fn (Barbershop $record): string => "Definir Vencimento: {$record->name}")
                     ->modalDescription('Defina uma data de vencimento específica combinada com o cliente.')
                     ->modalSubmitActionLabel('Salvar Vencimento')
@@ -581,6 +642,7 @@ class BarbershopResource extends Resource
                     ->label('Renovar +30d')
                     ->icon('heroicon-m-arrow-path')
                     ->color('success')
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
                     ->requiresConfirmation()
                     ->modalHeading('Renovar Licença por +30 Dias')
                     ->modalDescription(fn (Barbershop $record): string => "Deseja renovar a licença de {$record->name}? O novo vencimento será ".(($record->license_expires_at && $record->license_expires_at->isFuture()) ? $record->license_expires_at->copy()->addDays(30)->format('d/m/Y') : now()->addDays(30)->format('d/m/Y')).'.')
@@ -597,6 +659,7 @@ class BarbershopResource extends Resource
                     ->label(fn (Barbershop $record): string => $record->isSuspended() ? 'Reativar' : 'Suspender')
                     ->icon(fn (Barbershop $record): string => $record->isSuspended() ? 'heroicon-m-check-circle' : 'heroicon-m-no-symbol')
                     ->color(fn (Barbershop $record): string => $record->isSuspended() ? 'success' : 'danger')
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
                     ->requiresConfirmation()
                     ->modalHeading(fn (Barbershop $record): string => $record->isSuspended() ? "Reativar Sistema: {$record->name}" : "Suspender Sistema: {$record->name}")
                     ->modalDescription(fn (Barbershop $record): string => $record->isSuspended() ? "O acesso da barbearia {$record->name} será liberado imediatamente." : "O acesso da barbearia {$record->name} será bloqueado por inadimplência.")
@@ -640,7 +703,8 @@ class BarbershopResource extends Resource
                         }
                     }),
 
-                EditAction::make(),
+                EditAction::make()
+                    ->visible(fn (Barbershop $record): bool => ! $record->trashed()),
                 DeleteAction::make()
                     ->label('Lixeira')
                     ->modalHeading(fn (Barbershop $record): string => "Exclusão Administrativa: {$record->name}")
@@ -691,21 +755,42 @@ class BarbershopResource extends Resource
                         }
                     }),
                 RestoreAction::make()
+                    ->label('Restaurar')
                     ->after(function (Barbershop $record): void {
                         if ($record->owner_id && ($owner = User::find($record->owner_id))) {
                             $owner->update(['is_active' => true]);
                         }
                     }),
                 ForceDeleteAction::make()
+                    ->label('Purgar Permanentemente')
+                    ->icon('heroicon-m-fire')
+                    ->color('danger')
+                    ->modalHeading(fn (Barbershop $record): string => "Purgar Barbearia Permanentemente: {$record->name}")
+                    ->modalDescription(fn (Barbershop $record): string => "ATENÇÃO: esta ação é irreversível! Será removido o schema PostgreSQL isolado ({$record->schema_name}), os arquivos de storage, o registro da barbearia e a conta do proprietário (caso não tenha outras barbearias nem seja master_admin).")
+                    ->modalSubmitActionLabel('Sim, Purgar Tudo')
+                    ->before(function (Barbershop $record): void {
+                        if (! empty($record->schema_name)) {
+                            app(TenantService::class)->dropTenant($record->schema_name);
+                        }
+
+                        $record->users()->detach();
+                    })
                     ->after(function (Barbershop $record): void {
                         if ($record->owner_id && ($owner = User::find($record->owner_id))) {
                             $hasOtherShops = $owner->ownedBarbershops()->withTrashed()->where('id', '!=', $record->id)->exists()
                                 || $owner->barbershops()->withTrashed()->where('barbershops.id', '!=', $record->id)->exists();
 
                             if (! $hasOtherShops && $owner->role !== 'master_admin') {
+                                $owner->barbershops()->detach();
                                 $owner->delete();
                             }
                         }
+
+                        Notification::make()
+                            ->title('Barbearia purgada permanentemente!')
+                            ->body("Schema, arquivos e registros de {$record->name} foram removidos.")
+                            ->success()
+                            ->send();
                     }),
             ]);
     }

@@ -86,7 +86,8 @@ class DynamicPageController extends Controller
                 ->where('is_active', true)
                 ->whereNull('parent_id')
                 ->whereNotNull('slug')
-                ->with(['branches' => fn ($q) => $q->where('is_active', true)->whereNotNull('slug')->orderBy('name')])
+                ->where('slug', '!=', 'demo')
+                ->with(['branches' => fn ($q) => $q->where('is_active', true)->whereNotNull('slug')->where('slug', '!=', 'demo')->orderBy('name')])
                 ->orderBy('name')
                 ->get();
         } catch (\Throwable) {

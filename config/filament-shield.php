@@ -4,6 +4,7 @@ declare(strict_types=1);
 use App\Filament\Pages\TenantLicenseBlockedPage;
 use App\Filament\Resources\BarbershopResource;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Models\Barbershop;
 use Filament\Pages\Dashboard;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
@@ -44,7 +45,7 @@ return [
     |
     */
 
-    'tenant_model' => null,
+    'tenant_model' => Barbershop::class,
 
     /*
     |--------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPublicSchema;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -28,11 +29,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     use InteractsWithAppAuthentication;
     use InteractsWithAppAuthenticationRecovery;
     use InteractsWithEmailAuthentication;
-
-    public function getConnectionName(): ?string
-    {
-        return config('database.default') === 'pgsql' ? 'pgsql_public' : parent::getConnectionName();
-    }
+    use UsesPublicSchema;
 
     protected $fillable = [
         'barbershop_id',
@@ -53,6 +50,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     protected $hidden = [
         'password',
         'remember_token',
+        'app_authentication_secret',
+        'app_authentication_recovery_codes',
     ];
 
     protected $casts = [
@@ -70,7 +69,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function barbershops(): BelongsToMany
     {
-        return $this->belongsToMany(Barbershop::class)
+        $pivot = config('database.default') === 'pgsql' ? 'public.barbershop_user' : 'barbershop_user';
+
+        return $this->belongsToMany(Barbershop::class, $pivot)
             ->withPivot('role', 'is_primary')
             ->withTimestamps();
     }
@@ -215,5 +216,32 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function hasDefinedRole(): bool
     {
         return ! empty($this->role);
+    }
+
+    public function isDemoAccount(): bool
+    {
+        $email = strtolower(trim((string) $this->email));
+        if ($email === '') {
+            return false;
+        }
+
+        $demoEmails = array_filter(array_map(
+            static fn (mixed $value): string => strtolower(trim((string) $value)),
+            [
+                config('demo.owner_email'),
+                config('demo.barber_email'),
+            ]
+        ));
+
+        return in_array($email, $demoEmails, true);
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        if ($this->isDemoAccount()) {
+            return;
+        }
+
+        parent::sendPasswordResetNotification($token);
     }
 }

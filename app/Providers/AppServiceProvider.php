@@ -3,7 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Barbershop;
-use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
+use App\Models\Role;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -21,11 +21,11 @@ class AppServiceProvider extends ServiceProvider
     {
         $tempDir = storage_path('app/private/tmp');
         if (! is_dir($tempDir)) {
-            @mkdir($tempDir, 0777, true);
+            @mkdir($tempDir, 0750, true);
         }
         $livewireTmp = storage_path('app/private/livewire-tmp');
         if (! is_dir($livewireTmp)) {
-            @mkdir($livewireTmp, 0777, true);
+            @mkdir($livewireTmp, 0750, true);
         }
 
         putenv('TMP='.$tempDir);
@@ -38,9 +38,15 @@ class AppServiceProvider extends ServiceProvider
     {
         Blade::anonymousComponentPath(resource_path('views'), '');
 
-        Gate::before(function ($user, string $ability): ?bool {
+        Gate::before(function ($user, string $ability, array $arguments = []): ?bool {
             if ($user->role === 'master_admin') {
                 return true;
+            }
+
+            // Delega decisões sobre Role para RolePolicy (isolamento por barbershop_id e cargos protegidos)
+            $subject = $arguments[0] ?? null;
+            if ($subject instanceof Role || $subject === Role::class || str_ends_with($ability, ':Role')) {
+                return null;
             }
 
             $tenant = filament()->getTenant();
@@ -92,10 +98,6 @@ class AppServiceProvider extends ServiceProvider
                 ->symbols();
         });
 
-        if (class_exists(RoleResource::class)) {
-            RoleResource::scopeToTenant(false);
-        }
-
         RateLimiter::for('booking-submission', function (Request $request) {
             return Limit::perMinutes(10, 5)->by($request->ip())->response(function () {
                 return response()->json([
@@ -125,6 +127,10 @@ class AppServiceProvider extends ServiceProvider
                     'message' => 'Muitas tentativas em curto período. Por favor, aguarde alguns minutos antes de solicitar novamente.',
                 ], 429);
             });
+        });
+
+        RateLimiter::for('trial-signup', function (Request $request) {
+            return Limit::perMinutes(15, 5)->by($request->ip());
         });
     }
 }

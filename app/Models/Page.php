@@ -4,26 +4,20 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPublicSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class Page extends Model
 {
     use HasFactory;
     use SoftDeletes;
+    use UsesPublicSchema;
 
     protected $table = 'pages';
-
-    public function getTable(): string
-    {
-        return DB::connection()->getDriverName() === 'pgsql'
-            ? 'public.pages'
-            : 'pages';
-    }
 
     protected $fillable = [
         'title',

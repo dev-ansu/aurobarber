@@ -1,0 +1,76 @@
+# Status do Projeto — AuroBarber
+
+Última atualização: **2026-11-29**
+
+## Estado Geral
+
+- **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
+- **Suíte de testes automatizados:** 100% verde (124 testes Pest, 730 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+
+---
+
+## Entregas Recentes Concluídas
+
+- **Ambiente de Demonstração Resetável, Auto-Login Seguro e Blindagem Anti-Abuso:**
+  - Criada configuração centralizada `config/demo.php` e helpers `Barbershop::isDemo()`, `Barbershop::canSendRealWhatsApp()` e `User::isDemoAccount()`.
+  - Implementado auto-login seguro (`DemoAutoLoginController`): página de entrada em 1 clique (`/demo/painel`), endpoint `POST /demo/entrar` (CSRF + `throttle:15,1`) e link comercial criptograficamente assinado `GET /demo/acesso` (`signed` + `throttle:15,1`), além de atalho na tela `/admin/login` e banner informativo no topo do `/admin/demo`.
+  - **Blindagem total do WhatsApp na demo:** bloqueio em profundidade na `EvolutionApiService` (rejeitando `Barbershop::demoInstanceName()`) e em todos os pontos de disparo (`WhatsAppAutomationPage`, `WhatsAppNotificationService`, `BookingController`, `CheckoutService`, `ClientRetentionPage`, `ClubManagementPage` e comandos cron).
+  - **Travas anti-abuso no servidor:** bloqueio de troca de senha/e-mail/2FA e reset de senha por e-mail para contas demo (`EditOwnProfile`, `User`), travamento de `slug` e uploads de imagens (`EditBarbershopProfile`, `ServiceResource`), bloqueio de criação de filiais (`RegisterBarbershop`), bloqueio de edição/exclusão de contas demo e limite de usuários (`UserResource`), e bloqueio de comprovantes PIX / troca de plano SaaS (`ClientSubscriptionPage`, `TenantSaasPaymentController`).
+  - Evoluído `aurobarber:seed-demo-barbershop --reset` para reset completo (barbearia, usuários Proprietário + Barbeiro, cargos, 6 serviços, 4 produtos, 6 clientes com aniversariante e clientes sumidos, 2 planos/assinaturas do Clube, agenda e caixa do dia), agendado a cada 3 horas em `routes/console.php`, com botões **"Resetar Demo"** e **"Link Auto-Login"** no painel `/saas` (`BarbershopResource`).
+  - Adicionada suíte dedicada `tests/Feature/Aurobarber/DemoEnvironmentTest.php`.
+
+- **Vitrine Pública da Barbearia (`/{slug}`) Evoluída:**
+  - Upload de foto por serviço (`services.image_url`, migration `2026_11_29_180000_add_image_url_to_services_table`) com validação de imagem JPG/PNG/WebP e limite máximo de **5 MB** (`maxSize(5120)`) + editor no `ServiceResource`.
+  - Barra de pesquisa instantânea, chips de filtro por categoria (`Cabelo`, `Barba`, `Combo / Pacote`, `Tratamentos & Química`), grid responsivo em 2 colunas com foto do serviço e paginação progressiva (**6 serviços iniciais** + botão *"Ver mais serviços"*).
+  - Seção pública **Clube de Assinatura** exibida automaticamente quando a barbearia possui planos ativos (e plano SaaS compatível), com botão direto **"Quero saber mais no WhatsApp"** pré-preenchido com o plano escolhido.
+
+- **Grade de 4 Planos SaaS (Solo + Equipe + Semestral Pro + Anual VIP):**
+  - Adicionada coluna `max_professionals` em `public.saas_plans` (`SaasPlan`, `SaasPlanResource`), fallback em `Barbershop::getAllowedProfessionals()` e bloqueio no servidor em `CreateProfessional` para o **Plano Solo** (R\$ 49,90/mês, 1 profissional).
+  - Criada migration não destrutiva `2026_11_29_170000_add_solo_plan_and_update_saas_pricing_ladder` cadastrando o Plano Solo e atualizando Equipe (R\$ 89,90), Semestral Pro (R\$ 79,90 + WhatsApp Automático) e Anual VIP (R\$ 69,90 — economia real de R\$ 240/ano, 22% OFF), além de atualizar `pricing-plans.blade.php` para 4 colunas com ancoragem de economia por cadeira.
+
+- **Landing Page Comercial Atualizada + Automações Diárias WhatsApp (Aniversariantes & Resumo do Dono):**
+  - Corrigidas todas as menções de teste grátis para **14 dias** (`faq-accordion`, `landing-lead-modal`, `CmsInitialContentSeeder` e sincronização da home salva em `public.pages`) e adicionados destaques para **WhatsApp Automático**, **Clube de Assinatura** e **Retenção Ativa**.
+  - Criados comandos agendados `aurobarber:send-birthday-messages` (09h) e `aurobarber:send-daily-owner-summary` (21h) com toggles em `WhatsAppAutomationPage`, controle idempotente por dia e migration `2026_11_29_160000_add_whatsapp_birthday_and_owner_summary`.
+
+- **Auditoria de Segurança + Evolução Spatie Permission `teams` por Barbearia:**
+  - Habilitado `teams => true` (`barbershop_id`) no Spatie Permission + Filament Shield com `PermissionTeamResolver`, `TenantRoleService`, migration não destrutiva `2026_11_29_150000_enable_spatie_permission_teams` e blindagem de `RoleResource`/`RolePolicy` (isolamento estrito por barbearia e proteção de cargos padrão contra exclusão/renomeação).
+  - Blindados `ResolveTenantSchema` (validação de `canAccessTenant()` antes de aceitar `Referer` ou gravar `active_tenant_id`) e `ValidateTenantSessionBinding` (cobertura estendida para rotas `livewire/*` e `X-Livewire`).
+  - Restringido `RegisterBarbershop` a `owner`/`master_admin` (com provisionamento de schema e cargos isolados), migrada rota pública de avaliação para `/{slug}/avaliar/{token}` (eliminando IDOR por ID sequencial), corrigido escape XSS em `AdminPanelProvider` (`brand_color`/`logo_url`), removido `RateLimiter::clear` indevido em `bootstrap/app.php`, reativado CSRF em `*/book`, protegida geração de link manual WhatsApp em `ClientRetentionPage` com `SensitiveClientDataAccess`, ocultados segredos MFA em `User::$hidden` e endurecido webhook SaaS (`throttle`, apenas headers).
+  - Adicionada suíte dedicada `tests/Feature/Aurobarber/SecurityAuditHardeningTest.php`.
+
+- **Clube de Assinatura da Barbearia + Retenção Ativa & Aniversariantes (Entregas 3 e 4):**
+  - Models de tenant (`UsesTenantSchema`) `ClubPlan` e `ClientSubscription` com página Filament em abas `ClubManagementPage` (`/admin/{slug}/clube-assinatura`), lançamento automático da mensalidade/renovação no Caixa e lembrete de renovação via WhatsApp.
+  - Integração automática no `CheckoutService`: reconhece assinatura ativa cobrindo o serviço (com controle de limite mensal), zera a cobrança do serviço no balcão (evitando dupla contagem no caixa) e preserva integralmente a comissão do barbeiro (`commission_service_value` ou preço do serviço).
+  - Página Filament em abas `ClientRetentionPage` (`/admin/{slug}/retencao-clientes`) com clientes sumidos (+15 a +60 dias) e aniversariantes dos próximos 7 dias, mascaramento LGPD e disparo 1-clique via Evolution API (com fallback para link manual `api.whatsapp.com/send`).
+- **Teste Grátis Self-Service (`/comecar`) + Onboarding Rápido em 3 Minutos (`Primeiros Passos`):**
+  - Cadastro público em `/comecar` (e `/teste-gratis`) blindado com rate limit (`trial-signup`), honeypot e Turnstile, provisionando automaticamente proprietário, barbearia em `trial` (14 dias por padrão, configurável por `SAAS_TRIAL_DAYS`), schema isolado PostgreSQL, profissional inicial e 3 serviços pré-configurados (`TrialProvisioningService`).
+  - Página Filament `QuickOnboardingPage` (`/admin/{slug}/primeiros-passos`) no padrão de formulários em abas (`1. Barbearia & Horários`, `2. Equipe & Serviços`, `3. Seu Link no Ar!`) com cópia em 1 clique para a bio do Instagram e atalho direto para conectar o WhatsApp.
+  - Link direto de teste grátis adicionado na tela `/admin/login`.
+- **WhatsApp & Automações por Barbearia (Evolution API v2) + Autoatendimento do Cliente:**
+  - Integração via `EvolutionApiService` com instância própria por tenant (`QR Code` no painel Filament `WhatsApp & Automações`, status em tempo real, desconexão e mensagem de teste).
+  - Disparos assíncronos e idempotentes (`SendAppointmentWhatsAppJob` + `WhatsAppNotificationService`) para confirmação no agendamento, lembretes automáticos via cron (`aurobarber:send-appointment-reminders` a cada 10 min) e avaliação pós-atendimento no checkout.
+  - Controle por plano SaaS (`SaasPlan.whatsapp_enabled`) e página pública de autoatendimento (`/{slug}/agendamento/{token}`) para o cliente consultar, reagendar ou cancelar respeitando antecedência mínima configurável.
+- **Correção da Agenda Diária ("Agendamento não encontrado ou não acessível."):** criado trait `UsesTenantSchema` aplicado aos 10 models de tenant, impedindo herança indevida de `pgsql_public` em relacionamentos a partir de `Barbershop` e `User`.
+- **Blindagem de models globais (`UsesPublicSchema`):** fixados `Role`, `Permission` (`App\Models\Permission`), `SecurityEvent`, `UserTrustedDevice`, `LandingLead`, `Page` e `SaasRestoreTestRun` em `pgsql_public`.
+- **Correção de `EditRole` / `CreateRole`:** excluído o campo `description` da lista de permissões e filtrados valores nulos/vazios, resolvendo o erro de produção `Argument #1 ($permission) must be of type string, null given`.
+- **Segurança HTTP e Banco (Padrão Aurosoft):**
+  - Adicionados middlewares `SecurityHeaders` e `ValidateTenantSessionBinding`.
+  - Adicionado `terminate()` em `ResolveTenantSchema` para restaurar `search_path` para `public`.
+  - Configurados `TRUSTED_PROXIES` e timeouts defensivos PostgreSQL (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`).
+- **Qualidade & CI:** corrigidos `BarberAgendaIsolationTest` e `BarbershopSlugReuseTest` (índice parcial no SQLite); adicionado job `postgres-tenancy` no `.github/workflows/quality.yml`.
+- **Documentação & Governança:** criados `AGENTS.md`, `ARCHITECTURE.md`, `PROJECT_STATUS.md`, `DESIGN_SYSTEM.md`, `CHANGELOG_DEV.md`, `docs/MANUAL_DE_IMPLANTACAO_VPS.md` e `docs/PLANO_DE_RECUPERACAO_DE_DESASTRE.md`.
+
+- **Fase 4 — Conexão Única PostgreSQL (`pgsql`) + Saúde de Tenants (Zero perda de dados):**
+  - Removida a segunda conexão `pgsql_public`; `UsesPublicSchema` agora qualifica `getTable()` como `public.<tabela>` (mesmo padrão do Aurosoft).
+  - Qualificadas `public.sessions`, `public.cache`, `public.cache_locks`, `public.jobs`, `public.barbershop_user` e tabelas Spatie (`public.roles`, `public.permissions`, etc.) em PostgreSQL.
+  - Criada migration não destrutiva `2026_11_28_233000_repoint_tenant_foreign_keys_to_public_schema` reapontando FKs dos schemas `tenant_*` para `public.barbershops`/`public.users` sem tocar em registros existentes.
+  - Criado comando `php artisan aurobarber:sync-tenant-health [--tenant=marinho] [--dry-run]` para auditoria e ressincronização segura de sequences PostgreSQL.
+  - Validado ponta a ponta em PostgreSQL 16 local real + 105 testes Pest (601 asserções).
+
+---
+
+## Pendências Operacionais na VPS
+
+1. **Deploy da Fase 4 na VPS (`/var/www/aurobarber`) preservando `/marinho`:**
+   - Fazer backup preventivo (`php artisan saas:backup` ou dump do PostgreSQL).
+   - Subir o código e rodar: `php artisan migrate --force`, `php artisan saas:migrate-tenants`, `php artisan aurobarber:sync-tenant-health --tenant=marinho` e `php artisan optimize:clear`.

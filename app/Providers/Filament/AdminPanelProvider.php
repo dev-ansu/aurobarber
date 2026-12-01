@@ -84,31 +84,45 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn () => new HtmlString(
-                    '<link rel="manifest" href="'.url('/manifest.json'.(filament()->getTenant() ? '?tenant='.filament()->getTenant()->slug : '')).'">'.
-                    '<meta name="theme-color" content="'.(filament()->getTenant()?->brand_color ?: '#020617').'">'.
-                    '<meta name="apple-mobile-web-app-capable" content="yes">'.
-                    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'.
-                    '<meta name="apple-mobile-web-app-title" content="'.e(filament()->getTenant()?->name ?? 'AuroBarber').'">'.
-                    '<link rel="apple-touch-icon" href="'.(filament()->getTenant()?->logo_url ? asset('storage/'.filament()->getTenant()->logo_url) : asset('pwa-icon.svg')).'">'.
-                    '<script>
-                        window.deferredPwaPrompt = null;
-                        window.addEventListener("beforeinstallprompt", function(e) {
-                            e.preventDefault();
-                            window.deferredPwaPrompt = e;
-                            window.dispatchEvent(new CustomEvent("pwa-ready"));
-                        });
-                        if ("serviceWorker" in navigator) {
-                            window.addEventListener("load", function() {
-                                navigator.serviceWorker.register("/sw.js").catch(function() {});
+                function (): HtmlString {
+                    $tenant = filament()->getTenant();
+                    $rawColor = (string) ($tenant?->brand_color ?? '');
+                    $safeColor = preg_match('/^#[0-9A-Fa-f]{6}$/', $rawColor) ? $rawColor : '#020617';
+                    $manifestUrl = url('/manifest.json'.($tenant ? '?tenant='.urlencode((string) $tenant->slug) : ''));
+                    $touchIcon = $tenant?->logo_url
+                        ? asset('storage/'.$tenant->logo_url)
+                        : asset('pwa-icon.svg');
+
+                    return new HtmlString(
+                        '<link rel="manifest" href="'.e($manifestUrl).'">'.
+                        '<meta name="theme-color" content="'.e($safeColor).'">'.
+                        '<meta name="apple-mobile-web-app-capable" content="yes">'.
+                        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'.
+                        '<meta name="apple-mobile-web-app-title" content="'.e($tenant?->name ?? 'AuroBarber').'">'.
+                        '<link rel="apple-touch-icon" href="'.e($touchIcon).'">'.
+                        '<script>
+                            window.deferredPwaPrompt = null;
+                            window.addEventListener("beforeinstallprompt", function(e) {
+                                e.preventDefault();
+                                window.deferredPwaPrompt = e;
+                                window.dispatchEvent(new CustomEvent("pwa-ready"));
                             });
-                        }
-                    </script>'
-                )
+                            if ("serviceWorker" in navigator) {
+                                window.addEventListener("load", function() {
+                                    navigator.serviceWorker.register("/sw.js").catch(function() {});
+                                });
+                            }
+                        </script>'
+                    );
+                }
             )
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_AFTER,
                 fn () => view('filament.components.public-page-button')
+            )
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn () => view('filament.components.demo-banner')
             )
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,

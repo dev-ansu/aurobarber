@@ -98,3 +98,28 @@ test('daily schedule complete appointment action supports split payments without
         ->and(CashMovement::count())->toBe(1)
         ->and((float) CashMovement::first()->amount)->toBe(80.0);
 });
+
+test('tenant relationships from Barbershop and User stay on single pgsql connection with unqualified tenant tables', function () {
+    $originalDefault = config('database.default');
+
+    try {
+        config(['database.default' => 'pgsql']);
+
+        $barbershop = new Barbershop;
+        $user = new User;
+
+        expect(config('database.connections.pgsql_public'))->toBeNull()
+            ->and($barbershop->getTable())->toBe('public.barbershops')
+            ->and($user->getTable())->toBe('public.users')
+            ->and($barbershop->appointments()->getRelated()->getTable())->toBe('appointments')
+            ->and($barbershop->professionals()->getRelated()->getTable())->toBe('professionals')
+            ->and($barbershop->services()->getRelated()->getTable())->toBe('services')
+            ->and($barbershop->products()->getRelated()->getTable())->toBe('products')
+            ->and($barbershop->cashMovements()->getRelated()->getTable())->toBe('cash_movements')
+            ->and($barbershop->payables()->getRelated()->getTable())->toBe('payables')
+            ->and($barbershop->clients()->getRelated()->getTable())->toBe('barbershop_clients')
+            ->and($user->professional()->getRelated()->getTable())->toBe('professionals');
+    } finally {
+        config(['database.default' => $originalDefault]);
+    }
+});

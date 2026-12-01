@@ -4,16 +4,40 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesPublicSchema;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role as SpatieRole;
 
 class Role extends SpatieRole
 {
+    use UsesPublicSchema;
+
+    /**
+     * Cargos padrão do sistema que não podem ser excluídos nem renomeados por tenants.
+     *
+     * @var array<int, string>
+     */
+    public const PROTECTED_ROLE_NAMES = [
+        'super_admin',
+        'master_admin',
+        'barbershop_owner',
+        'barbershop_manager',
+        'barber',
+        'receptionist',
+    ];
+
     protected $fillable = [
+        'barbershop_id',
         'name',
         'guard_name',
         'description',
     ];
+
+    public function barbershop(): BelongsTo
+    {
+        return $this->belongsTo(Barbershop::class, 'barbershop_id');
+    }
 
     /**
      * Retorna o nome amigável para leigos do cargo.

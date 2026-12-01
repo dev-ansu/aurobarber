@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1/saas')
-    ->middleware([VerifySaasWebhookSecret::class])
+    ->middleware(['throttle:60,1', VerifySaasWebhookSecret::class])
     ->group(function () {
         Route::post('/license-webhook', [SaasWebhookController::class, 'handle'])->name('saas.webhook');
     });

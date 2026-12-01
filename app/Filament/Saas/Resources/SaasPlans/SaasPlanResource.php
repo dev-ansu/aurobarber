@@ -99,9 +99,22 @@ class SaasPlanResource extends Resource
                                         ->minValue(1)
                                         ->required()
                                         ->columnSpanFull(),
+                                    TextInput::make('max_professionals')
+                                        ->label('Limite de profissionais (vazio = ilimitado)')
+                                        ->numeric()
+                                        ->integer()
+                                        ->minValue(1)
+                                        ->nullable()
+                                        ->helperText('Ex.: 1 para o Plano Solo; deixe em branco para liberar barbeiros ilimitados.')
+                                        ->columnSpanFull(),
                                     TagsInput::make('features')
                                         ->label('Recursos exibidos no cartão do plano')
                                         ->placeholder('Digite um recurso e pressione Enter')
+                                        ->columnSpanFull(),
+                                    Toggle::make('whatsapp_enabled')
+                                        ->label('Automação WhatsApp (Evolution API)')
+                                        ->helperText('Permite que as barbearias neste plano conectem o WhatsApp próprio para confirmações, lembretes e avaliações.')
+                                        ->default(true)
                                         ->columnSpanFull(),
                                     Toggle::make('is_featured')->label('Destacar como plano recomendado')->default(false)->columnSpanFull(),
                                     Toggle::make('is_active')->label('Exibir e aceitar solicitações deste plano')->default(true)->columnSpanFull(),

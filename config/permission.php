@@ -1,8 +1,9 @@
 <?php
 
+use App\Models\Barbershop;
+use App\Models\Permission;
 use App\Models\Role;
-use Spatie\Permission\DefaultTeamResolver;
-use Spatie\Permission\Models\Permission;
+use App\Services\PermissionTeamResolver;
 
 return [
 
@@ -35,7 +36,7 @@ return [
          * Eloquent model should be used to retrieve your teams. Of course, it
          * is often just the "Team" model but you may use whatever you like.
          */
-        'team' => null,
+        'team' => Barbershop::class,
 
         /*
          * When using the "HasModels" trait and passing raw IDs to syncModels,
@@ -53,7 +54,7 @@ return [
          * default value but you may easily change it to any table you like.
          */
 
-        'roles' => 'roles',
+        'roles' => env('DB_CONNECTION') === 'pgsql' ? 'public.roles' : 'roles',
 
         /*
          * When using the "HasPermissions" trait from this package, we need to know which
@@ -61,7 +62,7 @@ return [
          * default value but you may easily change it to any table you like.
          */
 
-        'permissions' => 'permissions',
+        'permissions' => env('DB_CONNECTION') === 'pgsql' ? 'public.permissions' : 'permissions',
 
         /*
          * When using the "HasPermissions" trait from this package, we need to know which
@@ -69,7 +70,7 @@ return [
          * basic default value but you may easily change it to any table you like.
          */
 
-        'model_has_permissions' => 'model_has_permissions',
+        'model_has_permissions' => env('DB_CONNECTION') === 'pgsql' ? 'public.model_has_permissions' : 'model_has_permissions',
 
         /*
          * When using the "HasRoles" trait from this package, we need to know which
@@ -77,7 +78,7 @@ return [
          * basic default value but you may easily change it to any table you like.
          */
 
-        'model_has_roles' => 'model_has_roles',
+        'model_has_roles' => env('DB_CONNECTION') === 'pgsql' ? 'public.model_has_roles' : 'model_has_roles',
 
         /*
          * When using the "HasRoles" trait from this package, we need to know which
@@ -85,7 +86,7 @@ return [
          * basic default value but you may easily change it to any table you like.
          */
 
-        'role_has_permissions' => 'role_has_permissions',
+        'role_has_permissions' => env('DB_CONNECTION') === 'pgsql' ? 'public.role_has_permissions' : 'role_has_permissions',
     ],
 
     'column_names' => [
@@ -110,7 +111,7 @@ return [
          * foreign key is other than `team_id`.
          */
 
-        'team_foreign_key' => 'team_id',
+        'team_foreign_key' => 'barbershop_id',
     ],
 
     /*
@@ -148,12 +149,12 @@ return [
      * (view the latest version of this package's migration file)
      */
 
-    'teams' => false,
+    'teams' => true,
 
     /*
      * The class to use to resolve the permissions team id
      */
-    'team_resolver' => DefaultTeamResolver::class,
+    'team_resolver' => PermissionTeamResolver::class,
 
     /*
      * Passport Client Credentials Grant

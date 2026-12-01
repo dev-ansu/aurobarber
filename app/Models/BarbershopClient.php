@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesTenantSchema;
 use App\Services\SensitiveClientData;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,11 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BarbershopClient extends Model
 {
     use HasFactory;
+    use UsesTenantSchema;
 
     protected $fillable = [
         'barbershop_id',
         'name',
         'phone',
+        'phone_hash',
         'birth_date',
         'notes',
         'loyalty_stamps',
@@ -22,12 +25,14 @@ class BarbershopClient extends Model
         'total_visits',
         'total_spent',
         'last_visit_at',
+        'last_retention_contact_at',
     ];
 
     protected $casts = [
         'birth_date' => 'date',
         'total_spent' => 'decimal:2',
         'last_visit_at' => 'datetime',
+        'last_retention_contact_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -49,7 +54,9 @@ class BarbershopClient extends Model
 
     public function setPhoneAttribute(?string $value): void
     {
-        $this->attributes['phone'] = SensitiveClientData::encrypt($value);
+        $plain = SensitiveClientData::decrypt($value);
+        $this->attributes['phone'] = SensitiveClientData::encrypt($plain);
+        $this->attributes['phone_hash'] = SensitiveClientData::phoneHash($plain);
     }
 
     public function barbershop(): BelongsTo

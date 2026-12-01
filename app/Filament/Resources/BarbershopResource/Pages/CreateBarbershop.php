@@ -6,6 +6,7 @@ use App\Filament\Resources\BarbershopResource;
 use App\Models\Service;
 use App\Models\User;
 use App\Notifications\NewBarbershopWelcomeNotification;
+use App\Services\TenantRoleService;
 use App\Services\TenantService;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -41,7 +42,6 @@ class CreateBarbershop extends CreateRecord
                 'is_active' => true,
             ]);
 
-            $owner->assignRole('barbershop_owner');
             $data['owner_id'] = $owner->id;
             $this->createdOwner = $owner;
         }
@@ -61,7 +61,9 @@ class CreateBarbershop extends CreateRecord
 
         $barbershop = parent::handleRecordCreation($data);
 
-        // Vincula o proprietário à unidade (pivot de tenants)
+        // Vincula o proprietário à unidade (pivot de tenants) e provisiona cargos isolados do tenant
+        app(TenantRoleService::class)->ensureDefaultRoles($barbershop);
+
         if ($barbershop->owner_id) {
             $barbershop->users()->syncWithoutDetaching([
                 $barbershop->owner_id => [
@@ -69,6 +71,11 @@ class CreateBarbershop extends CreateRecord
                     'is_primary' => true,
                 ],
             ]);
+
+            $ownerUser = $this->createdOwner ?? User::query()->find($barbershop->owner_id);
+            if ($ownerUser instanceof User && $ownerUser->role !== 'master_admin') {
+                app(TenantRoleService::class)->assignRoleForBarbershop($ownerUser, $barbershop, 'barbershop_owner');
+            }
         }
 
         $tenantService = app(TenantService::class);

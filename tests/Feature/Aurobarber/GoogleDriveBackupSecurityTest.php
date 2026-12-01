@@ -15,6 +15,7 @@ use Tests\TestCase;
 class GoogleDriveBackupSecurityTest extends TestCase
 {
     use RefreshDatabase;
+
     protected string $tempDir;
 
     protected function setUp(): void

@@ -14,6 +14,24 @@
             'description' => 'Link próprio White-Label com suas cores e logotipo, instalável na tela inicial do celular dos seus clientes.'
         ],
         [
+            'icon' => '💬',
+            'title' => 'WhatsApp Automático',
+            'tag' => 'Automação',
+            'description' => 'Conecte seu WhatsApp por QR Code para enviar confirmações, lembretes anti-falta, avaliação 5 estrelas, aniversariantes e resumo diário do dono.'
+        ],
+        [
+            'icon' => '👑',
+            'title' => 'Clube de Assinatura',
+            'tag' => 'Receita Recorrente',
+            'description' => 'Planos mensais de corte e barba com controle de limite, reconhecimento automático no checkout e comissão do barbeiro preservada.'
+        ],
+        [
+            'icon' => '🎁',
+            'title' => 'Fidelidade & Retenção Ativa',
+            'tag' => 'Fidelização',
+            'description' => 'Selos digitais automáticos, resgate em 1 clique de clientes sumidos (+15 a +60 dias) e parabéns automático para aniversariantes.'
+        ],
+        [
             'icon' => '💰',
             'title' => 'Comissões & Recibos',
             'tag' => 'Financeiro',
@@ -21,39 +39,21 @@
         ],
         [
             'icon' => '🍺',
-            'title' => 'Bar, Produtos & Estoque',
+            'title' => 'Bar, Produtos & PDV',
             'tag' => 'Balcão',
             'description' => 'Controle de bebidas, pomadas e insumos com alerta de estoque baixo e lançamento direto na comanda do corte.'
         ],
         [
-            'icon' => '🎁',
-            'title' => 'Cartão Fidelidade & CRM',
-            'tag' => 'Fidelização',
-            'description' => 'Selos automáticos a cada visita, alerta de clientes sumidos há +20 dias e lista de aniversariantes do mês.'
-        ],
-        [
-            'icon' => '💈',
-            'title' => 'Acesso Restrito do Barbeiro',
-            'tag' => 'Equipe',
-            'description' => 'Cada colaborador acessa pelo próprio celular apenas sua agenda e extrato de comissões, sem ver o caixa da casa.'
-        ],
-        [
             'icon' => '🏦',
-            'title' => 'Fechamento de Caixa Diário',
+            'title' => 'Caixa Diário & Contas a Pagar',
             'tag' => 'Fluxo de Caixa',
-            'description' => 'Controle de abertura de gaveta, sangrias, suprimentos e conferência por PIX, Dinheiro, Crédito e Débito.'
-        ],
-        [
-            'icon' => '⭐',
-            'title' => 'Pesquisa 5 Estrelas & Ranking',
-            'tag' => 'Qualidade',
-            'description' => 'Link pós-atendimento para o cliente avaliar de 1 a 5 estrelas e relatórios de desempenho da equipe.'
+            'description' => 'Abertura/fechamento de gaveta, pagamento dividido (PIX, Dinheiro, Cartão), despesas recorrentes e previsão de caixa.'
         ],
         [
             'icon' => '🛡️',
-            'title' => 'Segurança 2FA + 30 Dias',
+            'title' => 'Equipe Restrita & Segurança 2FA',
             'tag' => 'Segurança',
-            'description' => 'Autenticação em 2 fatores (App ou E-mail) com opção de lembrar seu dispositivo confiável por 30 dias.'
+            'description' => 'Cada barbeiro vê apenas sua agenda e comissões no celular, com cargos por barbearia, LGPD e proteção 2FA.'
         ],
     ];
 @endphp

@@ -6,6 +6,10 @@
         $isInGrace = $shop?->isInGracePeriod() ?? false;
         $isValid = $shop?->isLicenseActive() ?? true;
         $isExpired = $shop?->isLicenseExpired() ?? false;
+        $isTrial = $shop?->isOnTrial() ?? false;
+        $trialDaysRemaining = ($isTrial && $expiresAt)
+            ? max(0, (int) now()->startOfDay()->diffInDays($expiresAt->copy()->startOfDay(), false))
+            : 0;
         $currentPlan = $shop?->saasPlan;
         $monthlyPrice = $shop ? $shop->effectiveMonthlyPrice() : 89.90;
         $activeProfessionalsCount = $shop ? $shop->professionals()->where('is_active', true)->count() : 0;
@@ -70,6 +74,25 @@
                         </div>
                     </div>
                 </section>
+            @elseif($isTrial && $isValid && $expiresAt)
+                <section class="rounded-2xl border border-info-300 bg-info-50 p-5 dark:border-info-700/60 dark:bg-info-950/30" role="status">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-info-100 text-info-700 dark:bg-info-900/50 dark:text-info-300">
+                            <x-filament::icon icon="heroicon-o-sparkles" class="h-6 w-6" />
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h2 class="text-base font-bold text-info-900 dark:text-info-200">
+                                Você está no Período de Teste Grátis ({{ $trialDaysRemaining }} dia(s) restante(s))
+                            </h2>
+                            <p class="mt-1 text-sm text-info-800 dark:text-info-300">
+                                Seu acesso completo está liberado gratuitamente até <strong>{{ $expiresAt->format('d/m/Y') }}</strong>, sem nenhuma cobrança automática. Quando quiser continuar usando, basta escolher um plano na aba <strong>Planos &amp; Upgrade</strong>.
+                            </p>
+                            <button type="button" x-on:click="activeTab = 'planos'" class="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-info-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-info-700">
+                                Ver planos disponíveis &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </section>
             @endif
 
             {{-- Navegação em Abas --}}
@@ -124,7 +147,9 @@
                         <div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <p class="text-sm font-semibold text-gray-600 dark:text-gray-300">Plano atual</p>
-                                @if($isInGrace)
+                                @if($isTrial && $isValid && ! $isInGrace)
+                                    <x-filament::badge color="info">Teste Grátis (Trial)</x-filament::badge>
+                                @elseif($isInGrace)
                                     <x-filament::badge color="warning">Em Período de Carência</x-filament::badge>
                                 @elseif($isValid)
                                     <x-filament::badge color="success">Ativa &amp; Regular</x-filament::badge>
@@ -134,22 +159,35 @@
                             </div>
 
                             <h2 class="mt-1.5 text-2xl font-bold text-gray-950 dark:text-white">
-                                {{ $currentPlan?->name ?: 'Configuração personalizada' }}
+                                @if($isTrial && ! $currentPlan)
+                                    Período de Teste Grátis
+                                @else
+                                    {{ $currentPlan?->name ?: 'Configuração personalizada' }}
+                                @endif
                             </h2>
 
-                            @unless($currentPlan)
+                            @if($isTrial && ! $currentPlan)
+                                <p class="mt-1 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
+                                    Você ainda não contratou um plano pago para <strong>{{ $shop->name }}</strong>. Aproveite todos os recursos durante o teste e escolha seu plano na aba <strong>Planos &amp; Upgrade</strong> quando desejar.
+                                </p>
+                            @elseif(! $currentPlan)
                                 <p class="mt-1 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
                                     Estas são as condições atuais da assinatura de <strong>{{ $shop->name }}</strong>. Veja na aba Planos &amp; Upgrade as opções disponíveis.
                                 </p>
-                            @endunless
+                            @endif
 
                             <p class="mt-2 text-lg font-bold text-primary-700 dark:text-primary-300">
-                                R$ {{ number_format($monthlyPrice, 2, ',', '.') }}
-                                <span class="text-sm font-medium text-gray-600 dark:text-gray-400">/ mês</span>
+                                @if($isTrial && ! $currentPlan)
+                                    R$ 0,00
+                                    <span class="text-sm font-medium text-gray-600 dark:text-gray-400">/ período de teste</span>
+                                @else
+                                    R$ {{ number_format($monthlyPrice, 2, ',', '.') }}
+                                    <span class="text-sm font-medium text-gray-600 dark:text-gray-400">/ mês</span>
+                                @endif
                             </p>
 
                             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                                Vencimento:
+                                {{ $isTrial ? 'Fim do teste grátis:' : 'Vencimento:' }}
                                 <strong class="text-gray-900 dark:text-white">
                                     {{ $expiresAt ? $expiresAt->format('d/m/Y') : 'Vitalícia / Isenta' }}
                                 </strong>
@@ -191,9 +229,11 @@
 
                             <div class="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
                                 <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Ciclo</div>
-                                <div class="mt-1 text-base font-bold text-gray-950 dark:text-white">{{ $currentPlan?->cycle_label ?: 'Mensal (30 dias)' }}</div>
+                                <div class="mt-1 text-base font-bold text-gray-950 dark:text-white">
+                                    {{ ($isTrial && ! $currentPlan) ? 'Teste Grátis' : ($currentPlan?->cycle_label ?: 'Mensal (30 dias)') }}
+                                </div>
                                 <button type="button" x-on:click="activeTab = 'planos'" class="mt-0.5 cursor-pointer text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">
-                                    Ver planos →
+                                    {{ ($isTrial && ! $currentPlan) ? 'Escolher plano →' : 'Ver planos →' }}
                                 </button>
                             </div>
                         </div>

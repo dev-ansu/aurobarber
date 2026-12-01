@@ -38,13 +38,14 @@ test('barbershop owners are not global admins and cannot access unrelated tenant
         'role' => 'owner',
         'is_primary' => true,
     ]);
+
+    Filament::setTenant($testShop, isQuiet: true);
     $owner->assignRole($superAdmin);
 
     $migration = require database_path('migrations/2026_11_09_220000_restrict_global_admin_role_to_saas.php');
     $migration->up();
 
     $owner->refresh();
-    Filament::setTenant($testShop, isQuiet: true);
 
     expect($owner->hasRole('super_admin'))->toBeFalse()
         ->and($owner->hasRole('barbershop_owner'))->toBeTrue()

@@ -15,6 +15,7 @@ use App\Filament\Saas\Pages\SaasBillingSettingsPage;
 use App\Filament\Saas\Pages\SaasDashboard;
 use App\Filament\Saas\Pages\SaasLogs;
 use App\Filament\Saas\Pages\SaasSupportSettings;
+use App\Filament\Saas\Pages\SaasWhatsAppPage;
 use App\Filament\Saas\Resources\CmsPages\PageResource;
 use App\Filament\Saas\Resources\LandingLeads\LandingLeadResource;
 use App\Filament\Saas\Resources\Payments\SaasPaymentSubmissionResource;
@@ -105,6 +106,7 @@ class SaasPanelProvider extends PanelProvider
                 SaasBackupCloudSettings::class,
                 SaasLogs::class,
                 SaasSupportSettings::class,
+                SaasWhatsAppPage::class,
                 ForcePasswordChange::class,
             ])
             ->resources([

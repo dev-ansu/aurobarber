@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Jobs\SendAppointmentWhatsAppJob;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Models\CashMovement;
+use App\Models\ClientSubscription;
 use App\Models\Product;
 use App\Models\ProductSale;
 use App\Models\Professional;
@@ -123,24 +125,38 @@ class CheckoutService
                 ]);
             }
 
-            $commRate = (float) ($lockedAppointment->professional?->commission_rate ?: $lockedAppointment->commission_rate ?: 50.0);
-            $serviceCommAmount = round(($servicePrice * $commRate) / 100, 2);
-            $totalCommAmount = $serviceCommAmount + $productsCommissionTotal;
-            $grandTotal = round($servicePrice + $productsTotal, 2);
+            $activeClubSubscription = ClientSubscription::findActiveForAppointment($lockedAppointment);
+            $coveredByClub = $activeClubSubscription !== null;
 
-            $paymentDetails = PaymentBreakdown::fromAdditionalAmounts(
-                $grandTotal,
-                $primaryPaymentMethod,
-                $additionalAmounts,
-            );
-            $summaryMethod = PaymentBreakdown::summaryMethod($paymentDetails);
+            $effectiveServiceCharge = $coveredByClub ? 0.0 : $servicePrice;
+            $commissionBaseServicePrice = $coveredByClub
+                ? (float) ($activeClubSubscription->plan?->commission_service_value ?: $servicePrice)
+                : $servicePrice;
+
+            $commRate = (float) ($lockedAppointment->professional?->commission_rate ?: $lockedAppointment->commission_rate ?: 50.0);
+            $serviceCommAmount = round(($commissionBaseServicePrice * $commRate) / 100, 2);
+            $totalCommAmount = $serviceCommAmount + $productsCommissionTotal;
+            $grandTotal = round($effectiveServiceCharge + $productsTotal, 2);
+
+            $paymentDetails = $grandTotal > 0
+                ? PaymentBreakdown::fromAdditionalAmounts(
+                    $grandTotal,
+                    $primaryPaymentMethod,
+                    $additionalAmounts,
+                )
+                : [['method' => 'club', 'amount' => 0.0]];
+            $summaryMethod = $grandTotal > 0
+                ? PaymentBreakdown::summaryMethod($paymentDetails)
+                : 'club';
 
             $lockedAppointment->update([
                 'status' => 'completed',
                 'payment_status' => 'paid',
                 'payment_method' => $summaryMethod,
                 'payment_details' => $paymentDetails,
-                'service_price' => $servicePrice,
+                'client_subscription_id' => $activeClubSubscription?->id,
+                'covered_by_club' => $coveredByClub,
+                'service_price' => $effectiveServiceCharge,
                 'products_total' => $productsTotal,
                 'products_commission_amount' => $productsCommissionTotal,
                 'commission_rate' => $commRate,
@@ -149,14 +165,29 @@ class CheckoutService
                 'paid_at' => now(),
             ]);
 
-            CashMovement::create([
-                'barbershop_id' => $lockedAppointment->barbershop_id,
-                'user_id' => auth()->id(),
-                'type' => 'inflow',
-                'description' => "Corte/Serviço: {$lockedAppointment->client_name}".($productsTotal > 0 ? ' (+ produtos: R$ '.number_format($productsTotal, 2, ',', '.').')' : ''),
-                'amount' => $grandTotal,
-                'date' => now()->toDateString(),
-            ]);
+            if ($grandTotal > 0) {
+                CashMovement::create([
+                    'barbershop_id' => $lockedAppointment->barbershop_id,
+                    'user_id' => auth()->id(),
+                    'type' => 'inflow',
+                    'description' => ($coveredByClub ? 'Clube + Produtos: ' : 'Corte/Serviço: ').$lockedAppointment->client_name.($productsTotal > 0 ? ' (+ produtos: R$ '.number_format($productsTotal, 2, ',', '.').')' : ''),
+                    'amount' => $grandTotal,
+                    'date' => now()->toDateString(),
+                ]);
+            }
+
+            $barbershop = Barbershop::query()->with('saasPlan')->find($lockedAppointment->barbershop_id);
+            if ($barbershop
+                && $barbershop->isWhatsAppConnected()
+                && $barbershop->whatsapp_send_rating
+                && $barbershop->canSendRealWhatsApp()) {
+                SendAppointmentWhatsAppJob::dispatch(
+                    $barbershop->id,
+                    $lockedAppointment->id,
+                    WhatsAppNotificationService::TYPE_RATING,
+                    $barbershop->schema_name,
+                )->afterCommit();
+            }
 
             return $grandTotal;
         });

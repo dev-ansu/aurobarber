@@ -108,10 +108,11 @@ test('sensitive contact access is permission-gated and audited per tenant', func
         'role' => 'owner',
         'is_primary' => true,
     ]);
+    Filament::setTenant($barbershop, isQuiet: true);
+
     $permission = Permission::findOrCreate(SensitiveClientDataAccess::PERMISSION, 'web');
     $user->givePermissionTo($permission);
 
-    Filament::setTenant($barbershop, isQuiet: true);
     $this->actingAs($user);
 
     app(SensitiveClientDataAccess::class)->record($appointment, ['client_phone', 'client_email']);

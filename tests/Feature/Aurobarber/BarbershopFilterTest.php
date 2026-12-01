@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Filament\Resources\BarbershopResource\Pages\ListBarbershops;
+use App\Models\Barbershop;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -18,7 +19,7 @@ test('it renders list barbershops page without qualifyColumn error and filters w
         'is_active' => true,
     ]);
 
-    $matriz = \App\Models\Barbershop::create([
+    $matriz = Barbershop::create([
         'name' => 'Matriz Central',
         'slug' => 'matriz-central',
         'monthly_price' => 150.00,
@@ -26,7 +27,7 @@ test('it renders list barbershops page without qualifyColumn error and filters w
         'license_status' => 'active',
     ]);
 
-    $filial = \App\Models\Barbershop::create([
+    $filial = Barbershop::create([
         'name' => 'Filial Norte',
         'slug' => 'filial-norte',
         'parent_id' => $matriz->id,

@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
 class EditBarbershopProfile extends EditTenantProfile
@@ -64,6 +65,11 @@ class EditBarbershopProfile extends EditTenantProfile
                                     ->label('Link Exclusivo (Slug)')
                                     ->prefix('barber.aurosoft.com.br/')
                                     ->required()
+                                    ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                                    ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
+                                    ->helperText(fn (): ?string => filament()->getTenant()?->isDemo() ? 'No ambiente de demonstração o link /demo é protegido.' : null)
+                                    ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                                    ->rule(Rule::notIn(RegisterBarbershop::RESERVED_SLUGS))
                                     ->unique(
                                         Barbershop::class,
                                         'slug',
@@ -81,6 +87,7 @@ class EditBarbershopProfile extends EditTenantProfile
                                 ColorPicker::make('brand_color')
                                     ->label('Cor Principal da Marca (Sistema & Página Pública)')
                                     ->helperText('Esta cor será aplicada automaticamente nos botões, destaques do seu painel e no site de agendamento.')
+                                    ->regex('/^#[0-9A-Fa-f]{6}$/')
                                     ->default('#d97706')
                                     ->columnSpanFull(),
 
@@ -89,7 +96,9 @@ class EditBarbershopProfile extends EditTenantProfile
                                     ->image()
                                     ->disk('public')
                                     ->directory('barbershops/logos')
-                                    ->helperText('Exibida no topo do sistema e na página pública de agendamento.')
+                                    ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                                    ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
+                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo() ? 'Upload de imagens desativado no Modo Demonstração.' : 'Exibida no topo do sistema e na página pública de agendamento.')
                                     ->columnSpanFull(),
 
                                 FileUpload::make('banner_url')
@@ -97,6 +106,9 @@ class EditBarbershopProfile extends EditTenantProfile
                                     ->image()
                                     ->disk('public')
                                     ->directory('barbershops/banners')
+                                    ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                                    ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
+                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo() ? 'Upload de imagens desativado no Modo Demonstração.' : 'Exibido como imagem de destaque na página pública.')
                                     ->columnSpanFull(),
 
                                 Textarea::make('description')

@@ -29,10 +29,18 @@
             <p class="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed">
                 {{ $subtitle }}
             </p>
+            <div class="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300">
+                <span>💡</span>
+                <span>Sem taxa por barbeiro adicional a partir do Plano Equipe — economize até R$ 200/mês comparado a apps por cadeira.</span>
+            </div>
         </div>
 
         @if($saasPlans->isNotEmpty())
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto items-stretch">
+            <div @class([
+                'grid grid-cols-1 gap-6 mx-auto items-stretch',
+                'md:grid-cols-2 lg:grid-cols-4 max-w-7xl' => $saasPlans->count() >= 4,
+                'md:grid-cols-3 max-w-6xl' => $saasPlans->count() < 4,
+            ])>
                 @foreach($saasPlans as $plan)
                     @php
                         $isRecommended = (bool) $plan->is_featured || str_contains(mb_strtolower($plan->name), 'semestral');
@@ -129,20 +137,32 @@
                             </ul>
                         </div>
 
-                        <button
-                            type="button"
-                            @click="selectedPlanName = '{{ $plan->name }} (R$ {{ number_format((float) $plan->monthly_price, 2, ',', '.') }}/mês)'; selectedPlanId = '{{ $plan->id }}'; leadModalOpen = true"
-                            @class([
-                                'mt-8 w-full py-3.5 rounded-xl font-black text-xs transition cursor-pointer active:scale-95',
-                                'bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 shadow-lg shadow-amber-500/25' => $isRecommended,
-                                'border border-slate-700 hover:border-amber-400/60 bg-slate-800/90 hover:bg-slate-700/90 text-white hover:text-amber-300 font-bold shadow-md' => !$isRecommended,
-                            ])
-                        >
-                            Contratar {{ $plan->name }} ➔
-                        </button>
+                        <div class="mt-8 space-y-2">
+                            <a
+                                href="{{ route('trial.signup.show') }}"
+                                @class([
+                                    'block w-full py-3.5 rounded-xl font-black text-xs text-center transition active:scale-95',
+                                    'bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 shadow-lg shadow-amber-500/25' => $isRecommended,
+                                    'border border-slate-700 hover:border-amber-400/60 bg-slate-800/90 hover:bg-slate-700/90 text-white hover:text-amber-300 font-bold shadow-md' => !$isRecommended,
+                                ])
+                            >
+                                Testar {{ $plan->name }} Grátis ({{ config('services.saas_master.trial_days', 14) }}d) ➔
+                            </a>
+                            <button
+                                type="button"
+                                @click="selectedPlanName = '{{ $plan->name }} (R$ {{ number_format((float) $plan->monthly_price, 2, ',', '.') }}/mês)'; selectedPlanId = '{{ $plan->id }}'; leadModalOpen = true"
+                                class="w-full py-1.5 text-[11px] font-semibold text-slate-400 hover:text-amber-400 transition cursor-pointer"
+                            >
+                                Falar com consultor sobre este plano
+                            </button>
+                        </div>
                     </div>
                 @endforeach
             </div>
+
+            <p class="mt-8 text-center text-xs text-slate-400 max-w-3xl mx-auto leading-relaxed">
+                * Os descontos dos ciclos <strong class="text-slate-300">Semestral Pro (11% OFF)</strong> e <strong class="text-slate-300">Anual VIP (22% OFF — economia de R$ 240/ano)</strong> são calculados sobre a mensalidade do <strong class="text-slate-300">Plano Equipe (R$ 89,90/mês)</strong>. Todos os planos incluem {{ config('services.saas_master.trial_days', 14) }} dias de teste grátis sem cartão de crédito.
+            </p>
         @else
             <div class="text-center py-12 text-slate-400">
                 <p>Nenhum plano ativo cadastrado no momento.</p>

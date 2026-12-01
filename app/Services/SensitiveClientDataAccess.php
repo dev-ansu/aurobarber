@@ -48,7 +48,11 @@ class SensitiveClientDataAccess
             throw new AuthorizationException('O registro não pertence à barbearia atual.');
         }
 
-        DB::table('sensitive_data_access_logs')->insert([
+        $table = DB::connection()->getDriverName() === 'pgsql'
+            ? 'public.sensitive_data_access_logs'
+            : 'sensitive_data_access_logs';
+
+        DB::table($table)->insert([
             'user_id' => $user->getKey(),
             'barbershop_id' => $tenant->getKey(),
             'subject_type' => $record::class,

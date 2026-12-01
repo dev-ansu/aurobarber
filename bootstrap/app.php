@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnsureLivewireChildrenMemoExists;
 use App\Http\Middleware\ResolveTenantSchema;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ValidateTenantSessionBinding;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -13,7 +15,6 @@ use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Exceptions\PayloadTooLargeException;
 use Livewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
@@ -58,19 +59,27 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $trustedProxiesEnv = trim((string) env('TRUSTED_PROXIES', '127.0.0.1,::1'));
+        $trustedProxies = $trustedProxiesEnv === '*'
+            ? '*'
+            : array_values(array_filter(array_map('trim', explode(',', $trustedProxiesEnv))));
+
         $middleware->trustProxies(
-            at: '*',
+            at: $trustedProxies,
             headers: Request::HEADER_X_FORWARDED_FOR |
                 Request::HEADER_X_FORWARDED_HOST |
                 Request::HEADER_X_FORWARDED_PORT |
                 Request::HEADER_X_FORWARDED_PROTO
         );
-        $middleware->validateCsrfTokens(except: [
-            '*/book',
+        $middleware->append([
+            SecurityHeaders::class,
         ]);
         $middleware->web(prepend: [
             EnsureLivewireChildrenMemoExists::class,
             ResolveTenantSchema::class,
+        ]);
+        $middleware->web(append: [
+            ValidateTenantSessionBinding::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -122,19 +131,13 @@ return Application::configure(basePath: dirname(__DIR__))
                     $title = 'Erro ao salvar informações';
                     $message = 'Não foi possível gravar as alterações no banco de dados. Verifique os campos preenchidos.';
                 }
-            } elseif ($e instanceof TooManyRequestsHttpException || $e instanceof CorruptComponentPayloadException) {
-                if ($request->ip()) {
-                    RateLimiter::clear('livewire-checksum-failures:'.$request->ip());
-                }
-
+            } elseif ($e instanceof TooManyRequestsHttpException) {
+                return null;
+            } elseif ($e instanceof CorruptComponentPayloadException && $request->hasHeader('X-Livewire')) {
                 return response()->json(['status' => 'refresh_required'], 200);
             } elseif ($request->hasHeader('X-Livewire') && in_array($status, [401, 403, 419])) {
                 return response()->json(['status' => 'refresh_required'], 200);
-            } elseif (str_contains($e->getMessage(), 'Undefined array key "children"') || str_contains($e->getMessage(), 'Undefined array key "locale"') || str_contains($e->getMessage(), 'Livewire requests')) {
-                if ($request->ip()) {
-                    RateLimiter::clear('livewire-checksum-failures:'.$request->ip());
-                }
-
+            } elseif ($request->hasHeader('X-Livewire') && (str_contains($e->getMessage(), 'Undefined array key "children"') || str_contains($e->getMessage(), 'Undefined array key "locale"') || str_contains($e->getMessage(), 'Livewire requests'))) {
                 return response()->json(['status' => 'refresh_required'], 200);
             } elseif ($e->getMessage() !== '') {
                 $cleanMsg = strip_tags($e->getMessage());

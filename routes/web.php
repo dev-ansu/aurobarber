@@ -1,13 +1,17 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ClientAppointmentController;
+use App\Http\Controllers\DemoAutoLoginController;
 use App\Http\Controllers\DynamicPageController;
 use App\Http\Controllers\LandingLeadController;
 use App\Http\Controllers\SaasPaymentProofController;
+use App\Http\Controllers\SelfServiceTrialController;
 use App\Http\Controllers\TenantSaasPaymentController;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Rules\Turnstile;
+use App\Services\TenantService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -31,7 +35,7 @@ Route::get('/admin/force-password-change', function () {
     if (auth()->user()->role === 'master_admin') {
         return redirect('/saas/force-password-change');
     }
-    $tenant = auth()->user()->tenants()->first();
+    $tenant = auth()->user()->barbershops()->first() ?? auth()->user()->barbershop;
     if ($tenant) {
         return redirect('/admin/'.$tenant->slug.'/force-password-change');
     }
@@ -46,6 +50,32 @@ Route::get('/', [DynamicPageController::class, 'show'])->name('home');
 Route::post('/landing/lead', [LandingLeadController::class, 'store'])
     ->middleware('throttle:landing-leads')
     ->name('landing.lead.store');
+
+// 1.1.1 Cadastro Self-Service com Teste Grátis (Trial) + Verificação OTP
+Route::get('/comecar', [SelfServiceTrialController::class, 'show'])
+    ->name('trial.signup.show');
+Route::post('/comecar', [SelfServiceTrialController::class, 'store'])
+    ->middleware('throttle:trial-signup')
+    ->name('trial.signup.store');
+Route::get('/comecar/verificar', [SelfServiceTrialController::class, 'showVerify'])
+    ->name('trial.verify.show');
+Route::post('/comecar/verificar', [SelfServiceTrialController::class, 'verify'])
+    ->middleware('throttle:trial-signup')
+    ->name('trial.verify.submit');
+Route::post('/comecar/reenviar', [SelfServiceTrialController::class, 'resend'])
+    ->middleware('throttle:trial-signup')
+    ->name('trial.verify.resend');
+Route::redirect('/teste-gratis', '/comecar');
+
+// 1.1.2 Ambiente de Demonstração — Auto-login seguro (POST com CSRF + link assinado)
+Route::get('/demo/painel', [DemoAutoLoginController::class, 'show'])
+    ->name('demo.enter');
+Route::post('/demo/entrar', [DemoAutoLoginController::class, 'login'])
+    ->middleware('throttle:15,1')
+    ->name('demo.autologin');
+Route::get('/demo/acesso', [DemoAutoLoginController::class, 'signedLogin'])
+    ->middleware(['signed', 'throttle:15,1'])
+    ->name('demo.signed-login');
 
 // 1.2 Páginas Legais Institucionais (Termos de Uso e Política de Privacidade LGPD)
 Route::get('/termos', function () {
@@ -101,14 +131,54 @@ Route::get('/manifest.json', function (Request $request) {
     ])->header('Content-Type', 'application/manifest+json');
 })->name('pwa.manifest.admin');
 
-// 2. Avaliação Pós-Atendimento (1 a 5 Estrelas)
-Route::get('/avaliar/{appointment}', function (Appointment $appointment) {
+// 2. Avaliação Pós-Atendimento (1 a 5 Estrelas — isolada por tenant e token público)
+Route::get('/{slug}/avaliar/{token}', function (string $slug, string $token) {
+    $tenantService = app(TenantService::class);
+    $tenantService->switchToPublic();
+
+    $barbershop = Barbershop::query()
+        ->where('slug', $slug)
+        ->where('is_active', true)
+        ->firstOrFail();
+
+    if (! empty($barbershop->schema_name)) {
+        $tenantService->switchToTenant($barbershop->schema_name);
+    }
+
+    $appointment = Appointment::query()
+        ->where('barbershop_id', $barbershop->id)
+        ->where('is_blocked_slot', false)
+        ->where('public_token', $token)
+        ->firstOrFail();
+
+    abort_if($appointment->status !== 'completed', 404);
+
     $appointment->load(['barbershop', 'professional', 'service', 'services']);
 
     return view('public.rate-appointment', compact('appointment'));
 })->middleware(['throttle:public-rating'])->name('appointment.rate.show');
 
-Route::post('/avaliar/{appointment}', function (Request $request, Appointment $appointment) {
+Route::post('/{slug}/avaliar/{token}', function (Request $request, string $slug, string $token) {
+    $tenantService = app(TenantService::class);
+    $tenantService->switchToPublic();
+
+    $barbershop = Barbershop::query()
+        ->where('slug', $slug)
+        ->where('is_active', true)
+        ->firstOrFail();
+
+    if (! empty($barbershop->schema_name)) {
+        $tenantService->switchToTenant($barbershop->schema_name);
+    }
+
+    $appointment = Appointment::query()
+        ->where('barbershop_id', $barbershop->id)
+        ->where('is_blocked_slot', false)
+        ->where('public_token', $token)
+        ->firstOrFail();
+
+    abort_if($appointment->status !== 'completed', 404);
+
     if ($appointment->rated_at !== null) {
         return back()->with('rated_success', true)->with('already_rated', true);
     }
@@ -172,10 +242,18 @@ Route::get('/{slug}/manifest.json', function (string $slug) {
     ])->header('Content-Type', 'application/manifest+json');
 })->name('barbershop.manifest');
 
-// Rota de Agendamento / Página Dinâmica CMS (com restrição para evitar colisão com painéis e rotas internas)
-Route::get('/{slug}', [DynamicPageController::class, 'show'])
-    ->where('slug', '^(?!(admin|api|login|auth|saas|storage|up|pwa|livewire)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
-    ->name('barbershop.show');
+// 3.1 Autoatendimento do Cliente (Consultar, Reagendar ou Cancelar via token único)
+Route::get('/{slug}/agendamento/{token}', [ClientAppointmentController::class, 'show'])
+    ->middleware('throttle:booking-slots')
+    ->name('appointment.manage.show');
+
+Route::post('/{slug}/agendamento/{token}/cancelar', [ClientAppointmentController::class, 'cancel'])
+    ->middleware('throttle:booking-submission')
+    ->name('appointment.manage.cancel');
+
+Route::post('/{slug}/agendamento/{token}/reagendar', [ClientAppointmentController::class, 'reschedule'])
+    ->middleware('throttle:booking-submission')
+    ->name('appointment.manage.reschedule');
 
 Route::get('/{slug}/slots', [BookingController::class, 'getAvailableSlots'])
     ->middleware('throttle:booking-slots')
@@ -184,3 +262,8 @@ Route::get('/{slug}/slots', [BookingController::class, 'getAvailableSlots'])
 Route::post('/{slug}/book', [BookingController::class, 'store'])
     ->middleware('throttle:booking-submission')
     ->name('barbershop.book');
+
+// Rota de Agendamento / Página Dinâmica CMS (sempre por último para não engolir /{slug}/slots ou /{slug}/agendamento/...)
+Route::get('/{slug}', [DynamicPageController::class, 'show'])
+    ->where('slug', '^(?!(admin|api|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
+    ->name('barbershop.show');

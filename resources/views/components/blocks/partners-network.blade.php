@@ -9,14 +9,15 @@
     $subtitle = $data['subtitle'] ?? 'Conheça estabelecimentos que transformaram sua gestão e o atendimento aos seus clientes.';
     $showSearch = $data['show_search'] ?? true;
 
-    $shops = $barbershops;
+    $shops = $barbershops->reject(fn ($shop) => ($shop->slug ?? null) === 'demo');
     if ($shops->isEmpty() && !app()->runningUnitTests()) {
         try {
             $shops = \App\Models\Barbershop::query()
                 ->where('is_active', true)
                 ->whereNull('parent_id')
                 ->whereNotNull('slug')
-                ->with(['branches' => fn ($q) => $q->where('is_active', true)->whereNotNull('slug')->orderBy('name')])
+                ->where('slug', '!=', 'demo')
+                ->with(['branches' => fn ($q) => $q->where('is_active', true)->whereNotNull('slug')->where('slug', '!=', 'demo')->orderBy('name')])
                 ->orderBy('name')
                 ->get();
         } catch (\Throwable) {

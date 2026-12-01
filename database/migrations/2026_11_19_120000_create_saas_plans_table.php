@@ -111,6 +111,12 @@ return new class extends Migration
                     ->constrained('saas_plans')
                     ->nullOnDelete();
             });
+
+            // No SQLite, adicionar FK reconstrói a tabela e remove a cláusula WHERE do índice parcial de slug.
+            if (DB::getDriverName() === 'sqlite') {
+                DB::statement('DROP INDEX IF EXISTS barbershops_slug_unique');
+                DB::statement('CREATE UNIQUE INDEX barbershops_slug_unique ON barbershops (slug) WHERE deleted_at IS NULL');
+            }
         }
     }
 

@@ -2,18 +2,23 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\UsesTenantSchema;
 use App\Services\SensitiveClientData;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Str;
 
 class Appointment extends Model
 {
     use HasFactory;
+    use UsesTenantSchema;
 
     protected $fillable = [
         'barbershop_id',
+        'client_subscription_id',
+        'covered_by_club',
         'professional_id',
         'service_id',
         'client_name',
@@ -35,6 +40,10 @@ class Appointment extends Model
         'commission_payout_id',
         'commission_paid_at',
         'notes',
+        'public_token',
+        'confirmation_sent_at',
+        'reminder_sent_at',
+        'rating_sent_at',
         'rating',
         'rating_comment',
         'rated_at',
@@ -45,9 +54,13 @@ class Appointment extends Model
         'ends_at' => 'datetime',
         'paid_at' => 'datetime',
         'commission_paid_at' => 'datetime',
+        'confirmation_sent_at' => 'datetime',
+        'reminder_sent_at' => 'datetime',
+        'rating_sent_at' => 'datetime',
         'rated_at' => 'datetime',
         'payment_details' => 'array',
         'is_blocked_slot' => 'boolean',
+        'covered_by_club' => 'boolean',
         'service_price' => 'decimal:2',
         'products_total' => 'decimal:2',
         'commission_rate' => 'decimal:2',
@@ -56,6 +69,12 @@ class Appointment extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Appointment $appointment): void {
+            if (! $appointment->is_blocked_slot && empty($appointment->public_token)) {
+                $appointment->public_token = Str::random(40);
+            }
+        });
+
         static::saving(function (Appointment $appointment): void {
             $plainPhone = $appointment->client_phone;
             $plainEmail = $appointment->client_email;
@@ -81,19 +100,44 @@ class Appointment extends Model
                 return;
             }
 
-            $client = BarbershopClient::firstOrNew([
-                'barbershop_id' => $appointment->barbershop_id,
-                'phone_hash' => $appointment->client_phone_hash,
-            ]);
-            $client->phone = $cleanPhone;
+            $phoneHash = $appointment->client_phone_hash ?: SensitiveClientData::phoneHash($cleanPhone);
+            if (empty($phoneHash)) {
+                return;
+            }
 
-            $client->name = $appointment->client_name ?: ($client->name ?: 'Cliente');
+            $client = BarbershopClient::query()
+                ->where('barbershop_id', $appointment->barbershop_id)
+                ->where('phone_hash', $phoneHash)
+                ->orderBy('id')
+                ->first();
+
+            // Fallback para registros legados salvos sem phone_hash: reutiliza e corrige o hash em vez de duplicar
+            if (! $client) {
+                $client = BarbershopClient::query()
+                    ->where('barbershop_id', $appointment->barbershop_id)
+                    ->whereNull('phone_hash')
+                    ->orderBy('id')
+                    ->get()
+                    ->first(fn (BarbershopClient $candidate): bool => SensitiveClientData::phoneHash($candidate->phone) === $phoneHash);
+            }
+
+            if (! $client) {
+                $client = new BarbershopClient([
+                    'barbershop_id' => $appointment->barbershop_id,
+                ]);
+            }
+
+            $client->phone = $cleanPhone;
+            $client->phone_hash = $phoneHash;
+            $client->name = ($client->exists && filled($client->name))
+                ? $client->name
+                : ($appointment->client_name ?: 'Cliente');
 
             // Recalcula métricas baseadas nos agendamentos concluídos
             $completedQuery = static::where('barbershop_id', $appointment->barbershop_id)
                 ->where('is_blocked_slot', false)
                 ->where('status', 'completed')
-                ->where('client_phone_hash', $appointment->client_phone_hash);
+                ->where('client_phone_hash', $phoneHash);
 
             $completedCount = (int) $completedQuery->count();
             $totalServiceSpent = (float) $completedQuery->sum('service_price');

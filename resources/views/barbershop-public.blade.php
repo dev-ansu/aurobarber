@@ -2,6 +2,36 @@
     $resolvedBannerUrl = $barbershop->banner_url
         ? (str_starts_with($barbershop->banner_url, 'http') ? $barbershop->banner_url : asset('storage/' . $barbershop->banner_url))
         : null;
+
+    $categoryLabels = [
+        'cabelo' => 'Cabelo',
+        'barba' => 'Barba',
+        'combo' => 'Combo / Pacote',
+        'tratamentos' => 'Tratamentos & Química',
+    ];
+
+    $catalogServices = $barbershop->services->map(fn ($service) => [
+        'id' => (int) $service->id,
+        'name' => (string) $service->name,
+        'description' => (string) ($service->description ?? ''),
+        'category' => (string) ($service->category ?: 'cabelo'),
+        'categoryLabel' => $categoryLabels[$service->category] ?? ucfirst((string) ($service->category ?: 'Serviço')),
+        'price' => (float) $service->price,
+        'formattedPrice' => $service->formatted_price,
+        'duration' => (int) $service->duration_minutes,
+        'imageUrl' => $service->resolved_image_url,
+    ])->values();
+
+    $availableCategories = $catalogServices
+        ->pluck('category')
+        ->unique()
+        ->values()
+        ->map(fn ($cat) => [
+            'key' => $cat,
+            'label' => $categoryLabels[$cat] ?? ucfirst((string) $cat),
+        ]);
+
+    $clubPlans = $clubPlans ?? collect();
 @endphp
 
 <x-layouts.barbershop :barbershop="$barbershop">
@@ -9,7 +39,7 @@
         <x-barbershop-header :barbershop="$barbershop" />
     </x-slot:topBar>
 
-    <div x-data="bookingApp('{{ $barbershop->slug }}')">
+    <div x-data="bookingApp('{{ $barbershop->slug }}', {{ Js::from($catalogServices) }})">
         {{-- CONTEÚDO PRINCIPAL --}}
         <main class="max-w-5xl mx-auto px-4 py-8 w-full">
             {{-- BANNER HERO --}}
@@ -55,9 +85,9 @@
                 </div>
             @endif
 
-            {{-- LISTA DE SERVIÇOS (COM SELEÇÃO MÚLTIPLA) --}}
+            {{-- LISTA DE SERVIÇOS (BUSCA, FILTRO POR CATEGORIA, FOTOS E PAGINAÇÃO) --}}
             <div>
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
                         <span>✂️</span>
                         <span>Serviços Disponíveis (Pode escolher mais de um)</span>
@@ -65,51 +95,173 @@
                     <span class="text-xs text-brand font-semibold" x-show="selectedServices.length > 0" x-text="selectedServices.length + ' selecionado(s)'"></span>
                 </div>
 
-                <div class="space-y-3">
-                    @forelse ($barbershop->services as $service)
-                        @php
-                            $srvData = [
-                                'id' => $service->id,
-                                'name' => $service->name,
-                                'price' => (float) $service->price,
-                                'duration' => (int) $service->duration_minutes,
-                            ];
-                        @endphp
-                        <div 
-                            @click="toggleService({{ json_encode($srvData) }})"
-                            :class="isServiceSelected({{ $service->id }}) ? 'border-brand bg-slate-900/95 ring-1 ring-brand' : 'border-slate-800/90 bg-slate-900/60 hover:border-slate-700'"
-                            class="rounded-2xl border p-4 sm:p-5 flex items-center justify-between gap-4 transition cursor-pointer select-none"
-                        >
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span x-show="isServiceSelected({{ $service->id }})" class="text-brand font-black text-sm">✓</span>
-                                    <h4 class="text-base font-bold text-white">{{ $service->name }}</h4>
-                                </div>
-                                @if ($service->description)
-                                    <p class="text-xs text-slate-400 mt-0.5">{{ $service->description }}</p>
-                                @endif
-                                <div class="flex items-center gap-3 mt-2 text-xs text-slate-400">
-                                    <span>⏱️ {{ $service->duration_minutes }} minutos</span>
-                                    <span>&middot;</span>
-                                    <span class="text-base font-black text-brand">{{ $service->formatted_price }}</span>
-                                </div>
-                            </div>
+                @if ($catalogServices->isNotEmpty())
+                    {{-- BARRA DE PESQUISA + FILTROS DE CATEGORIA --}}
+                    <div class="mb-5 space-y-3">
+                        <div class="relative">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+                            </svg>
+                            <input
+                                type="search"
+                                x-model="serviceSearch"
+                                @input="visibleLimit = 6"
+                                placeholder="Buscar serviço (ex: degradê, barba, sobrancelha, combo...)"
+                                class="w-full rounded-2xl border border-slate-800 bg-slate-900/80 pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition"
+                            />
+                        </div>
 
-                            <button
-                                type="button"
-                                class="rounded-xl font-bold text-xs px-3.5 py-2 transition shrink-0"
-                                :class="isServiceSelected({{ $service->id }}) ? 'bg-brand text-slate-950 font-black' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'"
-                                x-text="isServiceSelected({{ $service->id }}) ? 'Adicionado ✓' : '+ Adicionar'"
+                        @if ($availableCategories->count() > 1)
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    @click="serviceCategory = 'all'; visibleLimit = 6"
+                                    :class="serviceCategory === 'all' ? 'bg-brand text-slate-950 font-black border-brand' : 'bg-slate-900/70 text-slate-300 border-slate-800 hover:border-slate-700'"
+                                    class="rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer"
+                                >
+                                    Todos ({{ $catalogServices->count() }})
+                                </button>
+                                @foreach ($availableCategories as $cat)
+                                    <button
+                                        type="button"
+                                        @click="serviceCategory = '{{ $cat['key'] }}'; visibleLimit = 6"
+                                        :class="serviceCategory === '{{ $cat['key'] }}' ? 'bg-brand text-slate-950 font-black border-brand' : 'bg-slate-900/70 text-slate-300 border-slate-800 hover:border-slate-700'"
+                                        class="rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer"
+                                    >
+                                        {{ $cat['label'] }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    {{-- GRID DE SERVIÇOS (2 COLUNAS NO DESKTOP, COMPACTO E COM FOTO) --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <template x-for="service in paginatedServices()" :key="service.id">
+                            <div
+                                @click="toggleService(service)"
+                                :class="isServiceSelected(service.id) ? 'border-brand bg-slate-900/95 ring-1 ring-brand' : 'border-slate-800/90 bg-slate-900/60 hover:border-slate-700'"
+                                class="rounded-2xl border p-4 flex items-center justify-between gap-3.5 transition cursor-pointer select-none"
                             >
-                            </button>
-                        </div>
-                    @empty
-                        <div class="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-slate-400 text-sm">
-                            Nenhum serviço cadastrado no momento.
-                        </div>
-                    @endforelse
-                </div>
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <template x-if="service.imageUrl">
+                                        <img
+                                            :src="service.imageUrl"
+                                            :alt="service.name"
+                                            loading="lazy"
+                                            class="h-16 w-16 rounded-xl object-cover border border-slate-700/80 shrink-0"
+                                        />
+                                    </template>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <span x-show="isServiceSelected(service.id)" class="text-brand font-black text-sm shrink-0">✓</span>
+                                            <h4 class="text-sm sm:text-base font-bold text-white truncate" x-text="service.name"></h4>
+                                        </div>
+                                        <p x-show="service.description" class="text-xs text-slate-400 mt-0.5 line-clamp-2" x-text="service.description"></p>
+                                        <div class="flex flex-wrap items-center gap-2 mt-2 text-xs text-slate-400">
+                                            <span x-text="'⏱️ ' + service.duration + ' min'"></span>
+                                            <span>&middot;</span>
+                                            <span class="text-sm sm:text-base font-black text-brand" x-text="service.formattedPrice"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    class="rounded-xl font-bold text-xs px-3 py-2 transition shrink-0"
+                                    :class="isServiceSelected(service.id) ? 'bg-brand text-slate-950 font-black' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'"
+                                    x-text="isServiceSelected(service.id) ? 'Adicionado ✓' : '+ Adicionar'"
+                                >
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+
+                    {{-- ESTADO VAZIO DA BUSCA --}}
+                    <div x-show="filteredServices().length === 0" x-cloak class="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-slate-400 text-sm mt-3">
+                        Nenhum serviço encontrado para "<span class="text-white font-semibold" x-text="serviceSearch"></span>".
+                        <button type="button" @click="serviceSearch = ''; serviceCategory = 'all'" class="block mx-auto mt-3 text-xs font-bold text-brand hover:underline cursor-pointer">
+                            Limpar filtros
+                        </button>
+                    </div>
+
+                    {{-- BOTÃO VER MAIS (EVITA ROLAGEM INFINITA) --}}
+                    <div x-show="remainingServicesCount() > 0" x-cloak class="mt-5 text-center">
+                        <button
+                            type="button"
+                            @click="visibleLimit += 6"
+                            class="inline-flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/90 hover:border-brand hover:text-brand px-5 py-2.5 text-xs font-bold text-slate-200 transition cursor-pointer"
+                        >
+                            <span x-text="'Ver mais serviços (+' + remainingServicesCount() + ')'"></span>
+                        </button>
+                    </div>
+                @else
+                    <div class="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-slate-400 text-sm">
+                        Nenhum serviço cadastrado no momento.
+                    </div>
+                @endif
             </div>
+
+            {{-- SEÇÃO CLUBE DE ASSINATURA DA BARBEARIA --}}
+            @if ($clubPlans->isNotEmpty())
+                <section id="clube-assinatura" class="mt-12 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/80 to-amber-950/20 p-6 sm:p-8 shadow-xl">
+                    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                                👑 Clube de Assinatura
+                            </span>
+                            <h3 class="text-xl sm:text-2xl font-black text-white mt-2">
+                                Corte sempre em dia com mensalidade fixa
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                                Conheça os planos do nosso clube e fale direto no WhatsApp para ativar o seu.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        @foreach ($clubPlans as $clubPlan)
+                            @php
+                                $clubWaText = urlencode("Olá! Vi o plano *{$clubPlan->name}* (R$ " . number_format((float) $clubPlan->monthly_price, 2, ',', '.') . "/mês) no site da {$barbershop->name} e gostaria de saber como assinar o Clube!");
+                                $clubWaUrl = $barbershop->formatted_whatsapp
+                                    ? 'https://api.whatsapp.com/send?phone=' . $barbershop->formatted_whatsapp . '&text=' . $clubWaText
+                                    : null;
+                            @endphp
+                            <div class="rounded-2xl border border-slate-800 bg-slate-950/80 p-5 flex flex-col justify-between gap-4 hover:border-amber-500/40 transition">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <h4 class="text-base font-black text-white">{{ $clubPlan->name }}</h4>
+                                        <span class="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 shrink-0">
+                                            {{ $clubPlan->monthly_limit ? "Até {$clubPlan->monthly_limit}x / ciclo" : 'Ilimitado' }}
+                                        </span>
+                                    </div>
+                                    <div class="mt-2 flex items-baseline gap-1">
+                                        <span class="text-2xl font-black text-brand font-mono">
+                                            R$ {{ number_format((float) $clubPlan->monthly_price, 2, ',', '.') }}
+                                        </span>
+                                        <span class="text-xs text-slate-400">/ {{ $clubPlan->billing_cycle_days ?: 30 }} dias</span>
+                                    </div>
+                                    @if ($clubPlan->description)
+                                        <p class="text-xs text-slate-400 mt-2.5 leading-relaxed">{{ $clubPlan->description }}</p>
+                                    @endif
+                                </div>
+
+                                @if ($clubWaUrl)
+                                    <a
+                                        href="{{ $clubWaUrl }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 transition shadow-lg shadow-emerald-900/20"
+                                    >
+                                        <span>💬</span>
+                                        <span>Quero saber mais no WhatsApp</span>
+                                    </a>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
         </main>
 
         {{-- BARRA FLUTUANTE INFERIOR --}}
@@ -418,8 +570,21 @@
         </div>
 
         {{-- FOOTER --}}
-        <footer class="py-6 border-t border-slate-900 text-center text-xs text-slate-500">
-            <p>Desenvolvido com tecnologia <a href="https://barber.aurosoft.com.br" class="text-slate-400 hover:text-white font-bold">AuroBarber</a> &middot; Gestão de Barbearias</p>
+        <footer class="py-8 border-t border-slate-900 text-center text-xs text-slate-500 space-y-2">
+            <p>
+                Agendamento online por
+                <a href="{{ url('/') }}" class="text-slate-300 hover:text-white font-bold transition">AuroBarber</a>
+                &middot; Gestão de Barbearias
+            </p>
+            <p>
+                <a
+                    href="{{ route('trial.signup.show') }}"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-3.5 py-1 text-[11px] font-semibold text-slate-400 hover:border-amber-500/40 hover:text-amber-300 transition"
+                >
+                    <span>Tem uma barbearia?</span>
+                    <span class="text-amber-400 font-bold">Teste {{ config('services.saas_master.trial_days', 14) }} dias grátis →</span>
+                </a>
+            </p>
         </footer>
     </div>
 
@@ -433,9 +598,13 @@
                 window.dispatchEvent(new CustomEvent('turnstile-booking-expired'));
             };
 
-            function bookingApp(barbershopSlug) {
+            function bookingApp(barbershopSlug, initialServices = []) {
                 return {
                     slug: barbershopSlug,
+                    allServices: initialServices,
+                    serviceSearch: '',
+                    serviceCategory: 'all',
+                    visibleLimit: 6,
                     bookingOpen: false,
                     selectedServices: [],
                     selectedBarber: 'any',
@@ -488,6 +657,25 @@
                             });
                         }
                         this.availableDates = list;
+                    },
+
+                    filteredServices() {
+                        const term = (this.serviceSearch || '').trim().toLowerCase();
+                        return this.allServices.filter((s) => {
+                            const matchesCategory = this.serviceCategory === 'all' || s.category === this.serviceCategory;
+                            if (!matchesCategory) return false;
+                            if (!term) return true;
+                            return (s.name || '').toLowerCase().includes(term)
+                                || (s.description || '').toLowerCase().includes(term);
+                        });
+                    },
+
+                    paginatedServices() {
+                        return this.filteredServices().slice(0, this.visibleLimit);
+                    },
+
+                    remainingServicesCount() {
+                        return Math.max(0, this.filteredServices().length - this.visibleLimit);
                     },
 
                     isServiceSelected(id) {
