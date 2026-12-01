@@ -442,7 +442,7 @@ class DailySchedule extends Page
                                         $count = $selectedServices->count();
 
                                         return new HtmlString(
-                                            '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">'
+                                            '<div wire:key="quick-services-summary-'.implode('-', $selectedIds).'" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">'
                                             .'<span class="text-gray-600 dark:text-gray-300"><strong>'.$count.'</strong> '.($count === 1 ? 'serviço' : 'serviços').' • Duração total: <strong>'.$totalDuration.' min</strong></span>'
                                             .'<span class="font-bold text-primary-600 dark:text-primary-400">Total: R$ '.number_format($totalPrice, 2, ',', '.').'</span>'
                                             .'</div>'
@@ -652,7 +652,7 @@ class DailySchedule extends Page
                                         $count = $selectedServices->count();
 
                                         return new HtmlString(
-                                            '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">'
+                                            '<div wire:key="quick-services-summary-'.implode('-', $selectedIds).'" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">'
                                             .'<span class="text-gray-600 dark:text-gray-300"><strong>'.$count.'</strong> '.($count === 1 ? 'serviço' : 'serviços').' • Duração total: <strong>'.$totalDuration.' min</strong></span>'
                                             .'<span class="font-bold text-primary-600 dark:text-primary-400">Total: R$ '.number_format($totalPrice, 2, ',', '.').'</span>'
                                             .'</div>'
