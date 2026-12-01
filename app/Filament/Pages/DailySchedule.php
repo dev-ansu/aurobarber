@@ -9,15 +9,16 @@ use App\Services\CheckoutService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
@@ -417,15 +418,22 @@ class DailySchedule extends Page
                                     ->searchable()
                                     ->dynamicOptions(false)
                                     ->live()
+                                    ->afterStateUpdated(function (?array $state, Set $set): void {
+                                        $set('services_summary_display', $this->formatServicesSummaryText((array) $state));
+                                    })
                                     ->required()
                                     ->minItems(1)
                                     ->placeholder('Selecione um ou mais serviços')
                                     ->helperText('Você pode selecionar mais de um serviço para o mesmo encaixe. O valor e a duração total serão somados automaticamente.')
                                     ->columnSpanFull(),
 
-                                TextEntry::make('quick_services_summary')
+                                TextInput::make('services_summary_display')
                                     ->label('Resumo dos serviços selecionados')
-                                    ->state(fn (Get $get): HtmlString => $this->renderServicesSummaryHtml((array) $get('service_ids')))
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->afterStateHydrated(function (TextInput $component, Get $get): void {
+                                        $component->state($this->formatServicesSummaryText((array) $get('service_ids')));
+                                    })
                                     ->columnSpanFull(),
 
                                 DateTimePicker::make('scheduled_at')
@@ -607,13 +615,20 @@ class DailySchedule extends Page
                                     ->searchable()
                                     ->dynamicOptions(false)
                                     ->live()
+                                    ->afterStateUpdated(function (?array $state, Set $set): void {
+                                        $set('services_summary_display', $this->formatServicesSummaryText((array) $state));
+                                    })
                                     ->required()
                                     ->minItems(1)
                                     ->columnSpanFull(),
 
-                                TextEntry::make('edit_services_summary')
+                                TextInput::make('services_summary_display')
                                     ->label('Resumo dos serviços selecionados')
-                                    ->state(fn (Get $get): HtmlString => $this->renderServicesSummaryHtml((array) $get('service_ids')))
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->afterStateHydrated(function (TextInput $component, Get $get): void {
+                                        $component->state($this->formatServicesSummaryText((array) $get('service_ids')));
+                                    })
                                     ->columnSpanFull(),
 
                                 DateTimePicker::make('scheduled_at')
@@ -835,52 +850,28 @@ class DailySchedule extends Page
     /**
      * Renderiza o resumo reativo dos serviços selecionados no modal de encaixe/edição.
      */
-    private function renderServicesSummaryHtml(array $selectedIds): HtmlString
+    /**
+     * Formata o resumo em texto dos serviços selecionados para atualização reativa no formulário.
+     */
+    private function formatServicesSummaryText(array $selectedIds): string
     {
-        $servicesMap = $this->services->mapWithKeys(fn ($service): array => [
-            (string) $service->id => [
-                'price' => (float) $service->price,
-                'duration' => (int) ($service->duration_minutes ?: 30),
-            ],
-        ])->all();
+        $ids = collect($selectedIds)
+            ->map(fn ($id): int => (int) $id)
+            ->filter()
+            ->unique()
+            ->all();
 
-        $servicesJson = htmlspecialchars(json_encode($servicesMap, JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8');
+        if (empty($ids)) {
+            return 'Selecione ao menos um serviço acima.';
+        }
 
-        $xData = "{
-            services: {$servicesJson},
-            selected: \$wire.\$entangle('mountedActions.0.data.service_ids'),
-            get ids() {
-                return Array.isArray(this.selected) ? [...new Set(this.selected.map(String).filter(Boolean))] : [];
-            },
-            get count() {
-                return this.ids.length;
-            },
-            get totalDuration() {
-                if (this.count === 0) return 0;
-                return this.ids.reduce((sum, id) => sum + (this.services[id]?.duration ?? 0), 0) || 30;
-            },
-            get totalPrice() {
-                return this.ids.reduce((sum, id) => sum + (this.services[id]?.price ?? 0), 0);
-            },
-            formatPrice(value) {
-                return Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            }
-        }";
+        $selectedServices = $this->services->whereIn('id', $ids);
+        $totalPrice = (float) $selectedServices->sum('price');
+        $totalDuration = (int) ($selectedServices->sum('duration_minutes') ?: 30);
+        $count = $selectedServices->count();
 
-        $xDataAttr = htmlspecialchars($xData, ENT_QUOTES, 'UTF-8');
-
-        return new HtmlString(
-            '<div x-data="'.$xDataAttr.'">'
-            .'<template x-if="count === 0">'
-            .'<span class="text-xs text-gray-500 dark:text-gray-400">Selecione ao menos um serviço acima.</span>'
-            .'</template>'
-            .'<template x-if="count > 0">'
-            .'<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">'
-            .'<span class="text-gray-600 dark:text-gray-300"><strong x-text="count"></strong> <span x-text="count === 1 ? \'serviço\' : \'serviços\'"></span> • Duração total: <strong x-text="totalDuration + \' min\'"></strong></span>'
-            .'<span class="font-bold text-primary-600 dark:text-primary-400">Total: R$ <span x-text="formatPrice(totalPrice)"></span></span>'
-            .'</div>'
-            .'</template>'
-            .'</div>'
-        );
+        return $count.' '.($count === 1 ? 'serviço' : 'serviços')
+            .' • Duração total: '.$totalDuration.' min'
+            .' • Total: R$ '.number_format($totalPrice, 2, ',', '.');
     }
 }
