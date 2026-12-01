@@ -425,29 +425,7 @@ class DailySchedule extends Page
 
                                 TextEntry::make('quick_services_summary')
                                     ->label('Resumo dos serviços selecionados')
-                                    ->state(function (Get $get): HtmlString {
-                                        $selectedIds = collect((array) $get('service_ids'))
-                                            ->map(fn ($id): int => (int) $id)
-                                            ->filter()
-                                            ->unique()
-                                            ->all();
-
-                                        if (empty($selectedIds)) {
-                                            return new HtmlString('<span class="text-xs text-gray-500 dark:text-gray-400">Selecione ao menos um serviço acima.</span>');
-                                        }
-
-                                        $selectedServices = $this->services->whereIn('id', $selectedIds);
-                                        $totalPrice = (float) $selectedServices->sum('price');
-                                        $totalDuration = (int) ($selectedServices->sum('duration_minutes') ?: 30);
-                                        $count = $selectedServices->count();
-
-                                        return new HtmlString(
-                                            '<div wire:key="quick-services-summary-'.implode('-', $selectedIds).'" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">'
-                                            .'<span class="text-gray-600 dark:text-gray-300"><strong>'.$count.'</strong> '.($count === 1 ? 'serviço' : 'serviços').' • Duração total: <strong>'.$totalDuration.' min</strong></span>'
-                                            .'<span class="font-bold text-primary-600 dark:text-primary-400">Total: R$ '.number_format($totalPrice, 2, ',', '.').'</span>'
-                                            .'</div>'
-                                        );
-                                    })
+                                    ->state(fn (Get $get): HtmlString => $this->renderServicesSummaryHtml((array) $get('service_ids')))
                                     ->columnSpanFull(),
 
                                 DateTimePicker::make('scheduled_at')
@@ -635,29 +613,7 @@ class DailySchedule extends Page
 
                                 TextEntry::make('edit_services_summary')
                                     ->label('Resumo dos serviços selecionados')
-                                    ->state(function (Get $get): HtmlString {
-                                        $selectedIds = collect((array) $get('service_ids'))
-                                            ->map(fn ($id): int => (int) $id)
-                                            ->filter()
-                                            ->unique()
-                                            ->all();
-
-                                        if (empty($selectedIds)) {
-                                            return new HtmlString('<span class="text-xs text-gray-500 dark:text-gray-400">Selecione ao menos um serviço acima.</span>');
-                                        }
-
-                                        $selectedServices = $this->services->whereIn('id', $selectedIds);
-                                        $totalPrice = (float) $selectedServices->sum('price');
-                                        $totalDuration = (int) ($selectedServices->sum('duration_minutes') ?: 30);
-                                        $count = $selectedServices->count();
-
-                                        return new HtmlString(
-                                            '<div wire:key="quick-services-summary-'.implode('-', $selectedIds).'" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">'
-                                            .'<span class="text-gray-600 dark:text-gray-300"><strong>'.$count.'</strong> '.($count === 1 ? 'serviço' : 'serviços').' • Duração total: <strong>'.$totalDuration.' min</strong></span>'
-                                            .'<span class="font-bold text-primary-600 dark:text-primary-400">Total: R$ '.number_format($totalPrice, 2, ',', '.').'</span>'
-                                            .'</div>'
-                                        );
-                                    })
+                                    ->state(fn (Get $get): HtmlString => $this->renderServicesSummaryHtml((array) $get('service_ids')))
                                     ->columnSpanFull(),
 
                                 DateTimePicker::make('scheduled_at')
@@ -874,5 +830,57 @@ class DailySchedule extends Page
         }
 
         return $appointment;
+    }
+
+    /**
+     * Renderiza o resumo reativo dos serviços selecionados no modal de encaixe/edição.
+     */
+    private function renderServicesSummaryHtml(array $selectedIds): HtmlString
+    {
+        $servicesMap = $this->services->mapWithKeys(fn ($service): array => [
+            (string) $service->id => [
+                'price' => (float) $service->price,
+                'duration' => (int) ($service->duration_minutes ?: 30),
+            ],
+        ])->all();
+
+        $servicesJson = htmlspecialchars(json_encode($servicesMap, JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8');
+
+        $xData = "{
+            services: {$servicesJson},
+            selected: \$wire.\$entangle('mountedActions.0.data.service_ids'),
+            get ids() {
+                return Array.isArray(this.selected) ? [...new Set(this.selected.map(String).filter(Boolean))] : [];
+            },
+            get count() {
+                return this.ids.length;
+            },
+            get totalDuration() {
+                if (this.count === 0) return 0;
+                return this.ids.reduce((sum, id) => sum + (this.services[id]?.duration ?? 0), 0) || 30;
+            },
+            get totalPrice() {
+                return this.ids.reduce((sum, id) => sum + (this.services[id]?.price ?? 0), 0);
+            },
+            formatPrice(value) {
+                return Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        }";
+
+        $xDataAttr = htmlspecialchars($xData, ENT_QUOTES, 'UTF-8');
+
+        return new HtmlString(
+            '<div x-data="'.$xDataAttr.'">'
+            .'<template x-if="count === 0">'
+            .'<span class="text-xs text-gray-500 dark:text-gray-400">Selecione ao menos um serviço acima.</span>'
+            .'</template>'
+            .'<template x-if="count > 0">'
+            .'<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">'
+            .'<span class="text-gray-600 dark:text-gray-300"><strong x-text="count"></strong> <span x-text="count === 1 ? \'serviço\' : \'serviços\'"></span> • Duração total: <strong x-text="totalDuration + \' min\'"></strong></span>'
+            .'<span class="font-bold text-primary-600 dark:text-primary-400">Total: R$ <span x-text="formatPrice(totalPrice)"></span></span>'
+            .'</div>'
+            .'</template>'
+            .'</div>'
+        );
     }
 }
