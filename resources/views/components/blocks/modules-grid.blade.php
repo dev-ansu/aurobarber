@@ -4,7 +4,7 @@
 
 @php
     $badge = $data['section_badge'] ?? 'Ecossistema Completo';
-    $title = $data['title'] ?? 'Tudo o que sua barbearia precisa em uma única assinatura';
+    $title = $data['title'] ?? 'Cálculo automático de comissões por barbeiro';
     $subtitle = $data['subtitle'] ?? 'Sem cobrança extra por módulo e sem taxas escondidas sobre os seus cortes.';
     $modules = $data['modules'] ?? [
         [

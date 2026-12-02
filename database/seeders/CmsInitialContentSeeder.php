@@ -20,18 +20,18 @@ class CmsInitialContentSeeder extends Seeder
         Page::updateOrCreate(
             ['slug' => '/'],
             [
-                'title' => 'AuroBarber • Sistema de Gestão, Agendamento Online & Fidelização',
+                'title' => 'AuroBarber | Sistema para Barbearia e Agendamento Online',
                 'slug' => '/',
-                'meta_description' => 'Transforme sua barbearia com agendamento online em 30 segundos, comanda de bar e produtos, cálculo automático de comissões, visão restrita do barbeiro e cartão fidelidade.',
-                'meta_keywords' => 'sistema para barbearia, agendamento online barbearia, controle de comissao barbeiro, software gestao barbearia, comanda barbearia, cartao fidelidade barbearia, aurobarber',
+                'meta_description' => 'Organize a agenda, comissões de barbeiros e fluxo de caixa da sua barbearia em um só sistema. Conheça o AuroBarber online.',
+                'meta_keywords' => 'sistema para barbearia, agendamento online barbearia, cálculo automático de comissões barbeiro, controle financeiro barbearia, caixa diário barbearia, software gestão barbearia, aurobarber',
                 'og_image' => null,
                 'is_published' => true,
                 'content' => [
                     [
                         'type' => 'hero',
                         'data' => [
-                            'section_badge' => 'O Sistema Operacional Completo para Barbearias de Alto Padrão',
-                            'title' => 'Transforme sua barbearia em uma máquina de agenda cheia, comanda lucrativa e gestão no piloto automático.',
+                            'section_badge' => 'WhatsApp Automático • Clube de Assinatura • Pronto em 3 Minutos',
+                            'title' => 'Sistema Completo para Barbearia e Agendamento Online',
                             'subtitle' => 'Link exclusivo White-Label para seu cliente agendar em 30 segundos sem baixar nada, comanda com estoque de bar e cosméticos, cartão fidelidade automático e visão restrita individual no celular de cada barbeiro.',
                             'primary_cta_text' => 'Quero Implantar na Minha Barbearia',
                             'secondary_cta_text' => 'Ver Demonstração Interativa',
@@ -48,7 +48,7 @@ class CmsInitialContentSeeder extends Seeder
                         'type' => 'features_showcase',
                         'data' => [
                             'section_badge' => 'Tecnologia Desenhada para a Bancada',
-                            'title' => 'Conheça por dentro o sistema que organiza sua equipe e fideliza seus clientes',
+                            'title' => 'Agendamento online 24h pelo celular',
                             'subtitle' => 'Navegue pelas abas e veja como o AuroBarber resolve desde o agendamento no Instagram até o fechamento das comissões no sábado à noite.',
                             'features' => [
                                 [
@@ -108,7 +108,7 @@ class CmsInitialContentSeeder extends Seeder
                         'type' => 'modules_grid',
                         'data' => [
                             'section_badge' => 'Ecossistema Completo',
-                            'title' => 'Tudo o que sua barbearia precisa em uma única assinatura',
+                            'title' => 'Cálculo automático de comissões por barbeiro',
                             'subtitle' => 'Sem cobrança extra por módulo e sem taxas escondidas sobre os seus cortes.',
                             'modules' => [
                                 [
@@ -166,7 +166,7 @@ class CmsInitialContentSeeder extends Seeder
                         'type' => 'comparison_table',
                         'data' => [
                             'section_badge' => 'A Evolução da Sua Barbearia',
-                            'title' => 'Por que as barbearias mais lucrativas estão migrando para o AuroBarber?',
+                            'title' => 'Controle financeiro e caixa diário',
                             'subtitle' => 'Compare a rotina de quem ainda depende de caderno ou aplicativos engessados versus a liberdade do AuroBarber Cloud.',
                             'items' => [
                                 [

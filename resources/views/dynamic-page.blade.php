@@ -1,35 +1,111 @@
+@php
+    $defaultSeoTitle = 'AuroBarber | Sistema para Barbearia e Agendamento Online';
+    $defaultMetaDescription = 'Organize a agenda, comissões de barbeiros e fluxo de caixa da sua barbearia em um só sistema. Conheça o AuroBarber online.';
+
+    $rawTitle = trim((string) ($page->title ?? ''));
+    if ($rawTitle === '') {
+        $seoTitle = $defaultSeoTitle;
+    } elseif (str_contains(mb_strtolower($rawTitle), 'aurobarber')) {
+        $seoTitle = $rawTitle;
+    } else {
+        $seoTitle = $rawTitle . ' | AuroBarber';
+    }
+
+    $seoDescription = filled($page->meta_description) ? (string) $page->meta_description : $defaultMetaDescription;
+    $canonicalUrl = url('/' . ltrim($page->slug === '/' ? '' : (string) $page->slug, '/'));
+    $ogImage = !empty($page->og_image) ? asset('storage/' . $page->og_image) : asset('pwa-icon.svg');
+
+    $faqItems = [];
+    foreach (($page->content ?? []) as $contentBlock) {
+        if (($contentBlock['type'] ?? null) === 'faq_accordion' && !empty($contentBlock['data']['faqs']) && is_array($contentBlock['data']['faqs'])) {
+            foreach ($contentBlock['data']['faqs'] as $faq) {
+                if (!empty($faq['question']) && !empty($faq['answer'])) {
+                    $faqItems[] = [
+                        '@type' => 'Question',
+                        'name' => (string) $faq['question'],
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => (string) $faq['answer'],
+                        ],
+                    ];
+                }
+            }
+        }
+    }
+
+    $lowestPlanPrice = $activeSaasPlans->min('price');
+    $jsonLdGraph = [
+        [
+            '@type' => 'Organization',
+            'name' => 'AuroBarber by Aurosoft Tecnologia',
+            'url' => url('/'),
+            'logo' => asset('pwa-icon.svg'),
+        ],
+        array_filter([
+            '@type' => 'SoftwareApplication',
+            'name' => 'AuroBarber',
+            'applicationCategory' => 'BusinessApplication',
+            'operatingSystem' => 'Web, Android, iOS',
+            'url' => $canonicalUrl,
+            'description' => $seoDescription,
+            'inLanguage' => 'pt-BR',
+            'offers' => $lowestPlanPrice !== null ? [
+                '@type' => 'Offer',
+                'priceCurrency' => 'BRL',
+                'price' => number_format((float) $lowestPlanPrice, 2, '.', ''),
+                'availability' => 'https://schema.org/InStock',
+            ] : null,
+        ]),
+    ];
+
+    if ($faqItems !== []) {
+        $jsonLdGraph[] = [
+            '@type' => 'FAQPage',
+            'mainEntity' => $faqItems,
+        ];
+    }
+
+    $structuredData = [
+        '@context' => 'https://schema.org',
+        '@graph' => $jsonLdGraph,
+    ];
+@endphp
+
 <x-layouts.app
-    :title="$page->title . ' • AuroBarber PRO'"
+    :title="$seoTitle"
     bodyClass="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-amber-500 selection:text-slate-950 min-h-screen flex flex-col justify-between"
 >
     <x-slot:head>
-        @if(!empty($page->meta_description))
-            <meta name="description" content="{{ $page->meta_description }}">
-        @else
-            <meta name="description" content="Transforme sua barbearia com agendamento online em 30 segundos, comanda de bar e produtos, cálculo automático de comissões, visão restrita do barbeiro e cartão fidelidade.">
-        @endif
+        <meta name="description" content="{{ $seoDescription }}">
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 
         @if(!empty($page->meta_keywords))
             <meta name="keywords" content="{{ $page->meta_keywords }}">
         @else
-            <meta name="keywords" content="sistema barbearia, agendamento online barbearia, controle de comissao barbeiro, software gestao barbearia, comanda barbearia, cartao fidelidade barbearia, aurobarber">
+            <meta name="keywords" content="sistema para barbearia, agendamento online barbearia, cálculo automático de comissões barbeiro, controle financeiro barbearia, caixa diário barbearia, software gestão barbearia, aurobarber">
         @endif
 
         <meta name="author" content="Aurosoft Tecnologia">
-        <link rel="canonical" href="{{ url('/' . ltrim($page->slug === '/' ? '' : $page->slug, '/')) }}">
+        <link rel="canonical" href="{{ $canonicalUrl }}">
 
         <!-- Open Graph / WhatsApp -->
         <meta property="og:type" content="website">
-        <meta property="og:url" content="{{ url()->current() }}">
-        <meta property="og:title" content="{{ $page->title }} • AuroBarber PRO">
-        <meta property="og:description" content="{{ $page->meta_description ?? 'Página exclusiva de agendamento em 30s, comissões com recibo jurídico, comanda de bar/estoque e cartão fidelidade automático.' }}">
-        @if(!empty($page->og_image))
-            <meta property="og:image" content="{{ asset('storage/' . $page->og_image) }}">
-        @else
-            <meta property="og:image" content="{{ asset('pwa-icon.svg') }}">
-        @endif
+        <meta property="og:url" content="{{ $canonicalUrl }}">
+        <meta property="og:title" content="{{ $seoTitle }}">
+        <meta property="og:description" content="{{ $seoDescription }}">
+        <meta property="og:image" content="{{ $ogImage }}">
         <meta property="og:locale" content="pt_BR">
         <meta property="og:site_name" content="AuroBarber">
+
+        <!-- Twitter Card -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $seoTitle }}">
+        <meta name="twitter:description" content="{{ $seoDescription }}">
+        <meta name="twitter:image" content="{{ $ogImage }}">
+
+        <!-- Dados Estruturados (Schema.org JSON-LD) -->
+        <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    </x-slot:head>
 
     <div x-data="{
         leadModalOpen: false,

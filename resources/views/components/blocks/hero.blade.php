@@ -12,7 +12,7 @@
     }
 
     $badge = $data['section_badge'] ?? 'WhatsApp Automático • Clube de Assinatura • Pronto em 3 Minutos';
-    $title = $data['title'] ?? 'Encha as cadeiras da sua barbearia com agendamento online, lembrete no WhatsApp e clube de assinatura.';
+    $title = $data['title'] ?? 'Sistema Completo para Barbearia e Agendamento Online';
     $subtitle = $data['subtitle'] ?? 'Link exclusivo para seu cliente agendar em 30 segundos sem baixar app, confirmação e lembrete no WhatsApp da própria barbearia (reduz faltas), clube mensal de cortes, caixa e comissões no celular.';
     $primaryCtaText = $data['primary_cta_text'] ?? "Começar Teste Grátis ({$trialDays} dias)";
     $secondaryCtaText = $hasDemoShop ? 'Testar Agendamento Demo' : ($data['secondary_cta_text'] ?? 'Ver Demonstração Interativa');

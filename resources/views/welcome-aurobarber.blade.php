@@ -27,23 +27,30 @@
     $commercialWhatsapp = $masterPhone ?: env('AUROSOFT_COMMERCIAL_WHATSAPP', '5585999999999');
 @endphp
 <x-layouts.app
-    :title="'AuroBarber • Sistema de Gestão, Agendamento Online & Fidelização para Barbearias'"
+    :title="'AuroBarber | Sistema para Barbearia e Agendamento Online'"
     bodyClass="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-amber-500 selection:text-slate-950 min-h-screen flex flex-col justify-between"
 >
     <x-slot:head>
-        <meta name="description" content="Transforme sua barbearia com agendamento online em 30 segundos, comanda de bar e produtos, cálculo automático de comissões, visão restrita do barbeiro e cartão fidelidade.">
-        <meta name="keywords" content="sistema para barbearia, agendamento online barbearia, controle de comissao barbeiro, software gestao barbearia, comanda barbearia, cartao fidelidade barbearia, aurobarber">
+        <meta name="description" content="Organize a agenda, comissões de barbeiros e fluxo de caixa da sua barbearia em um só sistema. Conheça o AuroBarber online.">
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+        <meta name="keywords" content="sistema para barbearia, agendamento online barbearia, cálculo automático de comissões barbeiro, controle financeiro barbearia, caixa diário barbearia, software gestão barbearia, aurobarber">
         <meta name="author" content="Aurosoft Tecnologia">
-        <link rel="canonical" href="https://barber.aurosoft.com.br">
+        <link rel="canonical" href="{{ url('/') }}">
 
         <!-- Open Graph / WhatsApp -->
         <meta property="og:type" content="website">
-        <meta property="og:url" content="https://barber.aurosoft.com.br">
-        <meta property="og:title" content="AuroBarber • Gestão & Agendamento Inteligente para Barbearias">
-        <meta property="og:description" content="Página exclusiva de agendamento em 30s, comissões com recibo jurídico, comanda de bar/estoque e cartão fidelidade automático.">
+        <meta property="og:url" content="{{ url('/') }}">
+        <meta property="og:title" content="AuroBarber | Sistema para Barbearia e Agendamento Online">
+        <meta property="og:description" content="Organize a agenda, comissões de barbeiros e fluxo de caixa da sua barbearia em um só sistema. Conheça o AuroBarber online.">
+        <meta property="og:image" content="{{ asset('pwa-icon.svg') }}">
         <meta property="og:locale" content="pt_BR">
         <meta property="og:site_name" content="AuroBarber">
 
+        <!-- Twitter Card -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="AuroBarber | Sistema para Barbearia e Agendamento Online">
+        <meta name="twitter:description" content="Organize a agenda, comissões de barbeiros e fluxo de caixa da sua barbearia em um só sistema. Conheça o AuroBarber online.">
+        <meta name="twitter:image" content="{{ asset('pwa-icon.svg') }}">
     </x-slot:head>
 
     <div x-data="{
@@ -80,7 +87,7 @@
 
                     {{-- Headline Principal --}}
                     <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.12]">
-                        Transforme sua barbearia em uma máquina de <span class="text-gradient-gold">agenda cheia, comanda lucrativa</span> e gestão no piloto automático.
+                        Sistema Completo para <span class="text-gradient-gold">Barbearia e Agendamento Online</span>
                     </h1>
 
                     {{-- Subheadline --}}
@@ -138,7 +145,7 @@
                 <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
                     <span class="text-xs font-bold text-amber-400 uppercase tracking-widest">Tecnologia Desenhada para a Bancada</span>
                     <h2 class="text-2xl sm:text-4xl font-black text-white mt-1.5 tracking-tight">
-                        Conheça por dentro o sistema que organiza sua equipe e fideliza seus clientes
+                        Agendamento online 24h pelo celular
                     </h2>
                     <p class="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed">
                         Navegue pelas abas abaixo e veja como o AuroBarber resolve desde o agendamento no Instagram até o fechamento das comissões no sábado à noite.
@@ -622,7 +629,7 @@
                 <div class="text-center max-w-3xl mx-auto mb-14">
                     <span class="text-xs font-bold text-amber-400 uppercase tracking-widest">Ecossistema Completo</span>
                     <h2 class="text-2xl sm:text-4xl font-black text-white mt-1.5 tracking-tight">
-                        Tudo o que sua barbearia precisa em uma única assinatura
+                        Cálculo automático de comissões por barbeiro
                     </h2>
                     <p class="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed">
                         Sem cobrança extra por módulo e sem taxas escondidas sobre os seus cortes.
@@ -687,7 +694,7 @@
                 <div class="text-center max-w-3xl mx-auto mb-16">
                     <span class="text-xs font-bold text-amber-400 uppercase tracking-widest">A Evolução da Sua Barbearia</span>
                     <h2 class="text-2xl sm:text-4xl font-black text-white mt-1.5 tracking-tight">
-                        Por que as barbearias mais lucrativas estão migrando para o AuroBarber?
+                        Controle financeiro e caixa diário
                     </h2>
                     <p class="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed">
                         Compare a rotina de quem ainda depende de caderno ou aplicativos engessados versus a liberdade do AuroBarber Cloud.
