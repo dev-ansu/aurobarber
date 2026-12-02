@@ -83,6 +83,10 @@ class AdminPanelProvider extends PanelProvider
                     ->visible(fn (): bool => auth()->user()?->role === 'master_admin'),
             ])
             ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                fn () => view('components.google-tag')
+            )
+            ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 function (): HtmlString {
                     $tenant = filament()->getTenant();
