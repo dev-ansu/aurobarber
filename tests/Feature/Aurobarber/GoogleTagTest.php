@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Mail\TrialVerificationCodeMail;
 use App\Models\Barbershop;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -53,4 +55,75 @@ it('omite a tag do Google quando o ID nao esta configurado', function () {
     $html = (string) $this->get('/termos')->assertOk()->getContent();
 
     expect($html)->not->toContain('googletagmanager.com/gtm.js');
+});
+
+it('dispara eventos de conversao no dataLayer uma unica vez no fluxo de trial', function () {
+    Mail::fake();
+    config()->set('services.turnstile.site_key', null);
+    config()->set('services.turnstile.secret_key', null);
+
+    $this->post(route('trial.signup.store'), [
+        'barbershop_name' => 'Barbearia Conversao Ads',
+        'owner_name' => 'Lucas Conversao',
+        'owner_email' => 'lucas.conversao@example.com',
+        'whatsapp' => '(85) 99111-2233',
+        'city' => 'Fortaleza / CE',
+        'password' => 'SenhaForte@2026!',
+        'password_confirmation' => 'SenhaForte@2026!',
+        'accept_terms' => '1',
+        'website_url' => '',
+    ])->assertRedirect(route('trial.verify.show'));
+
+    $verifyPageHtml = (string) $this->get(route('trial.verify.show'))->assertOk()->getContent();
+    expect($verifyPageHtml)->toContain('"event":"trial_signup_started"')
+        ->and($verifyPageHtml)->not->toContain('lucas.conversao@example.com');
+
+    // Recarregar a tela de verificacao nao deve duplicar o evento
+    $verifyReloadHtml = (string) $this->get(route('trial.verify.show'))->assertOk()->getContent();
+    expect($verifyReloadHtml)->not->toContain('"event":"trial_signup_started"');
+
+    $capturedCode = null;
+    Mail::assertSent(TrialVerificationCodeMail::class, function (TrialVerificationCodeMail $mail) use (&$capturedCode) {
+        $capturedCode = $mail->code;
+
+        return $mail->hasTo('lucas.conversao@example.com');
+    });
+
+    $this->post(route('trial.verify.submit'), ['code' => $capturedCode])
+        ->assertRedirect('/admin/barbearia-conversao-ads/primeiros-passos');
+
+    $onboardingHtml = (string) $this->get('/admin/barbearia-conversao-ads/primeiros-passos')
+        ->assertOk()
+        ->getContent();
+
+    expect($onboardingHtml)->toContain('"event":"trial_signup_completed"')
+        ->and($onboardingHtml)->toContain('"method":"self_service"')
+        ->and($onboardingHtml)->toContain('"trial_days":14');
+
+    // Recarregar /primeiros-passos nao deve duplicar a conversao
+    $onboardingReloadHtml = (string) $this->get('/admin/barbearia-conversao-ads/primeiros-passos')
+        ->assertOk()
+        ->getContent();
+
+    expect($onboardingReloadHtml)->not->toContain('"event":"trial_signup_completed"');
+});
+
+it('dispara evento demo_entered no dataLayer uma unica vez ao entrar na demo', function () {
+    $this->artisan('aurobarber:seed-demo-barbershop --reset')->assertSuccessful();
+
+    $this->post('/demo/entrar', ['perfil' => 'owner'])
+        ->assertRedirect(url('/admin/demo'));
+
+    $demoHtml = (string) $this->get('/admin/demo')->assertOk()->getContent();
+    expect($demoHtml)->toContain('"event":"demo_entered"')
+        ->and($demoHtml)->toContain('"demo_profile":"owner"');
+
+    $demoReloadHtml = (string) $this->get('/admin/demo')->assertOk()->getContent();
+    expect($demoReloadHtml)->not->toContain('"event":"demo_entered"');
+});
+
+it('inclui disparo de lead_submitted no modal de lead da landing page', function () {
+    $html = (string) $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain("event: 'lead_submitted'");
 });

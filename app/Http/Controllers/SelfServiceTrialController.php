@@ -100,7 +100,11 @@ class SelfServiceTrialController extends Controller
 
         return redirect()
             ->route('trial.verify.show')
-            ->with('status', 'Enviamos um código de 6 dígitos para confirmar seus dados.');
+            ->with('status', 'Enviamos um código de 6 dígitos para confirmar seus dados.')
+            ->with('google_tag_events', [[
+                'event' => 'trial_signup_started',
+                'method' => 'self_service',
+            ]]);
     }
 
     public function showVerify(Request $request): View|RedirectResponse
@@ -187,7 +191,13 @@ class SelfServiceTrialController extends Controller
         Auth::login($owner);
         $request->session()->regenerate();
 
-        return redirect()->to("/admin/{$barbershop->slug}/primeiros-passos");
+        return redirect()
+            ->to("/admin/{$barbershop->slug}/primeiros-passos")
+            ->with('google_tag_events', [[
+                'event' => 'trial_signup_completed',
+                'method' => 'self_service',
+                'trial_days' => (int) config('services.saas_master.trial_days', 14),
+            ]]);
     }
 
     public function resend(Request $request, EvolutionApiService $evolution): RedirectResponse
