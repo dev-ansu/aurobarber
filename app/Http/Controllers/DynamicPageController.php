@@ -16,6 +16,11 @@ class DynamicPageController extends Controller
     public function show(Request $request, ?string $slug = null)
     {
         $normalizedSlug = trim((string) $slug, '/');
+        $saasGatePath = trim((string) config('app.saas_gate_path', ''), '/');
+        if ($saasGatePath !== '' && $normalizedSlug === $saasGatePath) {
+            return app(SaasGateController::class)($request);
+        }
+
         $normalizedSlug = ($normalizedSlug === '' || $normalizedSlug === 'home') ? '/' : $normalizedSlug;
 
         // Se for um slug diferente de "/", checa se é uma página publicada do CMS primeiro

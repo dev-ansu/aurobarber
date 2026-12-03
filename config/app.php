@@ -16,6 +16,9 @@ return [
     'name' => env('APP_NAME', 'AuroBarber'),
     'saas_enabled' => (bool) env('SAAS_ENABLED', true),
     'saas_panel_domain' => env('SAAS_PANEL_DOMAIN'),
+    'saas_gate_path' => trim((string) env('SAAS_GATE_PATH', ''), '/'),
+    'saas_gate_token' => (string) env('SAAS_GATE_TOKEN', ''),
+    'saas_gate_ttl_minutes' => (int) env('SAAS_GATE_TTL_MINUTES', 480),
 
     /*
     |--------------------------------------------------------------------------

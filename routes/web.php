@@ -7,9 +7,11 @@ use App\Http\Controllers\ClientPortalController;
 use App\Http\Controllers\DemoAutoLoginController;
 use App\Http\Controllers\DynamicPageController;
 use App\Http\Controllers\LandingLeadController;
+use App\Http\Controllers\SaasGateController;
 use App\Http\Controllers\SaasPaymentProofController;
 use App\Http\Controllers\SelfServiceTrialController;
 use App\Http\Controllers\TenantSaasPaymentController;
+use App\Http\Middleware\RequireSaasAccessGate;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Rules\Turnstile;
@@ -19,7 +21,19 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
 // Redirecionamentos de conveniência e proteção de rotas
-Route::redirect('/admin/saas', '/saas');
+Route::get('/admin/saas', function (Request $request) {
+    if (RequireSaasAccessGate::isGateEnabled() && ! RequireSaasAccessGate::hasValidPass($request)) {
+        abort(404);
+    }
+
+    return redirect('/saas');
+});
+
+if (filled(config('app.saas_gate_path'))) {
+    Route::get('/'.trim((string) config('app.saas_gate_path'), '/'), SaasGateController::class)
+        ->middleware('throttle:saas-gate')
+        ->name('saas.gate');
+}
 
 Route::middleware('auth')->group(function () {
     Route::post('/admin/{tenant}/assinatura/comprovante', [TenantSaasPaymentController::class, 'store'])

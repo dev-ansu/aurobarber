@@ -25,6 +25,7 @@ use App\Filament\Saas\Resources\SaasPlans\SaasPlanResource;
 use App\Filament\Saas\Resources\SecurityAccessRules\SecurityAccessRuleResource;
 use App\Http\Middleware\CheckSecurityAccessRules;
 use App\Http\Middleware\EnsurePasswordIsChanged;
+use App\Http\Middleware\RequireSaasAccessGate;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Http\Middleware\Authenticate;
@@ -124,6 +125,7 @@ class SaasPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                RequireSaasAccessGate::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
