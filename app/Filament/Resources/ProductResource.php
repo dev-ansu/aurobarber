@@ -15,8 +15,10 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -30,6 +32,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -277,8 +280,36 @@ class ProductResource extends Resource
                                     ->required()
                                     ->columnSpanFull(),
 
+                                Textarea::make('description')
+                                    ->label('Descrição do Produto (Opcional)')
+                                    ->placeholder('Ex: Fixação forte com efeito seco/matte, 120g. Ideal para penteados modernos.')
+                                    ->rows(3)
+                                    ->maxLength(500)
+                                    ->columnSpanFull(),
+
+                                FileUpload::make('image_url')
+                                    ->label('Foto do Produto (Opcional)')
+                                    ->image()
+                                    ->disk('public')
+                                    ->directory('products')
+                                    ->maxSize(5120)
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                    ->imageEditor()
+                                    ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                                    ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
+                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo()
+                                        ? 'Upload de imagens desativado no Modo Demonstração.'
+                                        : 'Exibida na vitrine pública da barbearia. Formatos JPG, PNG ou WebP (máximo 5 MB).')
+                                    ->columnSpanFull(),
+
                                 Toggle::make('is_active')
                                     ->label('Disponível para Venda / Consumo na Comanda')
+                                    ->default(true)
+                                    ->columnSpanFull(),
+
+                                Toggle::make('show_on_public_page')
+                                    ->label('Exibir na Vitrine Pública da Barbearia')
+                                    ->helperText('Quando ativo, aparece na aba Produtos da página de agendamento online (exceto itens de Uso Interno / Insumos).')
                                     ->default(true)
                                     ->columnSpanFull(),
                             ]),
@@ -328,6 +359,12 @@ class ProductResource extends Resource
     {
         return $table
             ->columns([
+                ImageColumn::make('image_url')
+                    ->label('Foto')
+                    ->disk('public')
+                    ->circular()
+                    ->defaultImageUrl(null),
+
                 TextColumn::make('name')
                     ->label('Produto')
                     ->weight('bold')
@@ -365,6 +402,11 @@ class ProductResource extends Resource
                 IconColumn::make('is_active')
                     ->label('Ativo')
                     ->boolean(),
+
+                IconColumn::make('show_on_public_page')
+                    ->label('Vitrine')
+                    ->boolean()
+                    ->toggleable(),
             ])
             ->actions([
                 Action::make('vender_avulso')

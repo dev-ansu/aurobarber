@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\BarbershopDirectoryController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ClientAppointmentController;
+use App\Http\Controllers\ClientPortalController;
 use App\Http\Controllers\DemoAutoLoginController;
 use App\Http\Controllers\DynamicPageController;
 use App\Http\Controllers\LandingLeadController;
@@ -45,6 +47,12 @@ Route::get('/admin/force-password-change', function () {
 
 // 1. Landing Page Principal Dinâmica (CMS AuroBarber SaaS)
 Route::get('/', [DynamicPageController::class, 'show'])->name('home');
+
+// 1.0 Diretório Público de Barbearias Parceiras (Nome, Cidade e Proximidade GPS)
+Route::get('/buscar', [BarbershopDirectoryController::class, 'index'])
+    ->middleware('throttle:60,1')
+    ->name('directory.index');
+Route::redirect('/barbearias', '/buscar');
 
 // 1.1 Captura de Leads Comerciais da Landing Page (Blindada com Turnstile + Honeypot + Rate Limit)
 Route::post('/landing/lead', [LandingLeadController::class, 'store'])
@@ -201,6 +209,8 @@ Route::post('/{slug}/avaliar/{token}', function (Request $request, string $slug,
         'rated_at' => now(),
     ]);
 
+    $barbershop->refreshCachedRatings();
+
     return back()->with('rated_success', true);
 })->middleware(['throttle:public-rating'])->name('appointment.rate.submit');
 
@@ -255,6 +265,25 @@ Route::post('/{slug}/agendamento/{token}/reagendar', [ClientAppointmentControlle
     ->middleware('throttle:booking-submission')
     ->name('appointment.manage.reschedule');
 
+// 3.2 Portal do Cliente ("Meus Agendamentos" — OTP WhatsApp + consulta por protocolo)
+Route::get('/{slug}/meus-agendamentos', [ClientPortalController::class, 'index'])
+    ->name('client.portal.index');
+
+Route::post('/{slug}/meus-agendamentos/enviar-codigo', [ClientPortalController::class, 'requestOtp'])
+    ->middleware('throttle:client-portal')
+    ->name('client.portal.otp.send');
+
+Route::post('/{slug}/meus-agendamentos/verificar-codigo', [ClientPortalController::class, 'verifyOtp'])
+    ->middleware('throttle:client-portal')
+    ->name('client.portal.otp.verify');
+
+Route::post('/{slug}/meus-agendamentos/consultar-protocolo', [ClientPortalController::class, 'lookupByProtocol'])
+    ->middleware('throttle:client-portal')
+    ->name('client.portal.protocol');
+
+Route::post('/{slug}/meus-agendamentos/sair', [ClientPortalController::class, 'logout'])
+    ->name('client.portal.logout');
+
 Route::get('/{slug}/slots', [BookingController::class, 'getAvailableSlots'])
     ->middleware('throttle:booking-slots')
     ->name('barbershop.slots');
@@ -265,5 +294,5 @@ Route::post('/{slug}/book', [BookingController::class, 'store'])
 
 // Rota de Agendamento / Página Dinâmica CMS (sempre por último para não engolir /{slug}/slots ou /{slug}/agendamento/...)
 Route::get('/{slug}', [DynamicPageController::class, 'show'])
-    ->where('slug', '^(?!(admin|api|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
+    ->where('slug', '^(?!(admin|api|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
     ->name('barbershop.show');

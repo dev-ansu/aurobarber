@@ -28,7 +28,7 @@ class RegisterBarbershop extends RegisterTenant
         'admin', 'saas', 'api', 'login', 'logout', 'auth', 'storage', 'up', 'pwa',
         'livewire', 'comecar', 'teste-gratis', 'termos', 'termos-de-uso',
         'privacidade', 'politica-de-privacidade', 'avaliar', 'landing', 'manifest',
-        'build', 'register', 'password-reset', 'suporte', 'ajuda',
+        'build', 'register', 'password-reset', 'suporte', 'ajuda', 'buscar', 'barbearias',
     ];
 
     public static function canView(): bool

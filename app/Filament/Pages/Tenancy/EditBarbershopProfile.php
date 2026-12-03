@@ -120,6 +120,7 @@ class EditBarbershopProfile extends EditTenantProfile
 
                         Tab::make('Contato & Localização')
                             ->icon('heroicon-o-map-pin')
+                            ->columns(2)
                             ->schema([
                                 TextInput::make('whatsapp')
                                     ->label('WhatsApp de Atendimento')
@@ -140,6 +141,30 @@ class EditBarbershopProfile extends EditTenantProfile
                                 TextInput::make('address')
                                     ->label('Endereço Completo')
                                     ->placeholder('Rua / Avenida, Número, Bairro')
+                                    ->columnSpanFull(),
+
+                                TextInput::make('latitude')
+                                    ->label('Latitude (Opcional — Busca por Proximidade)')
+                                    ->numeric()
+                                    ->minValue(-90)
+                                    ->maxValue(90)
+                                    ->placeholder('-3.7327203')
+                                    ->helperText('Opcional: usada para exibir sua barbearia por distância na página /buscar.')
+                                    ->columnSpan(1),
+
+                                TextInput::make('longitude')
+                                    ->label('Longitude (Opcional — Busca por Proximidade)')
+                                    ->numeric()
+                                    ->minValue(-180)
+                                    ->maxValue(180)
+                                    ->placeholder('-38.5270134')
+                                    ->helperText('Você pode copiar Latitude e Longitude clicando com o botão direito no Google Maps.')
+                                    ->columnSpan(1),
+
+                                Toggle::make('show_in_directory')
+                                    ->label('Exibir barbearia no diretório público (/buscar)')
+                                    ->helperText('Quando ativo, clientes podem encontrar sua barbearia buscando por nome, cidade ou proximidade.')
+                                    ->default(true)
                                     ->columnSpanFull(),
 
                                 TextInput::make('pix_key')

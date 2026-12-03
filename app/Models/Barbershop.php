@@ -42,6 +42,8 @@ class Barbershop extends Model
         'client_cancel_min_hours',
         'onboarding_completed_at',
         'address',
+        'latitude',
+        'longitude',
         'city',
         'instagram',
         'brand_color',
@@ -51,6 +53,9 @@ class Barbershop extends Model
         'subscription_plan',
         'mercadopago_preapproval_id',
         'is_active',
+        'show_in_directory',
+        'cached_rating_avg',
+        'cached_rating_count',
         // AuroBarber product licensing
         'license_status',
         'saas_plan_id',
@@ -74,6 +79,11 @@ class Barbershop extends Model
     protected $casts = [
         'opening_hours' => 'array',
         'is_active' => 'boolean',
+        'show_in_directory' => 'boolean',
+        'latitude' => 'decimal:7',
+        'longitude' => 'decimal:7',
+        'cached_rating_avg' => 'decimal:2',
+        'cached_rating_count' => 'integer',
         'loyalty_enabled' => 'boolean',
         'loyalty_target_cuts' => 'integer',
         'return_reminder_days' => 'integer',
@@ -107,6 +117,32 @@ class Barbershop extends Model
                 $barbershop->suspension_reason = null;
             }
         });
+    }
+
+    /**
+     * Atualiza o cache leve de nota média e total de avaliações em public.barbershops
+     * para consulta rápida no diretório público (/buscar).
+     */
+    public function refreshCachedRatings(): void
+    {
+        try {
+            $stats = Appointment::query()
+                ->where('barbershop_id', $this->id)
+                ->where('is_blocked_slot', false)
+                ->whereNotNull('rating')
+                ->selectRaw('COUNT(*) as total, AVG(rating) as avg_rating')
+                ->first();
+
+            $count = (int) ($stats?->total ?? 0);
+            $avg = $count > 0 ? round((float) $stats->avg_rating, 2) : null;
+
+            $this->forceFill([
+                'cached_rating_avg' => $avg,
+                'cached_rating_count' => $count,
+            ])->saveQuietly();
+        } catch (\Throwable) {
+            // Não interrompe o fluxo de avaliação caso colunas ainda não existam
+        }
     }
 
     /**

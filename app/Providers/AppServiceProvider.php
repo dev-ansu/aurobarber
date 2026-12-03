@@ -120,6 +120,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->ip());
         });
 
+        RateLimiter::for('client-portal', function (Request $request) {
+            return Limit::perMinutes(10, 10)->by($request->ip());
+        });
+
         RateLimiter::for('landing-leads', function (Request $request) {
             return Limit::perMinutes(10, 5)->by($request->ip())->response(function () {
                 return response()->json([

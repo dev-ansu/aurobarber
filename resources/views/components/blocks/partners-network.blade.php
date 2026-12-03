@@ -44,13 +44,21 @@
                 </p>
 
                 @if($showSearch)
-                    <div class="mt-6 max-w-md mx-auto">
+                    <div class="mt-6 max-w-md mx-auto space-y-3">
                         <input
                             type="text"
                             x-model="searchQuery"
                             placeholder="Buscar barbearia ou cidade..."
                             class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-amber-500 transition"
                         />
+                        @if (Route::has('directory.index'))
+                            <div>
+                                <a href="{{ route('directory.index') }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 transition">
+                                    <span>📍 Buscar barbearias próximas no mapa / diretório</span>
+                                    <span>&rarr;</span>
+                                </a>
+                            </div>
+                        @endif
                     </div>
                 @endif
             </div>

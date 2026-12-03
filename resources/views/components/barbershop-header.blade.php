@@ -6,6 +6,7 @@
     $resolvedLogoUrl = $barbershop->logo_url
         ? (str_starts_with($barbershop->logo_url, 'http') ? $barbershop->logo_url : asset('storage/' . $barbershop->logo_url))
         : null;
+    $isPortalLoggedIn = is_array(session("client_portal.{$barbershop->id}"));
 @endphp
 
 <header class="bg-slate-900/90 border-b border-slate-800/80 backdrop-blur sticky top-0 z-40"
@@ -24,17 +25,17 @@
                 }
             }
         }">
-    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+        <a href="{{ route('barbershop.show', ['slug' => $barbershop->slug]) }}" class="flex items-center gap-3 min-w-0 group">
             @if ($resolvedLogoUrl)
-                <img src="{{ $resolvedLogoUrl }}" alt="{{ $barbershop->name }}" class="h-11 w-11 rounded-2xl object-cover border border-slate-700" />
+                <img src="{{ $resolvedLogoUrl }}" alt="{{ $barbershop->name }}" class="h-11 w-11 rounded-2xl object-cover border border-slate-700 shrink-0" />
             @else
-                <div class="h-11 w-11 rounded-2xl bg-brand text-slate-950 flex items-center justify-center font-black text-xl shadow-lg">
+                <div class="h-11 w-11 rounded-2xl bg-brand text-slate-950 flex items-center justify-center font-black text-xl shadow-lg shrink-0">
                     💈
                 </div>
             @endif
-            <div>
-                <h1 class="text-base sm:text-lg font-black text-white leading-tight">{{ $barbershop->name }}</h1>
+            <div class="min-w-0">
+                <h1 class="text-base sm:text-lg font-black text-white leading-tight truncate group-hover:text-brand transition">{{ $barbershop->name }}</h1>
                 @if ($barbershop->isBranch() && $barbershop->parent)
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="text-[11px] font-semibold text-amber-400">Filial de {{ $barbershop->parent->name }}</span>
@@ -43,22 +44,31 @@
                         @endif
                     </div>
                 @elseif ($barbershop->city)
-                    <span class="text-xs text-slate-400">📍 {{ $barbershop->city }}</span>
+                    <span class="text-xs text-slate-400 truncate block">📍 {{ $barbershop->city }}</span>
                 @endif
             </div>
-        </div>
+        </a>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+            @if (Route::has('client.portal.index'))
+                <a href="{{ route('client.portal.index', ['slug' => $barbershop->slug]) }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition {{ $isPortalLoggedIn ? 'bg-brand/15 border-brand/50 text-brand hover:bg-brand/25' : 'bg-slate-800/90 hover:bg-slate-700 border-slate-700 text-slate-200' }}">
+                    <span>📅</span>
+                    <span class="hidden md:inline">{{ $isPortalLoggedIn ? 'Minha Conta' : 'Meus Agendamentos' }}</span>
+                    <span class="md:hidden">Agenda</span>
+                </a>
+            @endif
+
             <button type="button"
                     @click="installPwa()"
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 font-bold text-xs px-3 py-2 transition">
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 font-bold text-xs px-3 py-2 transition cursor-pointer">
                 <span>📲</span>
                 <span class="hidden sm:inline">Instalar App</span>
                 <span class="sm:hidden">App</span>
             </button>
 
             @if ($barbershop->formatted_whatsapp)
-                <a href="https://api.whatsapp.com/send?phone={{ $barbershop->formatted_whatsapp }}" target="_blank" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 transition shadow-lg shadow-emerald-900/20">
+                <a href="https://api.whatsapp.com/send?phone={{ $barbershop->formatted_whatsapp }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 transition shadow-lg shadow-emerald-900/20">
                     <span>WhatsApp</span>
                 </a>
             @endif

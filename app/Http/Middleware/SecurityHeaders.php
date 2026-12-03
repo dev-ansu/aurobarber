@@ -30,7 +30,8 @@ class SecurityHeaders
         }
 
         if (! $headers->has('Permissions-Policy')) {
-            $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+            $geoPolicy = $request->is('buscar') ? 'geolocation=(self)' : 'geolocation=()';
+            $headers->set('Permissions-Policy', "camera=(), microphone=(), {$geoPolicy}, payment=()");
         }
 
         if (($request->isSecure() || app()->isProduction()) && ! $headers->has('Strict-Transport-Security')) {

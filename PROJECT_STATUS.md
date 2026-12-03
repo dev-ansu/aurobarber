@@ -1,15 +1,22 @@
 # Status do Projeto — AuroBarber
 
-Última atualização: **2026-11-29**
+Última atualização: **2026-12-03**
 
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (124 testes Pest, 730 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 127 de 128 testes Pest verdes em SQLite (única divergência local em `EditBarbershopProfileUploadTest` por drift pré-existente em `public/vendor/livewire/manifest.json`) + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Vitrine de Produtos + Layout 2 Colunas/Abas (`/{slug}`) + Portal "Meus Agendamentos" + Diretório `/buscar`:**
+  - **Produtos com foto na vitrine:** migration de tenant `2026_12_03_180000_add_storefront_fields_to_products_table` (`description`, `image_url`, `show_on_public_page`), accessors em `Product`, upload JPG/PNG/WebP até 5 MB com `imageEditor()` e blindagem demo em `ProductResource`.
+  - **Vitrine pública evoluída (`/{slug}`):** layout responsivo em 2 colunas (identidade AuroBarber) com sidebar sticky de informações (Localização + Google Maps, Horário semanal dinâmico com badge `Hoje` e status `Aberto agora`/`Fechado`, Formas de pagamento, Contato com cópia 1-clique e Instagram/WhatsApp) e abas (`Serviços`, `Produtos`, `Profissionais`, `Assinaturas`, `Avaliações`), além de ordenação por Nome/Valor.
+  - **Portal "Meus Agendamentos" (`/{slug}/meus-agendamentos`):** `ClientPortalController` com login passwordless seguro por telefone via código OTP de 6 dígitos no WhatsApp (`EvolutionApiService`, `throttle:client-portal`, busca exclusiva via `SensitiveClientData::phoneHash()`), fallback por Telefone + Protocolo, atalho local (`localStorage`) no aparelho, visualização de Cartão Fidelidade e assinatura ativa do Clube.
+  - **Diretório público de barbearias (`/buscar` e `/barbearias`):** migration `2026_12_03_181000_add_directory_fields_to_barbershops_table` (`show_in_directory`, `latitude`, `longitude`, `cached_rating_avg`, `cached_rating_count`), `BarbershopDirectoryController` em query única no schema `public`, busca por Nome, Cidade e Proximidade (geolocalização GPS / Haversine), ocultando `demo`, suspensas e barbearias privadas.
+  - Adicionada suíte dedicada `tests/Feature/Aurobarber/PublicStorefrontAndPortalTest.php`.
 
 - **Ambiente de Demonstração Resetável, Auto-Login Seguro e Blindagem Anti-Abuso:**
   - Criada configuração centralizada `config/demo.php` e helpers `Barbershop::isDemo()`, `Barbershop::canSendRealWhatsApp()` e `User::isDemoAccount()`.

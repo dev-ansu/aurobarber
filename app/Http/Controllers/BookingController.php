@@ -6,6 +6,7 @@ use App\Jobs\SendAppointmentWhatsAppJob;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Models\ClubPlan;
+use App\Models\Product;
 use App\Models\Professional;
 use App\Models\Service;
 use App\Rules\Turnstile;
@@ -79,7 +80,82 @@ class BookingController extends Controller
             }
         }
 
-        return view('barbershop-public', compact('barbershop', 'clubPlans'));
+        $publicProducts = collect();
+        try {
+            $publicProducts = Product::query()
+                ->where('barbershop_id', $barbershop->id)
+                ->where('is_active', true)
+                ->where('show_on_public_page', true)
+                ->where('category', '!=', 'insumo')
+                ->orderBy('name')
+                ->get();
+        } catch (\Throwable) {
+            $publicProducts = collect();
+        }
+
+        $ratingAverage = null;
+        $ratingCount = 0;
+        $recentReviews = collect();
+        try {
+            $ratingStats = Appointment::query()
+                ->where('barbershop_id', $barbershop->id)
+                ->where('is_blocked_slot', false)
+                ->whereNotNull('rating')
+                ->selectRaw('COUNT(*) as total, AVG(rating) as avg_rating')
+                ->first();
+
+            $ratingCount = (int) ($ratingStats?->total ?? 0);
+            $ratingAverage = $ratingCount > 0 ? round((float) $ratingStats->avg_rating, 1) : null;
+
+            if ($ratingCount > 0) {
+                $recentReviews = Appointment::query()
+                    ->where('barbershop_id', $barbershop->id)
+                    ->where('is_blocked_slot', false)
+                    ->whereNotNull('rating')
+                    ->with('professional:id,name')
+                    ->orderByDesc('rated_at')
+                    ->orderByDesc('id')
+                    ->limit(10)
+                    ->get()
+                    ->map(function (Appointment $item): array {
+                        $rawName = trim((string) ($item->client_name ?: 'Cliente'));
+                        $parts = preg_split('/\s+/', $rawName) ?: ['Cliente'];
+                        $displayName = $parts[0];
+                        if (count($parts) > 1 && mb_strlen($parts[1]) > 0) {
+                            $displayName .= ' '.mb_strtoupper(mb_substr($parts[1], 0, 1)).'.';
+                        }
+
+                        return [
+                            'id' => $item->id,
+                            'author' => $displayName,
+                            'rating' => (int) $item->rating,
+                            'comment' => $item->rating_comment,
+                            'professional_name' => $item->professional?->display_name,
+                            'date' => ($item->rated_at ?? $item->updated_at)?->format('d/m/Y'),
+                        ];
+                    });
+            }
+        } catch (\Throwable) {
+            $ratingAverage = null;
+            $ratingCount = 0;
+            $recentReviews = collect();
+        }
+
+        $portalSession = session("client_portal.{$barbershop->id}");
+        $portalClient = is_array($portalSession) ? [
+            'name' => (string) ($portalSession['name'] ?? ''),
+            'phone' => (string) ($portalSession['phone'] ?? ''),
+        ] : null;
+
+        return view('barbershop-public', compact(
+            'barbershop',
+            'clubPlans',
+            'publicProducts',
+            'ratingAverage',
+            'ratingCount',
+            'recentReviews',
+            'portalClient',
+        ));
     }
 
     /**
