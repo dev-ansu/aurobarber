@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
+    @include('components.google-tag')
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Buscar Barbearias • AuroBarber</title>
     <meta name="description" content="Encontre barbearias parceiras do AuroBarber perto de você e agende seu horário online em segundos." />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
         [x-cloak] { display: none !important; }
     </style>
@@ -232,16 +234,23 @@
                     return km.toFixed(2).replace('.', ',') + ' km';
                 },
 
+                normalizeText(value) {
+                    return String(value || '')
+                        .toLowerCase()
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '');
+                },
+
                 filteredShops() {
-                    const term = (this.search || '').trim().toLowerCase();
+                    const term = this.normalizeText(this.search).trim();
                     let list = this.shops.filter((shop) => {
                         if (this.mode === 'city' && this.selectedCity && shop.city !== this.selectedCity) {
                             return false;
                         }
                         if (!term) return true;
-                        return (shop.name || '').toLowerCase().includes(term)
-                            || (shop.city || '').toLowerCase().includes(term)
-                            || (shop.address || '').toLowerCase().includes(term);
+                        return this.normalizeText(shop.name).includes(term)
+                            || this.normalizeText(shop.city).includes(term)
+                            || this.normalizeText(shop.address).includes(term);
                     });
 
                     if (this.mode === 'nearby') {
