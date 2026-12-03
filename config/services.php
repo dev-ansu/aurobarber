@@ -54,7 +54,7 @@ return [
     ],
 
     'google_tag' => [
-        'id' => env('GOOGLE_TAG_ID', 'AW-955566123'),
+        'id' => env('GOOGLE_TAG_ID', 'GTM-PP9RF2SG'),
     ],
 
     'evolution' => [

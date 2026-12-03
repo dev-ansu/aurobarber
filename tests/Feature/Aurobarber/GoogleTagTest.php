@@ -13,11 +13,11 @@ it('renderiza a tag do Google exatamente uma vez logo apos head nas paginas do s
     $response->assertOk();
 
     $html = (string) $response->getContent();
-    $scriptTag = '<script async src="https://www.googletagmanager.com/gtm.js?id=AW-955566123"></script>';
+    $scriptTag = '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PP9RF2SG"></script>';
 
     expect(substr_count($html, $scriptTag))->toBe(1)
         ->and($html)->toContain("gtag('js', new Date());")
-        ->and(preg_match('/<head>\s*<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=AW-955566123"><\/script>/', $html))
+        ->and(preg_match('/<head>\s*<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=GTM-PP9RF2SG"><\/script>/', $html))
         ->toBe(1);
 })->with([
     'landing page' => ['/'],
@@ -39,10 +39,10 @@ it('renderiza a tag do Google na vitrine publica da barbearia e na entrada da de
 
     foreach (["/{$shop->slug}", '/demo/painel'] as $uri) {
         $html = (string) $this->get($uri)->assertOk()->getContent();
-        $scriptTag = '<script async src="https://www.googletagmanager.com/gtm.js?id=AW-955566123"></script>';
+        $scriptTag = '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PP9RF2SG"></script>';
 
         expect(substr_count($html, $scriptTag))->toBe(1)
-            ->and(preg_match('/<head>\s*<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=AW-955566123"><\/script>/', $html))
+            ->and(preg_match('/<head>\s*<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=GTM-PP9RF2SG"><\/script>/', $html))
             ->toBe(1);
     }
 });
