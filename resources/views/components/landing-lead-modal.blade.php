@@ -79,6 +79,12 @@
 
                     if (data && data.success) {
                         this.success = true;
+                        window.dataLayer = window.dataLayer || [];
+                        window.dataLayer.push({
+                            event: 'lead_submitted',
+                            selected_plan: (this.$data && this.$data.selectedPlanName) || (window.selectedPlanName || 'Demonstração Geral'),
+                            chairs_count: this.chairs_count || ''
+                        });
                     } else {
                         this.errorMessage = (data && data.message) ? data.message : 'Erro ao enviar. Tente novamente ou chame no WhatsApp.';
                         if (window.turnstile && typeof window.turnstile.reset === 'function') {

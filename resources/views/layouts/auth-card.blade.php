@@ -6,6 +6,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="h-full dark">
 <head>
+    @include('components.google-tag')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title }}</title>

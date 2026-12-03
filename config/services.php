@@ -53,6 +53,10 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    'google_tag' => [
+        'id' => env('GOOGLE_TAG_ID', 'GTM-PP9RF2SG'),
+    ],
+
     'evolution' => [
         'url' => rtrim((string) env('EVOLUTION_API_URL', ''), '/'),
         'api_key' => env('EVOLUTION_API_KEY'),

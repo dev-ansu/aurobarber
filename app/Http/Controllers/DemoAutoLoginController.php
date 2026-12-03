@@ -83,7 +83,12 @@ class DemoAutoLoginController extends Controller
             'active_tenant_id' => $barbershop->getKey(),
         ]);
 
-        return redirect()->to(url('/admin/'.$barbershop->slug));
+        return redirect()
+            ->to(url('/admin/'.$barbershop->slug))
+            ->with('google_tag_events', [[
+                'event' => 'demo_entered',
+                'demo_profile' => $profile === 'barber' ? 'barber' : 'owner',
+            ]]);
     }
 
     private function resolveDemoBarbershop(): ?Barbershop

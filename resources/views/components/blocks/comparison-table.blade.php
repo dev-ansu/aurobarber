@@ -4,7 +4,7 @@
 
 @php
     $badge = $data['section_badge'] ?? 'A Evolução da Sua Barbearia';
-    $title = $data['title'] ?? 'Por que as barbearias mais lucrativas estão migrando para o AuroBarber?';
+    $title = $data['title'] ?? 'Controle financeiro e caixa diário';
     $subtitle = $data['subtitle'] ?? 'Compare a rotina de quem ainda depende de caderno ou aplicativos engessados versus a liberdade do AuroBarber Cloud.';
     $items = $data['items'] ?? [
         [

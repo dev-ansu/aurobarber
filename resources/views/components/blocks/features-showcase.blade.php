@@ -4,7 +4,7 @@
 
 @php
     $badge = $data['section_badge'] ?? 'Tecnologia Desenhada para a Bancada';
-    $title = $data['title'] ?? 'Conheça por dentro o sistema que organiza sua equipe e fideliza seus clientes';
+    $title = $data['title'] ?? 'Agendamento online 24h pelo celular';
     $subtitle = $data['subtitle'] ?? 'Navegue pelas abas abaixo e veja como o AuroBarber resolve desde o agendamento no Instagram até o fechamento das comissões no sábado à noite.';
     $customFeatures = $data['features'] ?? [];
 @endphp
