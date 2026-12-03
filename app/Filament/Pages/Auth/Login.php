@@ -54,6 +54,8 @@ class Login extends BaseLogin
             );
 
             if ($turnstileValidator->fails()) {
+                $this->resetTurnstile();
+
                 Notification::make()
                     ->title('Verificação de Segurança')
                     ->body($turnstileValidator->errors()->first('turnstile_token'))
@@ -81,6 +83,7 @@ class Login extends BaseLogin
 
             if ((! $user) || (! $authProvider->validateCredentials($user, $credentials))) {
                 $this->userUndertakingMultiFactorAuthentication = null;
+                $this->resetTurnstile();
 
                 $this->fireFailedEvent($authGuard, $user, $credentials);
                 $this->throwFailureValidationException();
@@ -88,6 +91,7 @@ class Login extends BaseLogin
 
             if (! $this->isUserAllowedToAccessPanel($user)) {
                 $this->userUndertakingMultiFactorAuthentication = null;
+                $this->resetTurnstile();
 
                 $this->fireFailedEvent($authGuard, $user, $credentials);
                 $this->throwFailureValidationException();
@@ -172,6 +176,7 @@ class Login extends BaseLogin
                 && (($multiFactorChallengePasswordKey === null) || hash_equals($multiFactorChallengePasswordKey, $this->getUserUndertakingMultiFactorAuthenticationPasswordKey($user))),
             $remember,
         )) {
+            $this->resetTurnstile();
             $this->fireFailedEvent($authGuard, $user, $credentials);
             $this->throwFailureValidationException();
         }
@@ -179,6 +184,12 @@ class Login extends BaseLogin
         session()->regenerate();
 
         return app(LoginResponse::class);
+    }
+
+    protected function resetTurnstile(): void
+    {
+        $this->turnstileToken = null;
+        $this->dispatch('turnstile-reset');
     }
 
     public function defaultMultiFactorChallengeForm(Schema $schema): Schema
