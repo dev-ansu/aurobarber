@@ -56,3 +56,19 @@ it('supports direct /saas/login?k=token unlock when SAAS_GATE_PATH is empty', fu
 
     $this->get('/saas/login')->assertOk();
 });
+
+it('unlocks via numeric port path like /2929?k=token even when configured dynamically at runtime', function (): void {
+    config()->set('app.saas_enabled', true);
+    config()->set('app.saas_gate_path', '2929');
+    config()->set('app.saas_gate_token', 'tok_porta_2929_secreto');
+
+    $this->get('/saas/login')->assertNotFound();
+    $this->get('/9999?k=tok_porta_2929_secreto')->assertNotFound();
+    $this->get('/2929?k=errado')->assertNotFound();
+
+    $this->get('/2929?k=tok_porta_2929_secreto')
+        ->assertRedirect('/saas')
+        ->assertCookie(RequireSaasAccessGate::COOKIE_NAME);
+
+    $this->get('/saas/login')->assertOk();
+});

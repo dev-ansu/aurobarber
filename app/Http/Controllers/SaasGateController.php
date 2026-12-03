@@ -11,6 +11,16 @@ use Illuminate\Support\Facades\RateLimiter;
 
 class SaasGateController extends Controller
 {
+    public function enterByPort(Request $request, string $gatePort): RedirectResponse
+    {
+        $configured = trim((string) config('app.saas_gate_path', ''), '/');
+        if ($configured === '' || ! hash_equals($configured, trim($gatePort, '/'))) {
+            abort(404);
+        }
+
+        return $this($request);
+    }
+
     public function __invoke(Request $request): RedirectResponse
     {
         if (! config('app.saas_enabled')) {

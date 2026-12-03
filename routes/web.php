@@ -35,6 +35,12 @@ if (filled(config('app.saas_gate_path'))) {
         ->name('saas.gate');
 }
 
+// Suporte dinâmico em runtime para porta numérica do Gate SaaS (ex: /2929?k=TOKEN)
+Route::get('/{gatePort}', [SaasGateController::class, 'enterByPort'])
+    ->where('gatePort', '^[0-9]+$')
+    ->middleware('throttle:saas-gate')
+    ->name('saas.gate.port');
+
 Route::middleware('auth')->group(function () {
     Route::post('/admin/{tenant}/assinatura/comprovante', [TenantSaasPaymentController::class, 'store'])
         ->name('tenant.billing.payments.store');
