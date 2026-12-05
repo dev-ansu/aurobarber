@@ -1,5 +1,13 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-05 — Contas a Pagar: Aba Padrão Mês Atual, Filtro Semanal (Seg–Dom) e Flags de Prazo
+
+- Adicionados helpers `Payable::weekRange()` (segunda a domingo), `Payable::monthRange()`, `Payable::dueWindowLabel()` e `Payable::dueWindowColor()` em `app/Models/Payable.php` para classificação temporal consistente (`Vencida há X dia(s)`, `Hoje`, `Amanhã`, `Esta semana`, `Este mês`).
+- Atualizado `ManagePayables` para abrir por padrão na aba **Mês Atual** (`current_month`, exibindo pendentes e pagas do mês — refletindo automaticamente em `PayablesStatsOverview`), adicionada a aba **Esta Semana** (`this_week`, pendentes de segunda a domingo) e movida a aba **Todas** (`all`) para o final.
+- Atualizado `PayableResource` com a coluna de flag **Prazo** (`due_window`), filtro de **Período de Vencimento** (`due_period`) e filtro de **Intervalo de Vencimento** (`due_date_range`).
+- Alinhado `PayablesOverviewWidget` (Dashboard) para usar a mesma janela semanal calendário (**A Pagar Esta Semana**, seg–dom).
+- Expandida a cobertura em `tests/Feature/Aurobarber/ManagePayablesTest.php`.
+
 ## 2026-12-03 — Vitrine de Produtos com Fotos, Layout 2 Colunas/Abas, Portal "Meus Agendamentos" e Diretório `/buscar`
 
 - **Produtos na vitrine e upload de foto:** criada migration de tenant `2026_12_03_180000_add_storefront_fields_to_products_table` adicionando `description`, `image_url` e `show_on_public_page` em `products`; atualizados `App\Models\Product` (`formatted_price`, `resolved_image_url`) e `App\Filament\Resources\ProductResource` (`FileUpload` JPG/PNG/WebP ≤ 5 MB com `imageEditor()` e bloqueio no Modo Demo + `ImageColumn`).

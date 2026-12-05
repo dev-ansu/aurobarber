@@ -102,6 +102,100 @@ class Payable extends Model
     }
 
     /**
+     * Retorna o intervalo da semana calendário (segunda a domingo).
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function weekRange(?CarbonInterface $referenceDate = null): array
+    {
+        $base = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->copy()->startOfDay();
+
+        return [
+            $base->copy()->startOfWeek(CarbonInterface::MONDAY)->startOfDay(),
+            $base->copy()->endOfWeek(CarbonInterface::SUNDAY)->endOfDay(),
+        ];
+    }
+
+    /**
+     * Retorna o intervalo do mês calendário.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function monthRange(?CarbonInterface $referenceDate = null): array
+    {
+        $base = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->copy()->startOfDay();
+
+        return [
+            $base->copy()->startOfMonth()->startOfDay(),
+            $base->copy()->endOfMonth()->endOfDay(),
+        ];
+    }
+
+    /**
+     * Flag temporal amigável para contas pendentes (Vencida, Hoje, Amanhã, Esta semana, Este mês).
+     */
+    public function dueWindowLabel(?CarbonInterface $referenceDate = null): ?string
+    {
+        if ($this->status !== 'pending' || $this->due_date === null) {
+            return null;
+        }
+
+        $today = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->copy()->startOfDay();
+        $due = $this->due_date->copy()->startOfDay();
+
+        if ($due->lt($today)) {
+            $days = (int) $due->diffInDays($today);
+
+            return $days === 1 ? 'Vencida há 1 dia' : "Vencida há {$days} dias";
+        }
+
+        if ($due->equalTo($today)) {
+            return 'Hoje';
+        }
+
+        if ($due->equalTo($today->copy()->addDay())) {
+            return 'Amanhã';
+        }
+
+        [$weekStart, $weekEnd] = self::weekRange($today);
+        if ($due->betweenIncluded($weekStart, $weekEnd)) {
+            return 'Esta semana';
+        }
+
+        [$monthStart, $monthEnd] = self::monthRange($today);
+        if ($due->betweenIncluded($monthStart, $monthEnd)) {
+            return 'Este mês';
+        }
+
+        return null;
+    }
+
+    public function dueWindowColor(?CarbonInterface $referenceDate = null): string
+    {
+        if ($this->status !== 'pending' || $this->due_date === null) {
+            return 'gray';
+        }
+
+        $today = ($referenceDate ? Carbon::instance($referenceDate) : Carbon::today())->copy()->startOfDay();
+        $due = $this->due_date->copy()->startOfDay();
+
+        if ($due->lt($today)) {
+            return 'danger';
+        }
+
+        if ($due->equalTo($today) || $due->equalTo($today->copy()->addDay())) {
+            return 'warning';
+        }
+
+        [$weekStart, $weekEnd] = self::weekRange($today);
+        if ($due->betweenIncluded($weekStart, $weekEnd)) {
+            return 'info';
+        }
+
+        return 'gray';
+    }
+
+    /**
      * Baixa simples retrocompatível com código e testes existentes.
      */
     public function markPaid(CarbonInterface $paymentDate, ?string $paymentMethod = null, ?float $amountPaid = null): void

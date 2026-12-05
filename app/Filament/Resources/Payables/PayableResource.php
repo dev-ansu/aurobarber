@@ -24,10 +24,13 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\Indicator;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use UnitEnum;
 
@@ -200,16 +203,14 @@ class PayableResource extends Resource
                     ->label('Vencimento')
                     ->date('d/m/Y')
                     ->sortable()
-                    ->color(function (Payable $record): string {
-                        if ($record->status === 'pending' && $record->isOverdue()) {
-                            return 'danger';
-                        }
-                        if ($record->status === 'pending' && $record->due_date?->isToday()) {
-                            return 'warning';
-                        }
+                    ->color(fn (Payable $record): string => $record->dueWindowColor()),
 
-                        return 'gray';
-                    }),
+                TextColumn::make('due_window')
+                    ->label('Prazo')
+                    ->state(fn (Payable $record): ?string => $record->dueWindowLabel())
+                    ->badge()
+                    ->color(fn (Payable $record): string => $record->dueWindowColor())
+                    ->placeholder('—'),
 
                 TextColumn::make('status')
                     ->label('Situação')
@@ -273,6 +274,82 @@ class PayableResource extends Resource
                     ->color(fn (bool $state): string => $state ? 'info' : 'gray'),
             ])
             ->filters([
+                SelectFilter::make('due_period')
+                    ->label('Período de Vencimento')
+                    ->options([
+                        'today' => 'Hoje',
+                        'tomorrow' => 'Amanhã',
+                        'this_week' => 'Esta semana (seg a dom)',
+                        'this_month' => 'Mês atual',
+                        'next_month' => 'Próximo mês',
+                        'last_month' => 'Mês anterior',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        $value = $data['value'] ?? null;
+
+                        if (! $value) {
+                            return $query;
+                        }
+
+                        $today = Carbon::today();
+                        [$weekStart, $weekEnd] = Payable::weekRange($today);
+                        [$monthStart, $monthEnd] = Payable::monthRange($today);
+                        [$nextMonthStart, $nextMonthEnd] = Payable::monthRange($today->copy()->addMonthNoOverflow());
+                        [$lastMonthStart, $lastMonthEnd] = Payable::monthRange($today->copy()->subMonthNoOverflow());
+
+                        return match ($value) {
+                            'today' => $query->whereDate('due_date', $today->toDateString()),
+                            'tomorrow' => $query->whereDate('due_date', $today->copy()->addDay()->toDateString()),
+                            'this_week' => $query
+                                ->whereDate('due_date', '>=', $weekStart->toDateString())
+                                ->whereDate('due_date', '<=', $weekEnd->toDateString()),
+                            'this_month' => $query
+                                ->whereDate('due_date', '>=', $monthStart->toDateString())
+                                ->whereDate('due_date', '<=', $monthEnd->toDateString()),
+                            'next_month' => $query
+                                ->whereDate('due_date', '>=', $nextMonthStart->toDateString())
+                                ->whereDate('due_date', '<=', $nextMonthEnd->toDateString()),
+                            'last_month' => $query
+                                ->whereDate('due_date', '>=', $lastMonthStart->toDateString())
+                                ->whereDate('due_date', '<=', $lastMonthEnd->toDateString()),
+                            default => $query,
+                        };
+                    }),
+
+                Filter::make('due_date_range')
+                    ->label('Intervalo de Vencimento')
+                    ->schema([
+                        DatePicker::make('from')
+                            ->label('Vencimento de'),
+                        DatePicker::make('until')
+                            ->label('Vencimento até'),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when(
+                            $data['from'] ?? null,
+                            fn (Builder $q, string $date): Builder => $q->whereDate('due_date', '>=', $date),
+                        )
+                        ->when(
+                            $data['until'] ?? null,
+                            fn (Builder $q, string $date): Builder => $q->whereDate('due_date', '<=', $date),
+                        )
+                    )
+                    ->indicateUsing(function (array $data): array {
+                        $indicators = [];
+
+                        if ($data['from'] ?? null) {
+                            $indicators[] = Indicator::make('Vencimento a partir de '.Carbon::parse($data['from'])->format('d/m/Y'))
+                                ->removeField('from');
+                        }
+
+                        if ($data['until'] ?? null) {
+                            $indicators[] = Indicator::make('Vencimento até '.Carbon::parse($data['until'])->format('d/m/Y'))
+                                ->removeField('until');
+                        }
+
+                        return $indicators;
+                    }),
+
                 SelectFilter::make('status')
                     ->label('Situação')
                     ->options([

@@ -1,15 +1,19 @@
 # Status do Projeto — AuroBarber
 
-Última atualização: **2026-12-03**
+Última atualização: **2026-12-05**
 
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 127 de 128 testes Pest verdes em SQLite (única divergência local em `EditBarbershopProfileUploadTest` por drift pré-existente em `public/vendor/livewire/manifest.json`) + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** suíte Pest atualizada com cobertura de Contas a Pagar + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Contas a Pagar — Aba Padrão Mês Atual, Semana Calendário (Seg–Dom) e Flags de Prazo:**
+  - `ManagePayables` agora abre por padrão em **Mês Atual** (`current_month`), incluindo nova aba **Esta Semana** (`this_week`, segunda a domingo) e mantendo **Todas** ao final; os cards de `PayablesStatsOverview` acompanham automaticamente a aba ativa.
+  - Adicionada flag visual **Prazo** (`Vencida há X dia(s)`, `Hoje`, `Amanhã`, `Esta semana`, `Este mês`) e filtros de período/intervalo de vencimento em `PayableResource`, com janela semanal alinhada em `PayablesOverviewWidget`.
 
 - **Vitrine de Produtos + Layout 2 Colunas/Abas (`/{slug}`) + Portal "Meus Agendamentos" + Diretório `/buscar`:**
   - **Produtos com foto na vitrine:** migration de tenant `2026_12_03_180000_add_storefront_fields_to_products_table` (`description`, `image_url`, `show_on_public_page`), accessors em `Product`, upload JPG/PNG/WebP até 5 MB com `imageEditor()` e blindagem demo em `ProductResource`.

@@ -30,9 +30,12 @@ class PayablesOverviewWidget extends BaseWidget
         }
 
         $today = now()->format('Y-m-d');
-        $in7Days = now()->addDays(7)->format('Y-m-d');
-        $startOfMonth = now()->startOfMonth()->format('Y-m-d');
-        $endOfMonth = now()->endOfMonth()->format('Y-m-d');
+        [$weekStart, $weekEnd] = Payable::weekRange();
+        [$monthStart, $monthEnd] = Payable::monthRange();
+        $startOfWeek = $weekStart->format('Y-m-d');
+        $endOfWeek = $weekEnd->format('Y-m-d');
+        $startOfMonth = $monthStart->format('Y-m-d');
+        $endOfMonth = $monthEnd->format('Y-m-d');
 
         // 1. Contas Vencidas (Em atraso)
         $overdueQuery = Payable::where('barbershop_id', $tenant->id)
@@ -41,13 +44,13 @@ class PayablesOverviewWidget extends BaseWidget
         $overdueCount = $overdueQuery->count();
         $overdueTotal = (float) $overdueQuery->sum('amount');
 
-        // 2. A Vencer nos Próximos 7 Dias (Hoje até +7 dias)
-        $upcomingQuery = Payable::where('barbershop_id', $tenant->id)
+        // 2. A Pagar Esta Semana (Segunda a Domingo)
+        $weekQuery = Payable::where('barbershop_id', $tenant->id)
             ->where('status', 'pending')
-            ->whereDate('due_date', '>=', $today)
-            ->whereDate('due_date', '<=', $in7Days);
-        $upcomingCount = $upcomingQuery->count();
-        $upcomingTotal = (float) $upcomingQuery->sum('amount');
+            ->whereDate('due_date', '>=', $startOfWeek)
+            ->whereDate('due_date', '<=', $endOfWeek);
+        $weekCount = $weekQuery->count();
+        $weekTotal = (float) $weekQuery->sum('amount');
 
         // 3. Total a Pagar no Mês Atual (Pendentes)
         $monthPendingQuery = Payable::where('barbershop_id', $tenant->id)
@@ -71,10 +74,10 @@ class PayablesOverviewWidget extends BaseWidget
                 ->descriptionIcon($overdueCount > 0 ? 'heroicon-m-exclamation-triangle' : 'heroicon-m-check-circle')
                 ->color($overdueCount > 0 ? 'danger' : 'success'),
 
-            Stat::make('Vencendo em 7 Dias', 'R$ '.number_format($upcomingTotal, 2, ',', '.'))
-                ->description("{$upcomingCount} compromisso(s) para esta semana")
+            Stat::make('A Pagar Esta Semana', 'R$ '.number_format($weekTotal, 2, ',', '.'))
+                ->description("{$weekCount} conta(s) de seg a dom")
                 ->descriptionIcon('heroicon-m-clock')
-                ->color($upcomingCount > 0 ? 'warning' : 'gray'),
+                ->color($weekCount > 0 ? 'warning' : 'gray'),
 
             Stat::make('A Pagar no Mês', 'R$ '.number_format($monthPendingTotal, 2, ',', '.'))
                 ->description("{$monthPendingCount} conta(s) para ".now()->translatedFormat('F'))
