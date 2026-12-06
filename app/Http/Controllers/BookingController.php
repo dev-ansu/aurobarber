@@ -9,6 +9,7 @@ use App\Models\ClubPlan;
 use App\Models\Product;
 use App\Models\Professional;
 use App\Models\Service;
+use App\Models\WaitlistEntry;
 use App\Rules\Turnstile;
 use App\Services\TenantService;
 use App\Services\WhatsAppNotificationService;
@@ -621,5 +622,72 @@ class BookingController extends Controller
                 'manage_url' => $manageUrl,
             ]);
         });
+    }
+
+    /**
+     * Inscreve o cliente na Lista de Espera pública para um dia/barbeiro desejado.
+     */
+    public function joinWaitlist(Request $request, string $slug): JsonResponse
+    {
+        $barbershop = $this->resolveActiveBarbershop($slug);
+
+        // Honeypot silencioso contra bots
+        if (filled($request->input('website'))) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Você entrou na lista de espera! Avisaremos assim que surgir uma vaga.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'client_name' => ['required', 'string', 'min:2', 'max:120'],
+            'client_phone' => ['required', 'string', 'min:10', 'max:30'],
+            'desired_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'preferred_period' => ['nullable', 'in:any,morning,afternoon,evening'],
+            'professional_id' => ['nullable', 'integer'],
+            'service_id' => ['nullable', 'integer'],
+            'notes' => ['nullable', 'string', 'max:300'],
+        ], [
+            'client_name.required' => 'Informe seu nome.',
+            'client_phone.required' => 'Informe seu WhatsApp com DDD.',
+            'desired_date.required' => 'Escolha a data desejada.',
+            'desired_date.after_or_equal' => 'A data precisa ser hoje ou futura.',
+        ]);
+
+        $professionalId = null;
+        if (! empty($validated['professional_id'])) {
+            $professionalId = Professional::query()
+                ->where('barbershop_id', $barbershop->id)
+                ->where('is_active', true)
+                ->whereKey((int) $validated['professional_id'])
+                ->value('id');
+        }
+
+        $serviceId = null;
+        if (! empty($validated['service_id'])) {
+            $serviceId = Service::query()
+                ->where('barbershop_id', $barbershop->id)
+                ->where('is_active', true)
+                ->whereKey((int) $validated['service_id'])
+                ->value('id');
+        }
+
+        $entry = WaitlistEntry::create([
+            'barbershop_id' => $barbershop->id,
+            'professional_id' => $professionalId,
+            'service_id' => $serviceId,
+            'desired_date' => $validated['desired_date'],
+            'preferred_period' => $validated['preferred_period'] ?? 'any',
+            'client_name' => trim($validated['client_name']),
+            'client_phone' => trim($validated['client_phone']),
+            'status' => 'waiting',
+            'notes' => isset($validated['notes']) ? trim((string) $validated['notes']) : null,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Você entrou na lista de espera! Avisaremos assim que surgir uma vaga.',
+            'entry_id' => $entry->id,
+        ], 201);
     }
 }

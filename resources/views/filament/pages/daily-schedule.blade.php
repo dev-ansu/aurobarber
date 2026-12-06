@@ -165,6 +165,12 @@
                                             @else
                                                 <x-filament::badge color="info">Em atendimento</x-filament::badge>
                                             @endif
+                                            @php
+                                                $tabCount = count((array) ($appt->tab_product_ids ?? []));
+                                            @endphp
+                                            <x-filament::button size="xs" color="info" icon="heroicon-o-clipboard-document-list" wire:click="mountAction('manageTab', { appointmentId: {{ $appt->id }} })">
+                                                Comanda{{ $tabCount > 0 ? " ({$tabCount})" : '' }}
+                                            </x-filament::button>
                                             <x-filament::button size="xs" color="success" icon="heroicon-o-check" wire:click="mountAction('completeAppointment', { appointmentId: {{ $appt->id }} })">
                                                 Concluir
                                             </x-filament::button>

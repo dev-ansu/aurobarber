@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Jobs\SendAppointmentWhatsAppJob;
 use App\Models\Appointment;
 use App\Models\Barbershop;
+use App\Models\BarbershopClient;
 use App\Models\CashMovement;
 use App\Models\ClientSubscription;
 use App\Models\Product;
@@ -29,14 +30,16 @@ class CheckoutService
         float $servicePrice,
         string $primaryPaymentMethod,
         array $additionalAmounts = [],
-        array $productIds = []
+        array $productIds = [],
+        bool $redeemLoyalty = false,
     ): float {
         return DB::transaction(function () use (
             $appointment,
             $servicePrice,
             $primaryPaymentMethod,
             $additionalAmounts,
-            $productIds
+            $productIds,
+            $redeemLoyalty
         ): float {
             $lockedAppointment = Appointment::query()
                 ->where('barbershop_id', $appointment->barbershop_id)
@@ -128,7 +131,39 @@ class CheckoutService
             $activeClubSubscription = ClientSubscription::findActiveForAppointment($lockedAppointment);
             $coveredByClub = $activeClubSubscription !== null;
 
-            $effectiveServiceCharge = $coveredByClub ? 0.0 : $servicePrice;
+            $barbershop = Barbershop::query()->with('saasPlan')->find($lockedAppointment->barbershop_id);
+            $loyaltyRedeemed = false;
+
+            if ($redeemLoyalty && ! $coveredByClub) {
+                $phoneHash = $lockedAppointment->client_phone_hash
+                    ?: SensitiveClientData::phoneHash($lockedAppointment->client_phone);
+
+                $lockedClient = $phoneHash
+                    ? BarbershopClient::query()
+                        ->where('barbershop_id', $lockedAppointment->barbershop_id)
+                        ->where('phone_hash', $phoneHash)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->first()
+                    : null;
+
+                if (! $barbershop || ! $lockedClient || ! $lockedClient->isEligibleForLoyaltyReward($barbershop)) {
+                    throw ValidationException::withMessages([
+                        'redeem_loyalty' => 'Este cliente ainda não possui selos suficientes para resgatar o prêmio de fidelidade.',
+                    ]);
+                }
+
+                $targetCuts = max(1, (int) ($barbershop->loyalty_target_cuts ?: 10));
+                $lockedClient->forceFill([
+                    'loyalty_rewards_redeemed' => ((int) $lockedClient->loyalty_rewards_redeemed) + 1,
+                    'loyalty_stamps' => max(0, ((int) $lockedClient->loyalty_stamps) - $targetCuts),
+                ])->saveQuietly();
+
+                $loyaltyRedeemed = true;
+            }
+
+            $serviceIsFree = $coveredByClub || $loyaltyRedeemed;
+            $effectiveServiceCharge = $serviceIsFree ? 0.0 : $servicePrice;
             $commissionBaseServicePrice = $coveredByClub
                 ? (float) ($activeClubSubscription->plan?->commission_service_value ?: $servicePrice)
                 : $servicePrice;
@@ -138,16 +173,17 @@ class CheckoutService
             $totalCommAmount = $serviceCommAmount + $productsCommissionTotal;
             $grandTotal = round($effectiveServiceCharge + $productsTotal, 2);
 
+            $zeroMethod = $coveredByClub ? 'club' : 'loyalty';
             $paymentDetails = $grandTotal > 0
                 ? PaymentBreakdown::fromAdditionalAmounts(
                     $grandTotal,
                     $primaryPaymentMethod,
                     $additionalAmounts,
                 )
-                : [['method' => 'club', 'amount' => 0.0]];
+                : [['method' => $zeroMethod, 'amount' => 0.0]];
             $summaryMethod = $grandTotal > 0
                 ? PaymentBreakdown::summaryMethod($paymentDetails)
-                : 'club';
+                : $zeroMethod;
 
             $lockedAppointment->update([
                 'status' => 'completed',
@@ -156,8 +192,10 @@ class CheckoutService
                 'payment_details' => $paymentDetails,
                 'client_subscription_id' => $activeClubSubscription?->id,
                 'covered_by_club' => $coveredByClub,
+                'loyalty_redeemed' => $loyaltyRedeemed,
                 'service_price' => $effectiveServiceCharge,
                 'products_total' => $productsTotal,
+                'tab_product_ids' => $normalizedProductIds->all(),
                 'products_commission_amount' => $productsCommissionTotal,
                 'commission_rate' => $commRate,
                 'commission_amount' => $totalCommAmount,
@@ -166,17 +204,20 @@ class CheckoutService
             ]);
 
             if ($grandTotal > 0) {
+                $cashPrefix = $coveredByClub
+                    ? 'Clube + Produtos: '
+                    : ($loyaltyRedeemed ? 'Fidelidade + Produtos: ' : 'Corte/Serviço: ');
+
                 CashMovement::create([
                     'barbershop_id' => $lockedAppointment->barbershop_id,
                     'user_id' => auth()->id(),
                     'type' => 'inflow',
-                    'description' => ($coveredByClub ? 'Clube + Produtos: ' : 'Corte/Serviço: ').$lockedAppointment->client_name.($productsTotal > 0 ? ' (+ produtos: R$ '.number_format($productsTotal, 2, ',', '.').')' : ''),
+                    'description' => $cashPrefix.$lockedAppointment->client_name.($productsTotal > 0 ? ' (+ produtos: R$ '.number_format($productsTotal, 2, ',', '.').')' : ''),
                     'amount' => $grandTotal,
                     'date' => now()->toDateString(),
                 ]);
             }
 
-            $barbershop = Barbershop::query()->with('saasPlan')->find($lockedAppointment->barbershop_id);
             if ($barbershop
                 && $barbershop->isWhatsAppConnected()
                 && $barbershop->whatsapp_send_rating

@@ -22,6 +22,9 @@ class ClientAppointmentController extends Controller
 
         $canModify = $this->canClientModify($barbershop, $appointment);
         $modifyBlockedReason = $this->modifyBlockedReason($barbershop, $appointment);
+        $canConfirm = in_array($appointment->status, ['scheduled', 'pending'], true)
+            && $appointment->scheduled_at !== null
+            && $appointment->scheduled_at->isFuture();
 
         $serviceIds = $appointment->services->isNotEmpty()
             ? $appointment->services->pluck('id')->all()
@@ -35,10 +38,34 @@ class ClientAppointmentController extends Controller
             'barbershop' => $barbershop,
             'appointment' => $appointment,
             'canModify' => $canModify,
+            'canConfirm' => $canConfirm,
             'modifyBlockedReason' => $modifyBlockedReason,
             'serviceIds' => $serviceIds,
             'totalDuration' => max(15, $totalDuration),
         ]);
+    }
+
+    public function confirm(string $slug, string $token): RedirectResponse
+    {
+        [$barbershop, $appointment] = $this->resolveAppointment($slug, $token);
+
+        if (in_array($appointment->status, ['completed', 'cancelled', 'no_show'], true)) {
+            return back()->with('error', 'Este agendamento não pode mais ser confirmado.');
+        }
+
+        if ($appointment->scheduled_at !== null && $appointment->scheduled_at->isPast()) {
+            return back()->with('error', 'Este agendamento já passou.');
+        }
+
+        if ($appointment->status !== 'confirmed') {
+            $appointment->update([
+                'status' => 'confirmed',
+            ]);
+        }
+
+        return redirect()
+            ->route('appointment.manage.show', ['slug' => $barbershop->slug, 'token' => $appointment->public_token])
+            ->with('success', 'Presença confirmada! Te esperamos em '.$appointment->scheduled_at->format('d/m/Y \à\s H:i').'.');
     }
 
     public function cancel(string $slug, string $token): RedirectResponse

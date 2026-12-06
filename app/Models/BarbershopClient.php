@@ -72,4 +72,30 @@ class BarbershopClient extends Model
 
         return (int) $this->last_visit_at->startOfDay()->diffInDays(now()->startOfDay());
     }
+
+    public static function findForAppointment(Appointment $appointment): ?self
+    {
+        $phoneHash = $appointment->client_phone_hash ?: SensitiveClientData::phoneHash($appointment->client_phone);
+        if (blank($phoneHash) || ! $appointment->barbershop_id) {
+            return null;
+        }
+
+        return static::query()
+            ->where('barbershop_id', $appointment->barbershop_id)
+            ->where('phone_hash', $phoneHash)
+            ->orderBy('id')
+            ->first();
+    }
+
+    public function isEligibleForLoyaltyReward(?Barbershop $barbershop = null): bool
+    {
+        $shop = $barbershop ?? $this->barbershop;
+        if (! $shop || ! $shop->loyalty_enabled) {
+            return false;
+        }
+
+        $target = max(1, (int) ($shop->loyalty_target_cuts ?: 10));
+
+        return (int) ($this->loyalty_stamps ?? 0) >= $target;
+    }
 }

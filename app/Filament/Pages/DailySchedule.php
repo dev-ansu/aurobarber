@@ -4,14 +4,19 @@ namespace App\Filament\Pages;
 
 use App\Models\Appointment;
 use App\Models\Barbershop;
+use App\Models\BarbershopClient;
 use App\Models\Product;
 use App\Services\CheckoutService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -24,6 +29,7 @@ use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 class DailySchedule extends Page
 {
@@ -187,6 +193,204 @@ class DailySchedule extends Page
             ->send();
     }
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->blockScheduleAction(),
+        ];
+    }
+
+    public function blockScheduleAction(): Action
+    {
+        return Action::make('blockSchedule')
+            ->label('Bloquear Horário')
+            ->icon('heroicon-o-lock-closed')
+            ->color('gray')
+            ->modalHeading('Bloquear Horário na Agenda')
+            ->modalDescription('Bloqueie um horário único ou recorrente (semanal/quinzenal) para folgas, almoços ou cursos.')
+            ->modalSubmitActionLabel('Criar Bloqueio')
+            ->modalWidth(Width::Medium)
+            ->schema([
+                Select::make('professional_id')
+                    ->label('Profissional')
+                    ->options(fn (): array => $this->professionals->pluck('display_name', 'id')->all())
+                    ->default(fn () => $this->professionals->first()?->id)
+                    ->disabled(fn (): bool => (bool) auth()->user()?->isRestrictedBarber())
+                    ->dehydrated()
+                    ->required(),
+
+                DatePicker::make('date')
+                    ->label('Data inicial')
+                    ->default(fn (): string => $this->selectedDate ?: now()->toDateString())
+                    ->required(),
+
+                TimePicker::make('start_time')
+                    ->label('Início')
+                    ->seconds(false)
+                    ->default('12:00')
+                    ->required(),
+
+                TimePicker::make('end_time')
+                    ->label('Fim')
+                    ->seconds(false)
+                    ->default('13:00')
+                    ->required(),
+
+                TextInput::make('reason')
+                    ->label('Motivo do bloqueio')
+                    ->placeholder('Ex: Almoço, Folga, Curso...')
+                    ->default('Horário bloqueado')
+                    ->maxLength(100)
+                    ->required(),
+
+                Select::make('recurrence')
+                    ->label('Repetição')
+                    ->options([
+                        'once' => 'Apenas esta data',
+                        'weekly' => 'Toda semana (mesmo dia)',
+                        'biweekly' => 'Quinzenal (a cada 2 semanas)',
+                    ])
+                    ->default('once')
+                    ->live()
+                    ->required(),
+
+                TextInput::make('occurrences')
+                    ->label('Quantidade de ocorrências')
+                    ->numeric()
+                    ->minValue(2)
+                    ->maxValue(16)
+                    ->default(4)
+                    ->visible(fn (Get $get): bool => in_array($get('recurrence'), ['weekly', 'biweekly'], true))
+                    ->required(fn (Get $get): bool => in_array($get('recurrence'), ['weekly', 'biweekly'], true)),
+            ])
+            ->action(function (array $data): void {
+                $tenant = filament()->getTenant();
+                if (! $tenant) {
+                    return;
+                }
+
+                $user = auth()->user();
+                $professionalId = $user?->isRestrictedBarber()
+                    ? ($user->resolveProfessionalId($tenant->id) ?? 0)
+                    : (int) ($data['professional_id'] ?? 0);
+
+                if ($professionalId <= 0 || ! $this->professionals->contains('id', $professionalId)) {
+                    Notification::make()->title('Profissional inválido.')->danger()->send();
+
+                    return;
+                }
+
+                $baseDate = Carbon::parse((string) $data['date']);
+                $startTimeStr = substr((string) $data['start_time'], 0, 5);
+                $endTimeStr = substr((string) $data['end_time'], 0, 5);
+
+                $firstStart = Carbon::createFromFormat('Y-m-d H:i', $baseDate->toDateString().' '.$startTimeStr);
+                $firstEnd = Carbon::createFromFormat('Y-m-d H:i', $baseDate->toDateString().' '.$endTimeStr);
+
+                if ($firstEnd->lte($firstStart)) {
+                    Notification::make()
+                        ->title('Horário inválido')
+                        ->body('O horário final precisa ser maior que o horário inicial.')
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
+                $recurrence = (string) ($data['recurrence'] ?? 'once');
+                $occurrences = match ($recurrence) {
+                    'weekly', 'biweekly' => max(2, min(16, (int) ($data['occurrences'] ?? 4))),
+                    default => 1,
+                };
+                $stepWeeks = $recurrence === 'biweekly' ? 2 : 1;
+                $blockGroupId = $occurrences > 1 ? Str::uuid()->toString() : null;
+                $reason = trim((string) ($data['reason'] ?? 'Horário bloqueado'));
+                $fallbackServiceId = $this->services->first()?->id
+                    ?? $tenant->services()->value('id');
+
+                $created = 0;
+                $skipped = 0;
+
+                for ($i = 0; $i < $occurrences; $i++) {
+                    $slotStart = $firstStart->copy()->addWeeks($i * $stepWeeks);
+                    $slotEnd = $firstEnd->copy()->addWeeks($i * $stepWeeks);
+
+                    $hasConflict = Appointment::query()
+                        ->where('barbershop_id', $tenant->id)
+                        ->where('professional_id', $professionalId)
+                        ->whereNotIn('status', ['cancelled', 'no_show'])
+                        ->where('scheduled_at', '<', $slotEnd)
+                        ->where('ends_at', '>', $slotStart)
+                        ->exists();
+
+                    if ($hasConflict) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    Appointment::create([
+                        'barbershop_id' => $tenant->id,
+                        'professional_id' => $professionalId,
+                        'service_id' => $fallbackServiceId,
+                        'client_name' => "Bloqueio: {$reason}",
+                        'scheduled_at' => $slotStart,
+                        'ends_at' => $slotEnd,
+                        'status' => 'confirmed',
+                        'is_blocked_slot' => true,
+                        'block_group_id' => $blockGroupId,
+                        'service_price' => 0,
+                        'commission_rate' => 0,
+                        'commission_amount' => 0,
+                        'notes' => $reason,
+                    ]);
+
+                    $created++;
+                }
+
+                $body = $created === 1
+                    ? '1 horário bloqueado na agenda.'
+                    : "{$created} horários bloqueados na agenda.";
+
+                if ($skipped > 0) {
+                    $body .= " ({$skipped} ignorado(s) por já possuírem agendamento.)";
+                }
+
+                Notification::make()
+                    ->title('Bloqueio registrado!')
+                    ->body($body)
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public function cancelBlockSeries(string $blockGroupId): void
+    {
+        $tenant = filament()->getTenant();
+        $user = auth()->user();
+
+        if (! ($tenant instanceof Barbershop) || ! $user?->canAccessTenant($tenant)) {
+            return;
+        }
+
+        $deleted = Appointment::query()
+            ->where('barbershop_id', $tenant->id)
+            ->where('is_blocked_slot', true)
+            ->where('block_group_id', $blockGroupId)
+            ->where('scheduled_at', '>=', now()->startOfDay())
+            ->when(
+                $user->isRestrictedBarber(),
+                fn ($q) => $q->where('professional_id', $user->resolveProfessionalId($tenant->id) ?? 0),
+            )
+            ->delete();
+
+        Notification::make()
+            ->title('Série de bloqueios removida')
+            ->body("{$deleted} bloqueio(s) futuro(s) liberado(s) na agenda.")
+            ->success()
+            ->send();
+    }
+
     public function completeAppointmentAction(): Action
     {
         return Action::make('completeAppointment')
@@ -280,6 +484,17 @@ class DailySchedule extends Page
                     ->helperText('O produto é um PLUS opcional. Se o cliente realizou apenas o corte/serviço, basta deixar este campo vazio.')
                     ->columnSpanFull(),
 
+                Hidden::make('loyalty_eligible')
+                    ->default(false),
+
+                Toggle::make('redeem_loyalty')
+                    ->label('🎁 Resgatar prêmio do Cartão Fidelidade (serviço grátis)')
+                    ->helperText('O cliente completou o cartão fidelidade! Ative para zerar o valor do serviço preservando a comissão do barbeiro.')
+                    ->live()
+                    ->default(false)
+                    ->visible(fn (Get $get): bool => (bool) $get('loyalty_eligible'))
+                    ->columnSpanFull(),
+
                 Placeholder::make('checkout_total')
                     ->label('Total do atendimento')
                     ->content(function (Get $get): string {
@@ -291,8 +506,9 @@ class DailySchedule extends Page
                         $productsTotal = $tenant
                             ? Product::query()->where('barbershop_id', $tenant->id)->whereIn('id', $productIds)->sum('price')
                             : 0;
+                        $serviceCharge = (bool) $get('redeem_loyalty') ? 0.0 : (float) $get('service_price');
 
-                        return 'R$ '.number_format((float) $get('service_price') + (float) $productsTotal, 2, ',', '.');
+                        return 'R$ '.number_format($serviceCharge + (float) $productsTotal, 2, ',', '.');
                     })
                     ->columnSpanFull(),
             ])
@@ -321,6 +537,10 @@ class DailySchedule extends Page
                     return;
                 }
 
+                $tenant = filament()->getTenant();
+                $loyaltyEligible = ($tenant instanceof Barbershop)
+                    && (bool) BarbershopClient::findForAppointment($appt)?->isEligibleForLoyaltyReward($tenant);
+
                 $schema->fill([
                     'appointment_id' => $appt->id,
                     'client_name' => $appt->client_name,
@@ -329,8 +549,10 @@ class DailySchedule extends Page
                     'payment_method' => in_array($appt->payment_method, ['pix', 'dinheiro', 'debito', 'credito'])
                         ? $appt->payment_method
                         : 'pix',
-                    'consumed_product_ids' => [],
+                    'consumed_product_ids' => array_values(array_map('intval', (array) ($appt->tab_product_ids ?? []))),
                     'additional_payments' => [],
+                    'loyalty_eligible' => $loyaltyEligible,
+                    'redeem_loyalty' => false,
                 ]);
             })
             ->action(function (array $data, Action $action): void {
@@ -370,11 +592,152 @@ class DailySchedule extends Page
                         'credito' => $data['additional_credito_amount'] ?? 0,
                     ],
                     productIds: (array) ($data['consumed_product_ids'] ?? []),
+                    redeemLoyalty: (bool) ($data['redeem_loyalty'] ?? false),
                 );
 
                 Notification::make()
                     ->title('Atendimento concluído e lançado no Caixa!')
                     ->body('Valor total recebido: R$ '.number_format($grandTotal, 2, ',', '.'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public function manageTabAction(): Action
+    {
+        return Action::make('manageTab')
+            ->label('Comanda Aberta')
+            ->modalHeading('Comanda Aberta do Atendimento')
+            ->modalDescription('Adicione serviços extras ou produtos/bebidas enquanto o cliente está na cadeira. Tudo já virá preenchido no checkout.')
+            ->modalIcon('heroicon-o-clipboard-document-list')
+            ->modalSubmitActionLabel('Salvar Comanda')
+            ->modalWidth(Width::Medium)
+            ->schema([
+                Hidden::make('appointment_id'),
+
+                Select::make('service_ids')
+                    ->label('Serviços da Comanda')
+                    ->options(fn (): array => $this->services->mapWithKeys(fn ($s) => [
+                        $s->id => "{$s->name} — R$ ".number_format((float) $s->price, 2, ',', '.'),
+                    ])->all())
+                    ->multiple()
+                    ->live()
+                    ->required()
+                    ->columnSpanFull(),
+
+                Select::make('tab_product_ids')
+                    ->label('Produtos / Bebidas Consumidos')
+                    ->options(function (): array {
+                        $tenant = filament()->getTenant();
+                        if (! $tenant) {
+                            return [];
+                        }
+
+                        return Product::query()
+                            ->where('barbershop_id', $tenant->id)
+                            ->where('is_active', true)
+                            ->orderBy('name')
+                            ->get()
+                            ->mapWithKeys(fn ($p) => [
+                                $p->id => "{$p->name} — R$ ".number_format((float) $p->price, 2, ',', '.')." ({$p->stock_quantity} un.)",
+                            ])
+                            ->all();
+                    })
+                    ->multiple()
+                    ->live()
+                    ->searchable()
+                    ->placeholder('Nenhum produto lançado ainda')
+                    ->columnSpanFull(),
+
+                Placeholder::make('tab_total')
+                    ->label('Subtotal Atual da Comanda')
+                    ->content(function (Get $get): string {
+                        $tenant = filament()->getTenant();
+                        $serviceIds = collect((array) $get('service_ids'))->map(fn ($id): int => (int) $id)->filter()->unique();
+                        $productIds = collect((array) $get('tab_product_ids'))->map(fn ($id): int => (int) $id)->filter()->unique();
+
+                        $servicesTotal = (float) $this->services->whereIn('id', $serviceIds)->sum('price');
+                        $productsTotal = $tenant
+                            ? (float) Product::query()->where('barbershop_id', $tenant->id)->whereIn('id', $productIds)->sum('price')
+                            : 0.0;
+
+                        return 'R$ '.number_format($servicesTotal + $productsTotal, 2, ',', '.');
+                    })
+                    ->columnSpanFull(),
+            ])
+            ->mountUsing(function (Schema $schema, Action $action): void {
+                $appointmentId = (int) ($action->getArguments()['appointmentId'] ?? 0);
+                $appt = $this->findAccessibleAppointment($appointmentId);
+
+                if (! $appt || in_array($appt->status, ['completed', 'cancelled', 'no_show'], true) || $appt->is_blocked_slot) {
+                    $action->cancel();
+
+                    return;
+                }
+
+                $appt->loadMissing('services');
+                $serviceIds = $appt->services->isNotEmpty()
+                    ? $appt->services->pluck('id')->all()
+                    : ($appt->service_id ? [$appt->service_id] : []);
+
+                $schema->fill([
+                    'appointment_id' => $appt->id,
+                    'service_ids' => $serviceIds,
+                    'tab_product_ids' => array_values(array_map('intval', (array) ($appt->tab_product_ids ?? []))),
+                ]);
+            })
+            ->action(function (array $data, Action $action): void {
+                $appointmentId = (int) ($action->getArguments()['appointmentId'] ?? $data['appointment_id'] ?? 0);
+                $appt = $this->findAccessibleAppointment($appointmentId);
+
+                if (! $appt || in_array($appt->status, ['completed', 'cancelled', 'no_show'], true) || $appt->is_blocked_slot) {
+                    return;
+                }
+
+                $serviceIds = collect((array) ($data['service_ids'] ?? []))
+                    ->map(fn ($id): int => (int) $id)
+                    ->filter()
+                    ->unique()
+                    ->values();
+
+                $selectedServices = $this->services->whereIn('id', $serviceIds);
+                if ($selectedServices->isEmpty()) {
+                    Notification::make()->title('Selecione ao menos um serviço.')->warning()->send();
+
+                    return;
+                }
+
+                $totalPrice = (float) $selectedServices->sum('price');
+                $totalDuration = max(15, (int) $selectedServices->sum('duration_minutes'));
+                $tabProductIds = collect((array) ($data['tab_product_ids'] ?? []))
+                    ->map(fn ($id): int => (int) $id)
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $rate = (float) ($appt->commission_rate ?: ($appt->professional?->commission_rate ?: 50.0));
+
+                $appt->update([
+                    'service_id' => $selectedServices->first()->id,
+                    'service_price' => $totalPrice,
+                    'commission_amount' => round(($totalPrice * $rate) / 100, 2),
+                    'ends_at' => $appt->scheduled_at->copy()->addMinutes($totalDuration),
+                    'tab_product_ids' => $tabProductIds,
+                ]);
+
+                $syncData = [];
+                foreach ($selectedServices as $srv) {
+                    $syncData[$srv->id] = [
+                        'price' => $srv->price,
+                        'duration_minutes' => $srv->duration_minutes,
+                    ];
+                }
+                $appt->services()->sync($syncData);
+
+                Notification::make()
+                    ->title('Comanda atualizada!')
+                    ->body('Os serviços e produtos já aparecerão prontos no fechamento.')
                     ->success()
                     ->send();
             });

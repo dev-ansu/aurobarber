@@ -6,6 +6,7 @@ use App\Http\Controllers\ClientAppointmentController;
 use App\Http\Controllers\ClientPortalController;
 use App\Http\Controllers\DemoAutoLoginController;
 use App\Http\Controllers\DynamicPageController;
+use App\Http\Controllers\FinancialReportPrintController;
 use App\Http\Controllers\LandingLeadController;
 use App\Http\Controllers\SaasGateController;
 use App\Http\Controllers\SaasPaymentProofController;
@@ -272,10 +273,14 @@ Route::get('/{slug}/manifest.json', function (string $slug) {
     ])->header('Content-Type', 'application/manifest+json');
 })->name('barbershop.manifest');
 
-// 3.1 Autoatendimento do Cliente (Consultar, Reagendar ou Cancelar via token único)
+// 3.1 Autoatendimento do Cliente (Confirmar, Consultar, Reagendar ou Cancelar via token único)
 Route::get('/{slug}/agendamento/{token}', [ClientAppointmentController::class, 'show'])
     ->middleware('throttle:booking-slots')
     ->name('appointment.manage.show');
+
+Route::post('/{slug}/agendamento/{token}/confirmar', [ClientAppointmentController::class, 'confirm'])
+    ->middleware('throttle:booking-submission')
+    ->name('appointment.manage.confirm');
 
 Route::post('/{slug}/agendamento/{token}/cancelar', [ClientAppointmentController::class, 'cancel'])
     ->middleware('throttle:booking-submission')
@@ -284,6 +289,20 @@ Route::post('/{slug}/agendamento/{token}/cancelar', [ClientAppointmentController
 Route::post('/{slug}/agendamento/{token}/reagendar', [ClientAppointmentController::class, 'reschedule'])
     ->middleware('throttle:booking-submission')
     ->name('appointment.manage.reschedule');
+
+// 3.1.1 Lista de Espera Pública (quando não há horário disponível no dia)
+Route::post('/{slug}/lista-espera', [BookingController::class, 'joinWaitlist'])
+    ->middleware('throttle:booking-submission')
+    ->name('barbershop.waitlist.store');
+
+// 3.1.2 Relatórios Financeiros Imprimíveis (Páginas A4 dedicadas sem sidebar/header)
+Route::middleware(['auth'])->group(function () {
+    Route::get('/admin/{slug}/relatorios/contas-recebidas/imprimir', [FinancialReportPrintController::class, 'receivedPayments'])
+        ->name('reports.received-payments.print');
+
+    Route::get('/admin/{slug}/relatorios/dre-mensal/imprimir', [FinancialReportPrintController::class, 'monthlyDre'])
+        ->name('reports.monthly-dre.print');
+});
 
 // 3.2 Portal do Cliente ("Meus Agendamentos" — OTP WhatsApp + consulta por protocolo)
 Route::get('/{slug}/meus-agendamentos', [ClientPortalController::class, 'index'])

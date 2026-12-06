@@ -22,7 +22,7 @@ Em produção (PostgreSQL), o sistema opera com **uma única conexão `pgsql`** 
 - **Schema `public` (`UsesPublicSchema` → `public.<tabela>`):**
   `Barbershop`, `User`, `Role`, `Permission`, `SecurityEvent`, `UserTrustedDevice`, `LandingLead`, `Page`, `SaasPlan`, `SaasSetting`, `SaasBillingSetting`, `SaasBackupSetting`, `SaasPaymentSubmission`, `SaasPaymentReceipt`, `SaasPlanChangeRequest`, `SaasRestoreTestRun`, `SecurityAccessRule`.
 - **Schema do tenant (`UsesTenantSchema` → tabela não qualificada via `search_path`):**
-  `Appointment`, `BarbershopClient`, `CashMovement`, `CommissionPayout`, `FinancialType`, `Payable`, `Product`, `ProductSale`, `Professional`, `Service`.
+  `Appointment`, `BarbershopClient`, `CashMovement`, `ClubPlan`, `ClientSubscription`, `CommissionPayout`, `FinancialType`, `Payable`, `Product`, `ProductSale`, `Professional`, `Service`, `WaitlistEntry`.
 
 > **Benefícios da conexão única (`pgsql`):** elimina propagação indevida de conexões no Eloquent, garante atomicidade real de `DB::transaction()` entre `public.*` e `tenant_*`, reduz pela metade o número de conexões PostgreSQL na VPS compartilhada com o Aurosoft e mantém integridade referencial das FKs de tenant apontando para `public.barbershops(id)` e `public.users(id)`.
 

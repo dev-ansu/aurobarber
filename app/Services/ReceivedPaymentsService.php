@@ -353,6 +353,7 @@ class ReceivedPaymentsService
 
         return str_starts_with($desc, 'Corte/Serviço:')
             || str_starts_with($desc, 'Clube + Produtos:')
+            || str_starts_with($desc, 'Fidelidade + Produtos:')
             || str_starts_with($desc, 'Venda de produto:')
             || str_starts_with($desc, 'Venda de produtos no balcão');
     }

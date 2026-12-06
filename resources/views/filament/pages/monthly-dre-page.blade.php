@@ -33,7 +33,24 @@
                     </x-filament::button>
                 </div>
 
-                <x-filament::button size="sm" color="gray" icon="heroicon-o-printer" onclick="window.print()">
+                @php
+                    $tenantSlug = filament()->getTenant()?->slug;
+                    $drePrintUrl = $tenantSlug
+                        ? route('reports.monthly-dre.print', [
+                            'slug' => $tenantSlug,
+                            'month' => $selectedMonth ?: now()->format('Y-m'),
+                        ])
+                        : '#';
+                @endphp
+                <x-filament::button
+                    tag="a"
+                    :href="$drePrintUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    size="sm"
+                    color="gray"
+                    icon="heroicon-o-printer"
+                >
                     Imprimir / PDF
                 </x-filament::button>
             </div>

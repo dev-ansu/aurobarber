@@ -314,4 +314,55 @@ test('monthly dre calculates gross revenue, commissions, cmv, categorized expens
         ->assertSee('4.02 - Energia Elétrica')
         ->assertSee('1.120,00')
         ->assertSee('158,00');
+
+    // Rotas dedicadas de impressão A4 (sem sidebar/header Filament)
+    $this->get(route('reports.monthly-dre.print', ['slug' => $shop->slug, 'month' => '2026-11']))
+        ->assertOk()
+        ->assertSee('DRE Mensal Simplificado')
+        ->assertSee('4.01 - Aluguel')
+        ->assertSee('1.120,00')
+        ->assertDontSee('fi-sidebar');
+
+    $this->get(route('reports.received-payments.print', [
+        'slug' => $shop->slug,
+        'start_date' => '2026-11-01',
+        'end_date' => '2026-11-30',
+    ]))
+        ->assertOk()
+        ->assertSee('Relatório de Contas Recebidas')
+        ->assertSee('Cliente Novembro')
+        ->assertSee('1.120,00')
+        ->assertDontSee('fi-sidebar');
+
+    // Barbeiro restrito e usuário de outra barbearia são bloqueados (403)
+    $this->actingAs($barber);
+    $this->get(route('reports.monthly-dre.print', ['slug' => $shop->slug, 'month' => '2026-11']))
+        ->assertForbidden();
+    $this->get(route('reports.received-payments.print', ['slug' => $shop->slug]))
+        ->assertForbidden();
+
+    $otherShop = Barbershop::create(['name' => 'Outra Shop', 'slug' => 'outra-shop-dre']);
+    $otherOwner = User::create([
+        'name' => 'Outro Dono',
+        'email' => 'outro-dono-dre@example.test',
+        'password' => 'password',
+        'role' => 'owner',
+        'barbershop_id' => $otherShop->id,
+        'is_active' => true,
+    ]);
+    $otherOwner->barbershops()->attach($otherShop->id, ['role' => 'owner', 'is_primary' => true]);
+
+    $this->actingAs($otherOwner);
+    expect(in_array(
+        $this->get(route('reports.monthly-dre.print', ['slug' => $shop->slug, 'month' => '2026-11']))->status(),
+        [302, 403],
+        true,
+    ))->toBeTrue();
+
+    $this->actingAs($otherOwner);
+    expect(in_array(
+        $this->get(route('reports.received-payments.print', ['slug' => $shop->slug]))->status(),
+        [302, 403],
+        true,
+    ))->toBeTrue();
 });

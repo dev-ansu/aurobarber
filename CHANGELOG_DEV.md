@@ -1,5 +1,24 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-05 — Fase 4 do Roadmap: Comanda Aberta na Cadeira + Resgate de Fidelidade no Checkout
+
+- Criada migration de tenant `2026_12_05_230000_add_open_tab_and_loyalty_redemption_to_appointments_table` adicionando `tab_product_ids` (JSON) e `loyalty_redeemed` (boolean) em `appointments`.
+- **Comanda Aberta:** adicionada ação `manageTabAction()` em `DailySchedule` e botão **Comanda** na Agenda Diária para lançar serviços extras e produtos/bebidas enquanto o cliente está em atendimento, pré-preenchendo automaticamente `consumed_product_ids` no fechamento (`completeAppointmentAction`).
+- **Resgate de Cartão Fidelidade:** adicionados `BarbershopClient::findForAppointment()` / `isEligibleForLoyaltyReward()`, suporte a `redeemLoyalty` em `CheckoutService::completeAppointment()` (validação atômica no servidor com `lockForUpdate()`, zera cobrança do serviço, preserva comissão do barbeiro e debita selos sem gerar selo novo em `Appointment::saved()`) e toggle automático no modal de Checkout da `DailySchedule`.
+- Adicionada suíte `tests/Feature/Aurobarber/PhaseFourOpenTabAndLoyaltyTest.php`.
+
+## 2026-12-05 — Documentos A4 Dedicados para Impressão/PDF (Contas Recebidas e DRE Mensal)
+
+- Criado `App\Http\Controllers\FinancialReportPrintController` com rotas autenticadas `/admin/{slug}/relatorios/contas-recebidas/imprimir` e `/admin/{slug}/relatorios/dre-mensal/imprimir` (validação de acesso ao tenant, bloqueio de barbeiro restrito e troca segura de schema com `finally { switchToPublic(); }`).
+- Criadas views dedicadas A4 sem sidebar/header Filament (`resources/views/reports/received-payments-print.blade.php` e `resources/views/reports/monthly-dre-print.blade.php`) e conectados os botões **Imprimir / PDF** de `ReceivedPaymentsPage` e `MonthlyDrePage` abrindo em nova aba com todos os filtros ativos.
+
+## 2026-12-05 — Fase 3 do Roadmap: Confirmação 1-Clique, Bloqueios Recorrentes e Lista de Espera Inteligente
+
+- **Confirmação 1-Clique:** adicionada rota `POST /{slug}/agendamento/{token}/confirmar` (`ClientAppointmentController::confirm`) e botão **"Confirmar minha presença"** em `resources/views/public/manage-appointment.blade.php`.
+- **Bloqueios Recorrentes na Agenda Diária:** criada migration de tenant `2026_12_05_220000_add_block_recurrence_and_waitlist_tables` (`appointments.block_group_id`) e adicionadas ações `blockScheduleAction()` (único, semanal e quinzenal, pulando horários já ocupados) e `cancelBlockSeries()` em `DailySchedule`.
+- **Lista de Espera Inteligente:** criado model de tenant `App\Models\WaitlistEntry` (`UsesTenantSchema`, telefone criptografado + hash HMAC via `SensitiveClientData`), endpoint público `POST /{slug}/lista-espera` (`BookingController::joinWaitlist` com `throttle:booking-submission` e honeypot) e página Filament `App\Filament\Pages\WaitlistPage` (`Atendimento → Lista de Espera`) com disparo 1-clique no WhatsApp via `EvolutionApiService`.
+- Adicionada suíte `tests/Feature/Aurobarber/PhaseThreeAgendaAndWaitlistTest.php` (155 testes Pest, 998 asserções).
+
 ## 2026-12-05 — Fase 2 do Roadmap: Alerta Matinal Financeiro/Estoque + Monitor de Saúde WhatsApp
 
 - Criada migration global não destrutiva `2026_12_05_210000_add_whatsapp_finance_alerts_and_health_fields_to_barbershops_table` adicionando `whatsapp_daily_finance_alert`, `whatsapp_finance_alert_last_sent_date` e `whatsapp_disconnected_alerted_at` em `public.barbershops` (e atualizados `$fillable`/`$casts` em `Barbershop`).

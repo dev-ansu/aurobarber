@@ -5,11 +5,18 @@
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (152 testes Pest, 975 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (157 testes Pest, 1.037 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Fase 4 do Roadmap — Comanda Aberta + Resgate de Fidelidade no Checkout + Impressão A4 Dedicada:**
+  - Adicionada migration de tenant `2026_12_05_230000_add_open_tab_and_loyalty_redemption_to_appointments_table`, ação **Comanda Aberta** (`DailySchedule::manageTabAction`) pré-preenchendo produtos no checkout e resgate atômico de prêmio do Cartão Fidelidade em `CheckoutService` (serviço grátis + comissão do barbeiro preservada).
+  - Adicionadas páginas dedicadas de impressão A4 (`FinancialReportPrintController`) para **Contas Recebidas** e **DRE Mensal**.
+
+- **Fase 3 do Roadmap — Confirmação 1-Clique + Bloqueios Recorrentes + Lista de Espera:**
+  - Confirmação de presença em 1 clique em `/{slug}/agendamento/{token}/confirmar`, bloqueios únicos/semanais/quinzenais em `DailySchedule` (`block_group_id`) e `WaitlistEntry` (`UsesTenantSchema` + LGPD) com endpoint público `/{slug}/lista-espera` e tela `Atendimento → Lista de Espera` (`WaitlistPage`).
 
 - **Fase 2 do Roadmap — Alerta Matinal Financeiro/Estoque (08h) + Monitor de Saúde WhatsApp:**
   - Criada migration global `2026_12_05_210000_add_whatsapp_finance_alerts_and_health_fields_to_barbershops_table`, comando `aurobarber:send-daily-finance-alerts` (08h, idempotente, com toggle em `WhatsAppAutomationPage`), comando `aurobarber:check-whatsapp-health` (a cada 30 min) e banner de alerta de desconexão no painel (`whatsapp-disconnected-banner.blade.php`).

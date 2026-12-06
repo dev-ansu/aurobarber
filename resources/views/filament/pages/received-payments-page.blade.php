@@ -34,11 +34,27 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    @php
+                        $tenantSlug = filament()->getTenant()?->slug;
+                        $printUrl = $tenantSlug
+                            ? route('reports.received-payments.print', array_filter([
+                                'slug' => $tenantSlug,
+                                'start_date' => $report['start_date'],
+                                'end_date' => $report['end_date'],
+                                'origin' => $originFilter !== 'all' ? $originFilter : null,
+                                'method' => $methodFilter !== 'all' ? $methodFilter : null,
+                                'professional_id' => $professionalId ?: null,
+                            ]))
+                            : '#';
+                    @endphp
                     <x-filament::button
+                        tag="a"
+                        :href="$printUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         size="sm"
                         color="gray"
                         icon="heroicon-o-printer"
-                        onclick="window.print()"
                     >
                         Imprimir / PDF
                     </x-filament::button>
