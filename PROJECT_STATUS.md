@@ -5,11 +5,14 @@
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** suíte Pest atualizada com cobertura de Contas a Pagar + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (148 testes Pest, 936 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Contas Recebidas & Receitas (`Financeiro → Contas recebidas`):**
+  - Criados `ReceivedPaymentsService` e `ReceivedPaymentsPage` consolidando automaticamente atendimentos pagos (incluindo pagamento dividido), vendas avulsas de produtos, Clube de Assinatura e entradas avulsas (com modal **Novo Recebimento Avulso**, sem migration), exibindo quebra por forma de pagamento, **Saldo Líquido Estimado** (`Recebido − Comissões − Contas Pagas`), extrato detalhado, impressão/PDF e exportação CSV.
 
 - **Contas a Pagar — Aba Padrão Mês Atual, Semana Calendário (Seg–Dom) e Flags de Prazo:**
   - `ManagePayables` agora abre por padrão em **Mês Atual** (`current_month`), incluindo nova aba **Esta Semana** (`this_week`, segunda a domingo) e mantendo **Todas** ao final; os cards de `PayablesStatsOverview` acompanham automaticamente a aba ativa.

@@ -1,5 +1,11 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-05 — Contas Recebidas (Consolidação Automática + Recebimento Avulso + Saldo Líquido)
+
+- Criado `App\Services\ReceivedPaymentsService` consolidando sem dupla contagem atendimentos concluídos/pagos (`Appointment` + `PaymentBreakdown::totals()`), vendas avulsas de produtos (`ProductSale` sem `appointment_id`), mensalidades/renovações do Clube (`CashMovement`) e entradas avulsas, além do cálculo de **Saldo Líquido Estimado** (`Recebido − Comissões − Contas Pagas`).
+- Criada página Filament `App\Filament\Pages\ReceivedPaymentsPage` (`Financeiro → Contas recebidas`, `/admin/{slug}/contas-recebidas`) e view `resources/views/filament/pages/received-payments-page.blade.php` com filtro padrão **Mês Atual**, presets (**Esta Semana seg–dom**, **Hoje**, **Mês Anterior**, personalizado), filtros por origem/forma de pagamento/profissional, distribuição por forma de pagamento, modal **Novo Recebimento Avulso**, impressão/PDF e exportação CSV.
+- Adicionada suíte `tests/Feature/Aurobarber/ReceivedPaymentsPageTest.php` (148 testes Pest, 936 asserções).
+
 ## 2026-12-05 — Contas a Pagar: Aba Padrão Mês Atual, Filtro Semanal (Seg–Dom) e Flags de Prazo
 
 - Adicionados helpers `Payable::weekRange()` (segunda a domingo), `Payable::monthRange()`, `Payable::dueWindowLabel()` e `Payable::dueWindowColor()` em `app/Models/Payable.php` para classificação temporal consistente (`Vencida há X dia(s)`, `Hoje`, `Amanhã`, `Esta semana`, `Este mês`).
