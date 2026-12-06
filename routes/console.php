@@ -24,12 +24,20 @@ Schedule::command('aurobarber:send-appointment-reminders')
     ->everyTenMinutes()
     ->withoutOverlapping();
 
+Schedule::command('aurobarber:send-daily-finance-alerts')
+    ->dailyAt('08:00')
+    ->withoutOverlapping();
+
 Schedule::command('aurobarber:send-birthday-messages')
     ->dailyAt('09:00')
     ->withoutOverlapping();
 
 Schedule::command('aurobarber:send-daily-owner-summary')
     ->dailyAt('21:00')
+    ->withoutOverlapping();
+
+Schedule::command('aurobarber:check-whatsapp-health')
+    ->everyThirtyMinutes()
     ->withoutOverlapping();
 
 if ((bool) config('demo.enabled', true)) {

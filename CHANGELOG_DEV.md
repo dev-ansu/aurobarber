@@ -1,5 +1,12 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-05 — Fase 2 do Roadmap: Alerta Matinal Financeiro/Estoque + Monitor de Saúde WhatsApp
+
+- Criada migration global não destrutiva `2026_12_05_210000_add_whatsapp_finance_alerts_and_health_fields_to_barbershops_table` adicionando `whatsapp_daily_finance_alert`, `whatsapp_finance_alert_last_sent_date` e `whatsapp_disconnected_alerted_at` em `public.barbershops` (e atualizados `$fillable`/`$casts` em `Barbershop`).
+- Criado comando `App\Console\Commands\SendDailyFinanceAlertsCommand` (`aurobarber:send-daily-finance-alerts`, agendado às 08h em `routes/console.php`) com toggle em `WhatsAppAutomationPage`, enviando alerta matinal idempotente ao dono quando houver contas vencendo hoje, contas em atraso ou produtos com estoque baixo (`stock_quantity <= min_stock_alert`), respeitando isolamento de schema e blindagem da demo.
+- Criado comando `App\Console\Commands\CheckWhatsAppInstancesHealthCommand` (`aurobarber:check-whatsapp-health`, agendado a cada 30 min em `routes/console.php`) + banner `resources/views/filament/components/whatsapp-disconnected-banner.blade.php` registrado no `AdminPanelProvider` para alertar gestores quando o WhatsApp desconectar com atalho direto para reconexão.
+- Adicionada suíte `tests/Feature/Aurobarber/PhaseTwoWhatsAppAlertsAndHealthTest.php`.
+
 ## 2026-12-05 — Fase 1 do Roadmap: Comissões ↔ Caixa/Fluxo de Caixa + DRE Mensal Simplificado
 
 - Atualizado `CommissionsPage::payoutCommissionAction()` com toggle opcional **Lançar saída automática no Caixa do dia (Sangria)** (ativado automaticamente ao selecionar `Dinheiro`), gravando `CashMovement` (`type = 'outflow'`) vinculado ao ID do `CommissionPayout`.
