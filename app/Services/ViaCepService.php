@@ -21,9 +21,11 @@ class ViaCepService
                 return null;
             }
 
-            $response = Http::get(
-                sprintf('%s/%s/json', self::BASE_URL, $zipCode)
-            )->throw();
+            $response = Http::connectTimeout(3)
+                ->timeout(5)
+                ->acceptJson()
+                ->get(sprintf('%s/%s/json', self::BASE_URL, $zipCode))
+                ->throw();
 
             if (! $response->successful()) {
                 return null;

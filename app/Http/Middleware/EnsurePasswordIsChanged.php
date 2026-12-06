@@ -24,9 +24,20 @@ class EnsurePasswordIsChanged
                 return $next($request);
             }
 
-            // Permite requisições Livewire na própria tela de redefinição
-            if ($request->hasHeader('X-Livewire') && str_contains($request->header('Referer', ''), 'force-password-change')) {
-                return $next($request);
+            // Permite requisições Livewire originadas exclusivamente da rota exata de redefinição de senha no mesmo host
+            if ($request->hasHeader('X-Livewire') && str_starts_with((string) $request->segment(1), 'livewire')) {
+                $referer = (string) $request->header('Referer', '');
+                $refererHost = strtolower((string) parse_url($referer, PHP_URL_HOST));
+                $refererPath = (string) parse_url($referer, PHP_URL_PATH);
+                $currentHost = strtolower((string) $request->getHost());
+
+                if (
+                    $refererHost !== ''
+                    && $refererHost === $currentHost
+                    && preg_match('#^/(?:saas|admin/[^/]+)/force-password-change/?$#', $refererPath) === 1
+                ) {
+                    return $next($request);
+                }
             }
 
             // Se for Master Admin ou estiver no painel SaaS, vai para o SaaS Master

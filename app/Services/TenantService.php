@@ -258,6 +258,15 @@ class TenantService
             return null;
         }
 
+        // Nunca resolve um tenant a partir do host principal configurado da plataforma ou do painel SaaS
+        $appHost = strtolower((string) parse_url((string) config('app.url', ''), PHP_URL_HOST));
+        $saasPanelHost = strtolower(trim((string) config('app.saas_panel_domain', '')));
+        if (($appHost !== '' && $cleanHost === $appHost) || ($saasPanelHost !== '' && $cleanHost === $saasPanelHost)) {
+            return null;
+        }
+
+        $reservedSubdomains = ['www', 'saas', 'admin', 'api', 'mail', 'barber', 'app', 'panel', 'portal', 'master'];
+
         try {
             // 1. Domínio Próprio / Custom Domain
             $customDomainShop = Barbershop::where('custom_domain', $cleanHost)->where('is_active', true)->first();
@@ -269,7 +278,7 @@ class TenantService
             if (str_ends_with($cleanHost, '.localhost')) {
                 $parts = explode('.', $cleanHost);
                 $slug = $parts[0] ?? null;
-                if ($slug && ! in_array($slug, ['www', 'saas', 'admin', 'api'], true)) {
+                if ($slug && ! in_array($slug, $reservedSubdomains, true)) {
                     return Barbershop::where('slug', $slug)->first();
                 }
 
@@ -282,18 +291,18 @@ class TenantService
                 $subdomain = substr($cleanHost, 0, -(strlen($rootDomain) + 1));
                 $parts = explode('.', $subdomain);
                 $slug = end($parts);
-                if ($slug && ! in_array($slug, ['www', 'saas', 'admin', 'api', 'mail'], true)) {
+                if ($slug && ! in_array($slug, $reservedSubdomains, true)) {
                     return Barbershop::where('slug', $slug)->first();
                 }
 
                 return null;
             }
 
-            // 4. Fallback genérico para hosts com subdomínio
+            // 4. Fallback genérico para hosts com subdomínio (protegido contra subdomínios reservados)
             $hostParts = explode('.', $cleanHost);
             if (count($hostParts) >= 3) {
                 $candidateSlug = $hostParts[0];
-                if (! in_array($candidateSlug, ['www', 'saas', 'admin', 'api'], true)) {
+                if (! in_array($candidateSlug, $reservedSubdomains, true)) {
                     return Barbershop::where('slug', $candidateSlug)->first();
                 }
             }

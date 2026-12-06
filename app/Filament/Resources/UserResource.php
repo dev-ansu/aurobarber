@@ -6,7 +6,6 @@ use App\Filament\Resources\UserResource\Pages;
 use App\Models\Barbershop;
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -23,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class UserResource extends Resource
@@ -149,10 +149,13 @@ class UserResource extends Resource
                                             return;
                                         }
 
+                                        $tenantId = filament()->getTenant()?->getKey() ?? -1;
                                         $table = config('permission.table_names.model_has_roles', 'model_has_roles');
+                                        $teamKey = config('permission.column_names.team_foreign_key', 'barbershop_id');
                                         $roleIds = DB::table($table)
                                             ->where('model_id', $record->getKey())
                                             ->where('model_type', $record->getMorphClass())
+                                            ->where($teamKey, $tenantId)
                                             ->pluck('role_id')
                                             ->map(fn ($id): string => (string) $id)
                                             ->all();
@@ -160,7 +163,11 @@ class UserResource extends Resource
                                         $component->state($roleIds);
                                     })
                                     ->saveRelationshipsUsing(function (User $record, ?array $state): void {
+                                        $tenantId = filament()->getTenant()?->getKey() ?? -1;
+
                                         $roleNames = Role::query()
+                                            ->where('barbershop_id', $tenantId)
+                                            ->whereNotIn('name', ['super_admin', 'master_admin'])
                                             ->whereIn('id', $state ?? [])
                                             ->pluck('name')
                                             ->all();

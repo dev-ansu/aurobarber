@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Filament\Pages\Tenancy\RegisterBarbershop;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Barbershop;
@@ -75,6 +76,21 @@ class SaasWebhookController extends Controller
         ]);
 
         $slug = Str::slug($validated['slug']);
+
+        if ($slug === '' || in_array($slug, RegisterBarbershop::RESERVED_SLUGS, true)) {
+            return response()->json([
+                'success' => false,
+                'message' => "Slug '{$slug}' é reservado ou inválido.",
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $existingUser = User::where('email', $validated['owner_email'])->first();
+        if ($existingUser && $existingUser->role === 'master_admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Não é permitido vincular uma conta master_admin como proprietária via webhook.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
 
         try {
             DB::beginTransaction();
@@ -306,14 +322,22 @@ class SaasWebhookController extends Controller
                 return response()->json(['success' => false, 'message' => 'Barbearia não encontrada.'], Response::HTTP_NOT_FOUND);
             }
 
-            // Conta registros do tenant específico
-            $profsCount = Professional::where('barbershop_id', $barbershop->id)->count();
-            $clientsCount = BarbershopClient::where('barbershop_id', $barbershop->id)->count();
-            $appointmentsCount = Appointment::where('barbershop_id', $barbershop->id)->count();
-            $appointmentsThisMonth = Appointment::where('barbershop_id', $barbershop->id)
-                ->whereMonth('scheduled_at', now()->month)
-                ->whereYear('scheduled_at', now()->year)
-                ->count();
+            // Conta registros do tenant específico dentro do schema isolado
+            try {
+                if (! empty($barbershop->schema_name)) {
+                    $this->tenantService->switchToTenant($barbershop->schema_name);
+                }
+
+                $profsCount = Professional::where('barbershop_id', $barbershop->id)->count();
+                $clientsCount = BarbershopClient::where('barbershop_id', $barbershop->id)->count();
+                $appointmentsCount = Appointment::where('barbershop_id', $barbershop->id)->count();
+                $appointmentsThisMonth = Appointment::where('barbershop_id', $barbershop->id)
+                    ->whereMonth('scheduled_at', now()->month)
+                    ->whereYear('scheduled_at', now()->year)
+                    ->count();
+            } finally {
+                $this->tenantService->switchToPublic();
+            }
 
             return response()->json([
                 'success' => true,
@@ -372,9 +396,11 @@ class SaasWebhookController extends Controller
                 ],
             ]);
         } catch (Throwable $e) {
+            Log::error('Falha ao gerar backup completo via webhook SaaS', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Falha ao gerar backup: '.$e->getMessage(),
+                'message' => 'Falha interna ao gerar backup completo.',
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
@@ -394,7 +420,9 @@ class SaasWebhookController extends Controller
             return response()->json(['success' => false, 'message' => 'Barbearia não encontrada.'], Response::HTTP_NOT_FOUND);
         }
 
-        $schemaName = $barbershop->schema_name ?: ('tenant_'.str_replace('-', '_', $barbershop->slug));
+        $schemaName = $this->tenantService->sanitizeSchemaName(
+            $barbershop->schema_name ?: ('tenant_'.str_replace('-', '_', $barbershop->slug))
+        );
 
         try {
             $filename = $this->backupManager->create(safetyCopy: false, schema: $schemaName);
@@ -411,9 +439,11 @@ class SaasWebhookController extends Controller
                 ],
             ]);
         } catch (Throwable $e) {
+            Log::error('Falha ao gerar backup de tenant via webhook SaaS', ['slug' => $barbershop->slug, 'error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Falha ao gerar backup do schema: '.$e->getMessage(),
+                'message' => 'Falha interna ao gerar backup do schema.',
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
@@ -448,9 +478,11 @@ class SaasWebhookController extends Controller
                 'message' => "Backup '{$validated['filename']}' restaurado com sucesso. Uma cópia pré-restauração foi gerada por segurança.",
             ]);
         } catch (Throwable $e) {
+            Log::error('Falha ao restaurar backup via webhook SaaS', ['filename' => $validated['filename'], 'error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Falha ao restaurar backup: '.$e->getMessage(),
+                'message' => 'Falha interna ao restaurar backup.',
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

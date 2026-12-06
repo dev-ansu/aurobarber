@@ -163,6 +163,9 @@ class PayableResource extends Resource
                         ->directory('payables/receipts')
                         ->maxSize(2048)
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/jpg'])
+                        ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                        ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
+                        ->helperText(fn (): ?string => filament()->getTenant()?->isDemo() ? 'Upload de comprovantes desativado no Modo Demonstração.' : null)
                         ->openable()
                         ->downloadable()
                         ->columnSpanFull(),
@@ -413,7 +416,9 @@ class PayableResource extends Resource
                             ->disk('public')
                             ->directory('payables/receipts')
                             ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/jpg'])
-                            ->maxSize(2048),
+                            ->maxSize(2048)
+                            ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
+                            ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo()),
                     ])
                     ->action(function (Payable $record, array $data): void {
                         $remaining = $record->pay($data);

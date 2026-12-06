@@ -5,11 +5,15 @@
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (162 testes Pest, 1.057 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (172 testes Pest, 1.082 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Auditoria Completa de Segurança (12 Domínios — SEC-01 a SEC-20):**
+  - Corrigidos 20 achados de segurança (2 Críticos, 8 Altos, 8 Médios e 2 Baixos/Hardening), incluindo isolamento estrito de cargos em `UserResource`, `Gate::before` + `AppointmentPolicy` para `isRestrictedBarber()`, validação de tenant em `EditOwnProfile` e `EditBarbershopProfile`, proteção contra sequestro de host em `TenantService::resolveTenantFromHost()`, autorização completa em `FinancialReportPrintController`, bloqueio de spoofing de `Referer` em `EnsurePasswordIsChanged` + revogação de dispositivos confiáveis em `ForcePasswordChange`, `CheckSecurityAccessRules` pós-autenticação, `request()->isSecure()` em `AppServiceProvider`, endurecimento do `SaasWebhookController`, trava Demo em `PayableResource`, validação de uploads (`acceptedFileTypes`/`maxSize`), anti-WhatsApp-pumping em `ClientPortalController`, JSON-LD safe flags, headers/realpath em comprovantes PIX, timeouts no ViaCEP e ocultação de mensagens internas em `bootstrap/app.php`.
+  - Publicado relatório consolidado em `docs/AUDITORIA_DE_SEGURANCA.md` e adicionada suíte `tests/Feature/Aurobarber/FullSecurityAuditRegressionTest.php`.
 
 - **Fase 4 do Roadmap — Comanda Aberta + Resgate de Fidelidade no Checkout + Impressão A4 Dedicada:**
   - Adicionada migration de tenant `2026_12_05_230000_add_open_tab_and_loyalty_redemption_to_appointments_table`, ação **Comanda Aberta** (`DailySchedule::manageTabAction`) pré-preenchendo produtos no checkout e resgate atômico de prêmio do Cartão Fidelidade em `CheckoutService` (serviço grátis + comissão do barbeiro preservada).

@@ -56,9 +56,13 @@ class ValidateTenantSessionBinding
             ? app('current_tenant_barbershop')
             : null;
 
+        $isLivewireRequest = $request->is('livewire/*')
+            || str_starts_with((string) $request->segment(1), 'livewire')
+            || $request->hasHeader('X-Livewire');
+
         if (
             $currentTenant instanceof Barbershop
-            && ($request->is('admin/*') || $request->is('livewire/*') || $request->hasHeader('X-Livewire'))
+            && ($request->is('admin/*') || $isLivewireRequest)
             && method_exists($user, 'canAccessTenant')
             && ! $user->canAccessTenant($currentTenant)
         ) {

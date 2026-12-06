@@ -188,7 +188,10 @@ class BookingController extends Controller
             return response()->json(['slots' => [], 'message' => 'Nenhum serviço selecionado.'], 422);
         }
 
-        $services = Service::whereIn('id', $serviceIds)->where('barbershop_id', $barbershop->id)->get();
+        $services = Service::whereIn('id', $serviceIds)
+            ->where('barbershop_id', $barbershop->id)
+            ->where('is_active', true)
+            ->get();
         if ($services->isEmpty()) {
             return response()->json(['slots' => []]);
         }
@@ -360,7 +363,8 @@ class BookingController extends Controller
                 new Turnstile('booking'),
             ],
             'service_id' => 'nullable|integer',
-            'service_ids' => 'nullable|array',
+            'service_ids' => 'nullable|array|max:10',
+            'service_ids.*' => 'integer',
             'professional_id' => 'nullable|string',
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'time' => 'required|date_format:H:i',
@@ -379,7 +383,10 @@ class BookingController extends Controller
             return response()->json(['success' => false, 'message' => 'Selecione pelo menos um serviço.'], 422);
         }
 
-        $services = Service::whereIn('id', $serviceIds)->where('barbershop_id', $barbershop->id)->get();
+        $services = Service::whereIn('id', $serviceIds)
+            ->where('barbershop_id', $barbershop->id)
+            ->where('is_active', true)
+            ->get();
         if ($services->isEmpty()) {
             return response()->json(['success' => false, 'message' => 'Serviços não encontrados.'], 422);
         }

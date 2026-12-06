@@ -108,7 +108,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function canAccessTenant(Model $tenant): bool
     {
-        if (! $tenant instanceof Barbershop) {
+        if (! $tenant instanceof Barbershop || $this->is_active === false) {
             return false;
         }
 

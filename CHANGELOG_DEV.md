@@ -1,5 +1,28 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-05 — Auditoria Completa de Segurança (12 Domínios / 4 Ondas — SEC-01 a SEC-20)
+
+- **Multi-Tenancy & AuthZ (SEC-01 a SEC-04, SEC-07, SEC-20):**
+  - Blindado `UserResource::saveRelationshipsUsing()` e `afterStateHydrated()` para filtrar cargos estritamente pelo `barbershop_id` do tenant ativo e excluir `super_admin`/`master_admin`; fixado `$data['role'] = 'barber'` em `CreateUser`.
+  - Blindado `EditOwnProfile::boot()` para exigir `canAccessTenant()` antes de aplicar `?tenant=` ou fallback de barbearia.
+  - Blindado `TenantService::resolveTenantFromHost()` contra sequestro pelo host principal (`APP_URL` / `SAAS_PANEL_DOMAIN`) e subdomínios reservados (`barber`, `app`, `panel`, `portal`, `master`, `mail`).
+  - Reforçada autorização em `FinancialReportPrintController::authorizeTenantAccess()` (`is_active`, `must_change_password`, `isLicenseActive()` e `PermissionRegistrar::setPermissionsTeamId()`).
+  - Estendida cobertura de `ValidateTenantSessionBinding` para rotas `livewire-*/*` e bloqueado `User::canAccessTenant()` quando `is_active === false`.
+  - Corrigido `Gate::before` em `AppServiceProvider` e `AppointmentPolicy` (`view`/`update`/`delete`) para validar `barbershop_id` e `professional_id` quando o usuário for `isRestrictedBarber()`, impedindo bypass de autorização em agendamentos de terceiros.
+- **AuthN, Sessão, Proxy e Regras de Acesso (SEC-05, SEC-06, SEC-16):**
+  - Substituído check por substring no `Referer` em `EnsurePasswordIsChanged` por validação exata de host + rota `/force-password-change` em requisições Livewire; adicionada rotação de sessão e revogação de `UserTrustedDevice` em `ForcePasswordChange::save()`.
+  - Adicionado `CheckSecurityAccessRules` ao `authMiddleware` de `AdminPanelProvider` e `SaasPanelProvider` para aplicar regras de blacklist por usuário autenticado.
+  - Migrada detecção HTTPS em `AppServiceProvider::boot()` de header bruto `x-forwarded-proto` para `request()->isSecure()` (respeitando `TRUSTED_PROXIES`).
+- **Superfície Pública, XSS, Demo, Uploads, Webhook SaaS, Backups & Infra (SEC-08 a SEC-15, SEC-17 a SEC-19):**
+  - Adicionadas flags `JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT` no JSON-LD de `dynamic-page.blade.php`.
+  - Adicionado teto horário por barbearia (60/h) e proteção anti-WhatsApp-pumping/anti-enumeração em `ClientPortalController::requestOtp()`.
+  - Bloqueado agendamento de serviços inativos e limitado `service_ids` (`max:10`) em `BookingController::store()`.
+  - Aplicada trava de upload Demo em `PayableResource` (`receipt_path`), `acceptedFileTypes`/`maxSize` + `canAccessTenant()` em `EditBarbershopProfile` e limites `0–100%` em `ProfessionalResource.commission_rate`.
+  - Endurecido `SaasWebhookController`: troca de schema com `finally` em `telemetry($slug)`, rejeição de slugs reservados e contas `master_admin` em `provision()`, sanitização de schema em `backupTenant()` e ocultação de `$e->getMessage()` em respostas de backup/restore.
+  - Adicionados headers `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff` e `Content-Disposition` em `SaasPaymentProofController` + confinamento de `realpath()` em `SaasPaymentProofStorage`.
+  - Removido token em texto puro da coluna `access_url` em `SaasRestoreTestService`, adicionados timeouts HTTP em `ViaCepService`, restringida exposição de `$e->getMessage()` em `bootstrap/app.php` apenas para `app()->isLocal()` e adicionado job `security-audit` (`composer audit` + `npm audit`) em `.github/workflows/quality.yml`.
+- Criados [AUDITORIA_DE_SEGURANCA.md](docs/AUDITORIA_DE_SEGURANCA.md) e suíte `tests/Feature/Aurobarber/FullSecurityAuditRegressionTest.php` (172 testes Pest).
+
 ## 2026-12-05 — Auditoria de Segurança e Hardening das Fases 1–4
 
 - **Autorização server-side e anti-IDOR:** adicionados bloqueios `isRestrictedBarber()` + `canAccessTenant()` em `CommissionsPage::payoutCommissionAction()`, `confirmPayout()` e `openPrintPayoutModal()` (eliminando IDOR em recibos de comissão de outros profissionais/tenants), além de `CashRegisterPage::saveMovement()` / `deleteMovement()`, `ReceivedPaymentsPage`, `MonthlyDrePage` e `WaitlistPage`.

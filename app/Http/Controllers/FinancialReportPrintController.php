@@ -12,6 +12,7 @@ use App\Services\TenantService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Spatie\Permission\PermissionRegistrar;
 
 class FinancialReportPrintController extends Controller
 {
@@ -106,14 +107,21 @@ class FinancialReportPrintController extends Controller
     private function authorizeTenantAccess(Request $request, string $slug): Barbershop
     {
         $user = $request->user();
-        abort_unless($user instanceof User, 403);
-        abort_if($user->isRestrictedBarber(), 403);
+        abort_unless($user instanceof User && $user->is_active !== false, 403);
+        abort_if((bool) $user->must_change_password, 403);
 
         $barbershop = Barbershop::query()
             ->where('slug', $slug)
             ->firstOrFail();
 
         abort_unless($user->canAccessTenant($barbershop), 403);
+
+        if ($user->role !== 'master_admin') {
+            abort_unless($barbershop->is_active && $barbershop->isLicenseActive(), 403);
+        }
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($barbershop->getKey());
+        abort_if($user->isRestrictedBarber(), 403);
 
         return $barbershop;
     }

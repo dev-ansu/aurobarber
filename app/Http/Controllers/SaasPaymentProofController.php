@@ -23,6 +23,13 @@ class SaasPaymentProofController extends Controller
             'O registro do comprovante existe, mas o arquivo não foi encontrado no armazenamento. Recuse este comprovante no painel SaaS e peça ao cliente para enviá-lo novamente.',
         );
 
-        return response()->file($proofPath);
+        $safeFilename = basename($proofPath);
+
+        return response()->file($proofPath, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Disposition' => 'inline; filename="'.addslashes($safeFilename).'"',
+        ]);
     }
 }

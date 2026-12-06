@@ -110,6 +110,8 @@ class ProfessionalResource extends Resource
                                 Forms\Components\TextInput::make('commission_rate')
                                     ->label('Comissão do Profissional (%)')
                                     ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(100)
                                     ->default(50.00)
                                     ->suffix('%')
                                     ->required()

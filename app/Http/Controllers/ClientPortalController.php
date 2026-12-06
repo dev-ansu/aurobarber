@@ -139,6 +139,35 @@ class ClientPortalController extends Controller
                 ->with('error', 'Limite de envios atingido para este número. Aguarde 1 hora ou consulte pelo Protocolo.');
         }
 
+        $tenantHourlyKey = "client_portal_otp_tenant_hourly:{$barbershop->id}";
+        $tenantHourlyCount = (int) Cache::get($tenantHourlyKey, 0);
+        if ($tenantHourlyCount >= 60) {
+            return back()
+                ->withInput()
+                ->with('error', 'Muitas solicitações de código nesta barbearia no momento. Tente novamente mais tarde ou consulte pelo Protocolo.');
+        }
+
+        // Evita disparo de spam (WhatsApp pumping) para números desconhecidos sem revelar enumeração de clientes
+        $hasKnownRecord = BarbershopClient::query()
+            ->where('barbershop_id', $barbershop->id)
+            ->where('phone_hash', $phoneHash)
+            ->exists()
+            || Appointment::query()
+                ->where('barbershop_id', $barbershop->id)
+                ->where('is_blocked_slot', false)
+                ->where('client_phone_hash', $phoneHash)
+                ->exists();
+
+        if (! $hasKnownRecord) {
+            Cache::put($cooldownKey, true, now()->addSeconds(60));
+            Cache::put($hourlyKey, $hourlyCount + 1, now()->addHour());
+            session()->put("client_portal_pending_phone.{$barbershop->id}", $cleanPhone);
+
+            return redirect()
+                ->route('client.portal.index', ['slug' => $barbershop->slug])
+                ->with('success', 'Se este número possuir agendamentos conosco, enviaremos o código de 6 dígitos no seu WhatsApp!');
+        }
+
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $otpKey = "client_portal_otp:{$barbershop->id}:{$phoneHash}";
 
@@ -162,6 +191,7 @@ class ClientPortalController extends Controller
 
         Cache::put($cooldownKey, true, now()->addSeconds(60));
         Cache::put($hourlyKey, $hourlyCount + 1, now()->addHour());
+        Cache::put($tenantHourlyKey, $tenantHourlyCount + 1, now()->addHour());
         session()->put("client_portal_pending_phone.{$barbershop->id}", $cleanPhone);
 
         return redirect()

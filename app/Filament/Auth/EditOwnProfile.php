@@ -18,20 +18,29 @@ class EditOwnProfile extends EditProfile
     public function boot(): void
     {
         if (Filament::hasTenancy() && ! Filament::getTenant() && auth()->check()) {
+            $user = auth()->user();
             $tenantParam = request()->query('tenant');
             $tenant = null;
 
             if ($tenantParam) {
-                $tenant = Barbershop::where('slug', (string) $tenantParam)
+                $candidate = Barbershop::where('slug', (string) $tenantParam)
                     ->orWhere('id', is_numeric($tenantParam) ? (int) $tenantParam : 0)
                     ->first();
+
+                if ($candidate && method_exists($user, 'canAccessTenant') && $user->canAccessTenant($candidate)) {
+                    $tenant = $candidate;
+                }
             }
 
-            if (! $tenant) {
-                $user = auth()->user();
-                $tenant = $user?->barbershops()->first()
-                    ?? ($user?->barbershop_id ? Barbershop::find($user->barbershop_id) : null)
-                    ?? Barbershop::first();
+            if (! $tenant && $user) {
+                $fallback = $user->barbershops()->first()
+                    ?? ($user->barbershop_id ? Barbershop::find($user->barbershop_id) : null);
+
+                if ($fallback && (! method_exists($user, 'canAccessTenant') || $user->canAccessTenant($fallback))) {
+                    $tenant = $fallback;
+                } elseif ($user->role === 'master_admin') {
+                    $tenant = Barbershop::first();
+                }
             }
 
             if ($tenant) {

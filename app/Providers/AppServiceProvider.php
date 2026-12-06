@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Models\Role;
 use Filament\Forms\Components\DatePicker;
@@ -54,7 +55,7 @@ class AppServiceProvider extends ServiceProvider
                 return $user->canAccessTenant($tenant);
             }
 
-            // Garante que barbeiros com visão restrita sempre possam acessar sua própria Agenda e Comissões
+            // Garante que barbeiros com visão restrita acessem apenas sua própria Agenda, Comissões e atendimentos
             if (method_exists($user, 'isRestrictedBarber') && $user->isRestrictedBarber()) {
                 $barberAllowedAbilities = [
                     'ViewAny:Appointment',
@@ -65,6 +66,16 @@ class AppServiceProvider extends ServiceProvider
                     'View:CommissionsPage',
                 ];
                 if (in_array($ability, $barberAllowedAbilities, true)) {
+                    if ($subject instanceof Appointment) {
+                        $tenantId = $tenant instanceof Barbershop ? (int) $tenant->getKey() : (int) ($user->barbershop_id ?? 0);
+                        $proId = $user->resolveProfessionalId($tenantId ?: null);
+
+                        return $tenantId > 0
+                            && (int) $subject->barbershop_id === $tenantId
+                            && $proId !== null
+                            && (int) $subject->professional_id === (int) $proId;
+                    }
+
                     return true;
                 }
             }
@@ -78,7 +89,7 @@ class AppServiceProvider extends ServiceProvider
                 || app('url')->hasValidRelativeSignature($this, $ignoreQuery);
         });
 
-        if (request()->header('x-forwarded-proto') === 'https') {
+        if (request()->isSecure()) {
             URL::forceScheme('https');
         }
 

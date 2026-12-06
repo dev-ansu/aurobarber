@@ -40,7 +40,7 @@ class CreateUser extends CreateRecord
         }
 
         $data['barbershop_id'] = $tenant->id;
-        $data['role'] = $data['role'] ?? 'barber';
+        $data['role'] = 'barber';
         $data['email_verified_at'] = now();
 
         return $data;

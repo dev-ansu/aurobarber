@@ -180,6 +180,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                CheckSecurityAccessRules::class,
                 EnsurePasswordIsChanged::class,
             ])
             ->tenantMiddleware([

@@ -118,3 +118,30 @@ jobs:
 
       - name: Run tenancy and schedule tests on PostgreSQL
         run: php artisan test --compact tests/Feature/Aurobarber/TenancyConnectionsAndRolesTest.php tests/Feature/Aurobarber/DailyScheduleCompleteTest.php tests/Feature/Aurobarber/ResolveTenantSchemaTest.php tests/Feature/Aurobarber/TenantServiceTest.php tests/Feature/Aurobarber/SecurityMiddlewareTest.php
+
+  security-audit:
+    name: Dependency Security Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Audit PHP dependencies
+        run: composer audit --locked --no-interaction
+
+      - name: Audit JavaScript production dependencies
+        run: npm audit --omit=dev
