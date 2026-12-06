@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Appointment;
+use App\Models\CashMovement;
 use App\Models\CommissionPayout;
 use App\Models\ProductSale;
 use App\Models\Professional;
@@ -10,8 +11,10 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -297,7 +300,17 @@ class CommissionsPage extends Page
                         'transferencia' => '🏦 Transferência Bancária',
                     ])
                     ->default('pix')
+                    ->live()
+                    ->afterStateUpdated(function (?string $state, Set $set): void {
+                        $set('register_cash_outflow', $state === 'dinheiro');
+                    })
                     ->required()
+                    ->columnSpanFull(),
+
+                Toggle::make('register_cash_outflow')
+                    ->label('Lançar saída automática no Caixa do dia (Sangria)')
+                    ->helperText('Recomendado quando o pagamento sair em dinheiro físico da gaveta do caixa.')
+                    ->default(false)
                     ->columnSpanFull(),
 
                 TextInput::make('notes')
@@ -373,6 +386,17 @@ class CommissionsPage extends Page
                             'commission_status' => 'paid',
                             'commission_payout_id' => $payout->id,
                             'commission_paid_at' => now(),
+                        ]);
+                    }
+
+                    if (! empty($data['register_cash_outflow']) && $totalCommission > 0) {
+                        CashMovement::create([
+                            'barbershop_id' => $tenant->id,
+                            'user_id' => auth()->id(),
+                            'type' => 'outflow',
+                            'amount' => round($totalCommission, 2),
+                            'description' => "Pagamento de comissão (#{$payout->id}): {$prof->name}",
+                            'date' => now()->toDateString(),
                         ]);
                     }
                 });

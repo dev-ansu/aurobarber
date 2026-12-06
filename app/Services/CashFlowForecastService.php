@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\Appointment;
 use App\Models\CashMovement;
+use App\Models\CommissionPayout;
 use App\Models\Payable;
 use Carbon\Carbon;
 use Filament\Facades\Filament;
@@ -57,7 +58,34 @@ class CashFlowForecastService
             ->where('status', 'paid')
             ->sum('amount');
 
-        $currentBalance = round($historicalRevenue + $openingBalance + (float) $manualMovements - $paidExpenses, 2);
+        // Desconta comissões liquidadas que não geraram sangria automática no Caixa (evitando dupla contagem)
+        $cashCommissionOutflowDescriptions = CashMovement::query()
+            ->where('barbershop_id', $barbershopId)
+            ->where('type', 'outflow')
+            ->where('description', 'like', 'Pagamento de comissão (#%')
+            ->pluck('description');
+
+        $payoutIdsInCash = $cashCommissionOutflowDescriptions
+            ->map(function (string $desc): ?int {
+                return preg_match('/Pagamento de comissão \(#(\d+)\)/', $desc, $matches)
+                    ? (int) $matches[1]
+                    : null;
+            })
+            ->filter()
+            ->values();
+
+        $paidCommissionsNotInCash = (float) CommissionPayout::query()
+            ->where('barbershop_id', $barbershopId)
+            ->when(
+                $payoutIdsInCash->isNotEmpty(),
+                fn ($q) => $q->whereNotIn('id', $payoutIdsInCash->all()),
+            )
+            ->sum('total_commission');
+
+        $currentBalance = round(
+            $historicalRevenue + $openingBalance + (float) $manualMovements - $paidExpenses - $paidCommissionsNotInCash,
+            2,
+        );
 
         $appointments = Appointment::query()
             ->where('barbershop_id', $barbershopId)

@@ -1,5 +1,12 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-05 — Fase 1 do Roadmap: Comissões ↔ Caixa/Fluxo de Caixa + DRE Mensal Simplificado
+
+- Atualizado `CommissionsPage::payoutCommissionAction()` com toggle opcional **Lançar saída automática no Caixa do dia (Sangria)** (ativado automaticamente ao selecionar `Dinheiro`), gravando `CashMovement` (`type = 'outflow'`) vinculado ao ID do `CommissionPayout`.
+- Atualizado `CashFlowForecastService` para descontar `CommissionPayout` pagos no saldo líquido acumulado sem dupla contagem quando já houver sangria correspondente em `CashMovement`.
+- Criados `App\Services\MonthlyDreService`, `App\Filament\Pages\MonthlyDrePage` (`Financeiro → DRE Mensal`, `/admin/{slug}/dre-mensal`) e `resources/views/filament/pages/monthly-dre-page.blade.php` com cálculo automático de Receita Bruta, Comissões, CMV (`ProductSale.cost_price`), Margem de Contribuição, Despesas Operacionais agrupadas por `FinancialType`, Lucro Líquido Real, comparativo com o mês anterior, impressão/PDF e exportação CSV.
+- Adicionada suíte `tests/Feature/Aurobarber/PhaseOneFinancialDreTest.php` (150 testes Pest, 963 asserções).
+
 ## 2026-12-05 — Contas Recebidas (Consolidação Automática + Recebimento Avulso + Saldo Líquido)
 
 - Criado `App\Services\ReceivedPaymentsService` consolidando sem dupla contagem atendimentos concluídos/pagos (`Appointment` + `PaymentBreakdown::totals()`), vendas avulsas de produtos (`ProductSale` sem `appointment_id`), mensalidades/renovações do Clube (`CashMovement`) e entradas avulsas, além do cálculo de **Saldo Líquido Estimado** (`Recebido − Comissões − Contas Pagas`).

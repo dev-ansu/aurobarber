@@ -5,11 +5,15 @@
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (148 testes Pest, 936 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (150 testes Pest, 963 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Fase 1 do Roadmap — Comissões ↔ Caixa/Fluxo + DRE Mensal (`Financeiro → DRE Mensal`):**
+  - Liquidação em `CommissionsPage` agora oferece sangria automática no Caixa do dia (pré-ativada para pagamentos em dinheiro) e `CashFlowForecastService` desconta `CommissionPayout` sem dupla contagem.
+  - Criados `MonthlyDreService` e `MonthlyDrePage` com DRE Mensal Simplificado (Receita Bruta − Comissões − CMV − Despesas por Plano de Contas = Lucro Líquido Real), comparativo mês anterior, impressão/PDF e exportação CSV.
 
 - **Contas Recebidas & Receitas (`Financeiro → Contas recebidas`):**
   - Criados `ReceivedPaymentsService` e `ReceivedPaymentsPage` consolidando automaticamente atendimentos pagos (incluindo pagamento dividido), vendas avulsas de produtos, Clube de Assinatura e entradas avulsas (com modal **Novo Recebimento Avulso**, sem migration), exibindo quebra por forma de pagamento, **Saldo Líquido Estimado** (`Recebido − Comissões − Contas Pagas`), extrato detalhado, impressão/PDF e exportação CSV.

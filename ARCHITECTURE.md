@@ -40,7 +40,7 @@ Em produção (PostgreSQL), o sistema opera com **uma única conexão `pgsql`** 
 
 - **Agenda Diária (`App\Filament\Pages\DailySchedule`):** visualização por profissional, encaixe rápido, edição/reagendamento, conclusão com checkout integrado (`CheckoutService`), pagamento dividido e venda opcional de produtos.
 - **WhatsApp & Automações (`App\Filament\Pages\WhatsAppAutomationPage`):** integração com Evolution API v2 (`EvolutionApiService`) com instância isolada por barbearia, conexão via QR Code, disparos assíncronos (`SendAppointmentWhatsAppJob` + `WhatsAppNotificationService`), lembretes via cron (`aurobarber:send-appointment-reminders`) e autoatendimento público do cliente (`ClientAppointmentController` em `/{slug}/agendamento/{token}`).
-- **Financeiro & Comissões:** `CheckoutService`, `CashRegisterPage`, `PayableResource`, `ReceivedPaymentsPage` (`ReceivedPaymentsService`), `FinancialType`, `CommissionsPage` e `CommissionPayout`.
+- **Financeiro & Comissões:** `CheckoutService`, `CashRegisterPage`, `PayableResource`, `ReceivedPaymentsPage` (`ReceivedPaymentsService`), `MonthlyDrePage` (`MonthlyDreService`), `FinancialType`, `CommissionsPage` e `CommissionPayout`.
 - **Privacidade & Segurança:** `SensitiveClientData` (criptografia e HMAC de telefone/e-mail), `SensitiveClientDataAccess` (auditoria de visualização), MFA (App + E-mail), `CheckSecurityAccessRules` e `EnsurePasswordIsChanged`.
 - **Backups & Disaster Recovery:** `SaasBackupCommand`, `CreateSystemBackup`, `SaasRestoreTestCommand` e `CleanupRestoreTestsCommand`.
 
