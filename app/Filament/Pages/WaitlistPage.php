@@ -161,9 +161,13 @@ class WaitlistPage extends Page
     {
         $user = auth()->user();
 
+        if (! $user || ! $user->canAccessTenant($tenant)) {
+            return null;
+        }
+
         return WaitlistEntry::query()
             ->where('barbershop_id', $tenant->id)
-            ->when($user?->isRestrictedBarber(), function ($query) use ($user, $tenant): void {
+            ->when($user->isRestrictedBarber(), function ($query) use ($user, $tenant): void {
                 $proId = $user->resolveProfessionalId($tenant->id) ?? 0;
                 $query->where(fn ($sub) => $sub->whereNull('professional_id')->orWhere('professional_id', $proId));
             })

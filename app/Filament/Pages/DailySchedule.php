@@ -622,6 +622,9 @@ class DailySchedule extends Page
                     ])->all())
                     ->multiple()
                     ->live()
+                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                        $set('tab_total', $this->formatTabTotal((array) $get('service_ids'), (array) $get('tab_product_ids')));
+                    })
                     ->required()
                     ->columnSpanFull(),
 
@@ -646,23 +649,18 @@ class DailySchedule extends Page
                     ->multiple()
                     ->live()
                     ->searchable()
+                    ->dynamicOptions(false)
+                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                        $set('tab_total', $this->formatTabTotal((array) $get('service_ids'), (array) $get('tab_product_ids')));
+                    })
                     ->placeholder('Nenhum produto lançado ainda')
                     ->columnSpanFull(),
 
-                Placeholder::make('tab_total')
-                    ->label('Subtotal Atual da Comanda')
-                    ->content(function (Get $get): string {
-                        $tenant = filament()->getTenant();
-                        $serviceIds = collect((array) $get('service_ids'))->map(fn ($id): int => (int) $id)->filter()->unique();
-                        $productIds = collect((array) $get('tab_product_ids'))->map(fn ($id): int => (int) $id)->filter()->unique();
-
-                        $servicesTotal = (float) $this->services->whereIn('id', $serviceIds)->sum('price');
-                        $productsTotal = $tenant
-                            ? (float) Product::query()->where('barbershop_id', $tenant->id)->whereIn('id', $productIds)->sum('price')
-                            : 0.0;
-
-                        return 'R$ '.number_format($servicesTotal + $productsTotal, 2, ',', '.');
-                    })
+                TextInput::make('tab_total')
+                    ->label('Subtotal Atual da Comanda (Serviços + Produtos)')
+                    ->prefix('R$')
+                    ->readOnly()
+                    ->dehydrated(false)
                     ->columnSpanFull(),
             ])
             ->mountUsing(function (Schema $schema, Action $action): void {
@@ -679,11 +677,13 @@ class DailySchedule extends Page
                 $serviceIds = $appt->services->isNotEmpty()
                     ? $appt->services->pluck('id')->all()
                     : ($appt->service_id ? [$appt->service_id] : []);
+                $tabProductIds = array_values(array_map('intval', (array) ($appt->tab_product_ids ?? [])));
 
                 $schema->fill([
                     'appointment_id' => $appt->id,
                     'service_ids' => $serviceIds,
-                    'tab_product_ids' => array_values(array_map('intval', (array) ($appt->tab_product_ids ?? []))),
+                    'tab_product_ids' => $tabProductIds,
+                    'tab_total' => $this->formatTabTotal($serviceIds, $tabProductIds),
                 ]);
             })
             ->action(function (array $data, Action $action): void {
@@ -709,12 +709,22 @@ class DailySchedule extends Page
 
                 $totalPrice = (float) $selectedServices->sum('price');
                 $totalDuration = max(15, (int) $selectedServices->sum('duration_minutes'));
-                $tabProductIds = collect((array) ($data['tab_product_ids'] ?? []))
+                $requestedProductIds = collect((array) ($data['tab_product_ids'] ?? []))
                     ->map(fn ($id): int => (int) $id)
                     ->filter()
                     ->unique()
-                    ->values()
-                    ->all();
+                    ->values();
+
+                $tabProductIds = $requestedProductIds->isNotEmpty()
+                    ? Product::query()
+                        ->where('barbershop_id', $appt->barbershop_id)
+                        ->where('is_active', true)
+                        ->whereIn('id', $requestedProductIds->all())
+                        ->pluck('id')
+                        ->map(fn ($id): int => (int) $id)
+                        ->values()
+                        ->all()
+                    : [];
 
                 $rate = (float) ($appt->commission_rate ?: ($appt->professional?->commission_rate ?: 50.0));
 
@@ -1236,5 +1246,19 @@ class DailySchedule extends Page
         return $count.' '.($count === 1 ? 'serviço' : 'serviços')
             .' • Duração total: '.$totalDuration.' min'
             .' • Total: R$ '.number_format($totalPrice, 2, ',', '.');
+    }
+
+    private function formatTabTotal(array $serviceIds, array $productIds): string
+    {
+        $tenant = filament()->getTenant();
+        $normalizedServices = collect($serviceIds)->map(fn ($id): int => (int) $id)->filter()->unique();
+        $normalizedProducts = collect($productIds)->map(fn ($id): int => (int) $id)->filter()->unique();
+
+        $servicesTotal = (float) $this->services->whereIn('id', $normalizedServices)->sum('price');
+        $productsTotal = ($tenant && $normalizedProducts->isNotEmpty())
+            ? (float) Product::query()->where('barbershop_id', $tenant->id)->whereIn('id', $normalizedProducts)->sum('price')
+            : 0.0;
+
+        return number_format($servicesTotal + $productsTotal, 2, ',', '.');
     }
 }

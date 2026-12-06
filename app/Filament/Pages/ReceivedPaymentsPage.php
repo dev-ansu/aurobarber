@@ -202,8 +202,10 @@ class ReceivedPaymentsPage extends Page
                         ->required(),
                 ])
                 ->action(function (array $data): void {
+                    abort_unless(static::canAccess(), 403);
+
                     $tenant = Filament::getTenant();
-                    if (! $tenant) {
+                    if (! $tenant || ! auth()->user()?->canAccessTenant($tenant)) {
                         return;
                     }
 
@@ -235,6 +237,8 @@ class ReceivedPaymentsPage extends Page
 
     public function exportCsv(): StreamedResponse
     {
+        abort_unless(static::canAccess(), 403);
+
         $report = $this->report;
         $filename = "contas-recebidas-{$report['start_date']}-a-{$report['end_date']}.csv";
 
@@ -250,12 +254,12 @@ class ReceivedPaymentsPage extends Page
 
             foreach ($report['entries'] as $entry) {
                 fputcsv($handle, [
-                    $entry['date_formatted'],
-                    $entry['origin_label'],
-                    $entry['client_or_source'],
-                    $entry['description'],
-                    $entry['professional_name'],
-                    $entry['payment_method_label'],
+                    $this->sanitizeCsvCell((string) $entry['date_formatted']),
+                    $this->sanitizeCsvCell((string) $entry['origin_label']),
+                    $this->sanitizeCsvCell((string) $entry['client_or_source']),
+                    $this->sanitizeCsvCell((string) $entry['description']),
+                    $this->sanitizeCsvCell((string) $entry['professional_name']),
+                    $this->sanitizeCsvCell((string) $entry['payment_method_label']),
                     number_format((float) $entry['amount'], 2, ',', '.'),
                 ], ';');
             }
@@ -264,5 +268,15 @@ class ReceivedPaymentsPage extends Page
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function sanitizeCsvCell(string $value): string
+    {
+        $trimmed = ltrim($value);
+        if ($trimmed !== '' && in_array($trimmed[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

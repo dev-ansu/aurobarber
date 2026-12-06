@@ -11,6 +11,7 @@ use App\Models\Professional;
 use App\Models\Service;
 use App\Models\WaitlistEntry;
 use App\Rules\Turnstile;
+use App\Services\SensitiveClientData;
 use App\Services\TenantService;
 use App\Services\WhatsAppNotificationService;
 use Carbon\Carbon;
@@ -672,6 +673,26 @@ class BookingController extends Controller
                 ->value('id');
         }
 
+        $cleanPhone = trim($validated['client_phone']);
+        $phoneHash = SensitiveClientData::phoneHash($cleanPhone);
+
+        if ($phoneHash) {
+            $existing = WaitlistEntry::query()
+                ->where('barbershop_id', $barbershop->id)
+                ->whereDate('desired_date', $validated['desired_date'])
+                ->where('client_phone_hash', $phoneHash)
+                ->where('status', 'waiting')
+                ->first();
+
+            if ($existing) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Você já está na lista de espera para esta data! Avisaremos assim que surgir uma vaga.',
+                    'entry_id' => $existing->id,
+                ]);
+            }
+        }
+
         $entry = WaitlistEntry::create([
             'barbershop_id' => $barbershop->id,
             'professional_id' => $professionalId,
@@ -679,7 +700,7 @@ class BookingController extends Controller
             'desired_date' => $validated['desired_date'],
             'preferred_period' => $validated['preferred_period'] ?? 'any',
             'client_name' => trim($validated['client_name']),
-            'client_phone' => trim($validated['client_phone']),
+            'client_phone' => $cleanPhone,
             'status' => 'waiting',
             'notes' => isset($validated['notes']) ? trim((string) $validated['notes']) : null,
         ]);

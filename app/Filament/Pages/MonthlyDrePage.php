@@ -99,6 +99,8 @@ class MonthlyDrePage extends Page
 
     public function exportCsv(): StreamedResponse
     {
+        abort_unless(static::canAccess(), 403);
+
         $dre = $this->dre;
         $filename = sprintf('dre-mensal-%04d-%02d.csv', $dre['year'], $dre['month']);
 
@@ -128,7 +130,8 @@ class MonthlyDrePage extends Page
 
             fputcsv($handle, ['(-) Despesas Operacionais (Contas Pagas)', $fmt(-(float) $dre['operating_expenses_total']), $share((float) $dre['operating_expenses_total'])], ';');
             foreach ($dre['expenses_by_category'] as $row) {
-                fputcsv($handle, ["    {$row['category']} ({$row['count']})", $fmt(-(float) $row['total']), $pct((float) $row['share_of_revenue_pct'])], ';');
+                $safeCategory = $this->sanitizeCsvCell((string) $row['category']);
+                fputcsv($handle, ["    {$safeCategory} ({$row['count']})", $fmt(-(float) $row['total']), $pct((float) $row['share_of_revenue_pct'])], ';');
             }
 
             fputcsv($handle, ['(=) Lucro Líquido Real', $fmt((float) $dre['net_profit']), $pct((float) $dre['net_margin_pct'])], ';');
@@ -137,6 +140,16 @@ class MonthlyDrePage extends Page
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function sanitizeCsvCell(string $value): string
+    {
+        $trimmed = ltrim($value);
+        if ($trimmed !== '' && in_array($trimmed[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     private function resolveSelectedCarbon(): Carbon

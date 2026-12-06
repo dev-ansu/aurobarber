@@ -1,5 +1,13 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-05 — Auditoria de Segurança e Hardening das Fases 1–4
+
+- **Autorização server-side e anti-IDOR:** adicionados bloqueios `isRestrictedBarber()` + `canAccessTenant()` em `CommissionsPage::payoutCommissionAction()`, `confirmPayout()` e `openPrintPayoutModal()` (eliminando IDOR em recibos de comissão de outros profissionais/tenants), além de `CashRegisterPage::saveMovement()` / `deleteMovement()`, `ReceivedPaymentsPage`, `MonthlyDrePage` e `WaitlistPage`.
+- **CSV Formula Injection:** adicionada sanitização `sanitizeCsvCell()` em `ReceivedPaymentsPage::exportCsv()` e `MonthlyDrePage::exportCsv()`.
+- **Anti-DoS & Cache de documentos financeiros:** limitada a janela de consulta de `ReceivedPaymentsService` a no máximo 366 dias; adicionados headers `Cache-Control: no-store, no-cache, must-revalidate, private` e `Pragma: no-cache` em `FinancialReportPrintController`.
+- **Isolamento e anti-abuso:** validação explícita de `tab_product_ids` contra o tenant em `DailySchedule::manageTabAction()` e deduplicação por `(barbershop_id, desired_date, client_phone_hash)` em `BookingController::joinWaitlist()`.
+- Adicionada suíte `tests/Feature/Aurobarber/RoadmapSecurityAuditTest.php`.
+
 ## 2026-12-05 — Fase 4 do Roadmap: Comanda Aberta na Cadeira + Resgate de Fidelidade no Checkout
 
 - Criada migration de tenant `2026_12_05_230000_add_open_tab_and_loyalty_redemption_to_appointments_table` adicionando `tab_product_ids` (JSON) e `loyalty_redeemed` (boolean) em `appointments`.

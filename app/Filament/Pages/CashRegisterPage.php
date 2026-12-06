@@ -278,6 +278,8 @@ class CashRegisterPage extends Page
 
     public function saveMovement(): void
     {
+        abort_unless(static::canAccess(), 403);
+
         $this->validate([
             'movementType' => 'required|in:opening,inflow,outflow',
             'movementAmount' => 'required|numeric|min:0.01',
@@ -285,7 +287,7 @@ class CashRegisterPage extends Page
         ]);
 
         $tenant = filament()->getTenant();
-        if (! $tenant) {
+        if (! $tenant || ! auth()->user()?->canAccessTenant($tenant)) {
             return;
         }
 
@@ -308,7 +310,13 @@ class CashRegisterPage extends Page
 
     public function deleteMovement(int $id): void
     {
+        abort_unless(static::canAccess(), 403);
+
         $tenant = filament()->getTenant();
+        if (! $tenant || ! auth()->user()?->canAccessTenant($tenant)) {
+            return;
+        }
+
         CashMovement::where('barbershop_id', $tenant->id)->where('id', $id)->delete();
 
         Notification::make()

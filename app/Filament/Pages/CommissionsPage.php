@@ -320,10 +320,12 @@ class CommissionsPage extends Page
                     ->columnSpanFull(),
             ])
             ->action(function (array $data): void {
+                abort_if(auth()->user()?->isRestrictedBarber(), 403);
+
                 $tenant = filament()->getTenant();
                 $prof = $this->selectedProfessional;
 
-                if (! $tenant || ! $prof) {
+                if (! $tenant || ! $prof || ! auth()->user()?->canAccessTenant($tenant)) {
                     return;
                 }
 
@@ -442,10 +444,12 @@ class CommissionsPage extends Page
 
     public function confirmPayout(): void
     {
+        abort_if(auth()->user()?->isRestrictedBarber(), 403);
+
         $tenant = filament()->getTenant();
         $prof = $this->selectedProfessional;
 
-        if (! $tenant || ! $prof) {
+        if (! $tenant || ! $prof || ! auth()->user()?->canAccessTenant($tenant)) {
             return;
         }
 
@@ -520,7 +524,23 @@ class CommissionsPage extends Page
 
     public function openPrintPayoutModal(int $payoutId): void
     {
-        $this->selectedPayoutToPrint = CommissionPayout::with(['professional', 'barbershop', 'appointments.service', 'productSales.product'])->findOrFail($payoutId);
+        $tenant = filament()->getTenant();
+        $user = auth()->user();
+
+        if (! $tenant || ! $user?->canAccessTenant($tenant)) {
+            abort(403);
+        }
+
+        $query = CommissionPayout::query()
+            ->where('barbershop_id', $tenant->id)
+            ->with(['professional', 'barbershop', 'appointments.service', 'productSales.product']);
+
+        if ($user->isRestrictedBarber()) {
+            $proId = $user->resolveProfessionalId($tenant->id) ?? 0;
+            $query->where('professional_id', $proId);
+        }
+
+        $this->selectedPayoutToPrint = $query->findOrFail($payoutId);
         $this->printPayoutModalOpen = true;
     }
 }

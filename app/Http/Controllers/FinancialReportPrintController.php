@@ -11,7 +11,7 @@ use App\Services\ReceivedPaymentsService;
 use App\Services\TenantService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Illuminate\Http\Response;
 
 class FinancialReportPrintController extends Controller
 {
@@ -20,7 +20,7 @@ class FinancialReportPrintController extends Controller
         string $slug,
         TenantService $tenantService,
         ReceivedPaymentsService $receivedPaymentsService,
-    ): View {
+    ): Response {
         $barbershop = $this->authorizeTenantAccess($request, $slug);
 
         $start = $this->parseDateOrDefault((string) $request->query('start_date', ''), today()->startOfMonth());
@@ -52,13 +52,16 @@ class FinancialReportPrintController extends Controller
             }
         }
 
-        return view('reports.received-payments-print', [
-            'barbershop' => $barbershop,
-            'report' => $report,
-            'originFilter' => $origin,
-            'methodFilter' => $method,
-            'generatedAt' => now()->format('d/m/Y H:i'),
-        ]);
+        return response()
+            ->view('reports.received-payments-print', [
+                'barbershop' => $barbershop,
+                'report' => $report,
+                'originFilter' => $origin,
+                'methodFilter' => $method,
+                'generatedAt' => now()->format('d/m/Y H:i'),
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+            ->header('Pragma', 'no-cache');
     }
 
     public function monthlyDre(
@@ -66,7 +69,7 @@ class FinancialReportPrintController extends Controller
         string $slug,
         TenantService $tenantService,
         MonthlyDreService $monthlyDreService,
-    ): View {
+    ): Response {
         $barbershop = $this->authorizeTenantAccess($request, $slug);
 
         $monthParam = (string) $request->query('month', now()->format('Y-m'));
@@ -90,11 +93,14 @@ class FinancialReportPrintController extends Controller
             }
         }
 
-        return view('reports.monthly-dre-print', [
-            'barbershop' => $barbershop,
-            'dre' => $dre,
-            'generatedAt' => now()->format('d/m/Y H:i'),
-        ]);
+        return response()
+            ->view('reports.monthly-dre-print', [
+                'barbershop' => $barbershop,
+                'dre' => $dre,
+                'generatedAt' => now()->format('d/m/Y H:i'),
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+            ->header('Pragma', 'no-cache');
     }
 
     private function authorizeTenantAccess(Request $request, string $slug): Barbershop

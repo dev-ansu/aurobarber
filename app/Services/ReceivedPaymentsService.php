@@ -40,8 +40,20 @@ class ReceivedPaymentsService
         ?string $paymentMethod = null,
         ?int $professionalId = null,
     ): array {
-        $startStr = Carbon::instance($startDate)->toDateString();
-        $endStr = Carbon::instance($endDate)->toDateString();
+        $start = Carbon::instance($startDate)->copy()->startOfDay();
+        $end = Carbon::instance($endDate)->copy()->startOfDay();
+
+        if ($end->lt($start)) {
+            [$start, $end] = [$end, $start];
+        }
+
+        // Limite defensivo anti-DoS (máx. 366 dias por consulta consolidada)
+        if ($start->diffInDays($end) > 366) {
+            $start = $end->copy()->subDays(366);
+        }
+
+        $startStr = $start->toDateString();
+        $endStr = $end->toDateString();
 
         $normalizedOrigin = ($origin && $origin !== 'all') ? $origin : null;
         $normalizedMethod = ($paymentMethod && $paymentMethod !== 'all') ? $paymentMethod : null;
