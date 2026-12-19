@@ -1,5 +1,12 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-16 — Protótipo do App Mobile PWA Dedicado (`/app` e `/{slug}/app`)
+
+- **Rotas e Controller do App:** criado `App\Http\Controllers\MobileAppController` com rotas `/app`, `/baixar-app` (redirect), `/{slug}/app` (app white-label da barbearia) e manifests W3C com ícones PNG `192x192`, `512x512`, `maskable` e `shortcuts` (`/app/manifest.webmanifest`, `/{slug}/app/manifest.webmanifest` e `/pwa/manifest.webmanifest`, corrigindo referência em `pwa-head.blade.php`). Reservados `app` e `baixar-app` na regex da rota catch-all `/{slug}` em `routes/web.php`.
+- **Interface 100% App Mobile (Cliente + Equipe):** criados `resources/views/layouts/mobile-app.blade.php`, `resources/views/mobile/hub.blade.php` e `resources/views/mobile/barbershop-app.blade.php` com barra inferior fixa, troca instantânea de abas via Alpine.js, Bottom Sheets nativos (instalação Android 1-toque + guia iPhone Safari, confirmação de agendamento real conectado a `/{slug}/slots` e `/{slug}/book`, detalhes de produto), memória local da última barbearia e protocolos recentes (`localStorage`) e **Modo Equipe** protegido no servidor (`canAccessTenant()`, `isRestrictedBarber()` e sem expor telefone de clientes).
+- **Service Worker & Offline:** atualizado `public/sw.js` (`aurobarber-pwa-v2`) com cache seletivo de assets estáticos, exclusão estrita de `/admin`, `/saas` e `/livewire`, e fallback de navegação para `public/offline.html`; adicionados atalhos de abertura do App em `barbershop-directory.blade.php` e `barbershop-header.blade.php`.
+- **Qualidade:** adicionada suíte `tests/Feature/Aurobarber/MobileAppPwaTest.php` (validada com Pest junto de `PublicStorefrontAndPortalTest.php`), formatada com `vendor/bin/pint` e compilada com `npm run build`.
+
 ## 2026-12-03 — Vitrine de Produtos com Fotos, Layout 2 Colunas/Abas, Portal "Meus Agendamentos" e Diretório `/buscar`
 
 - **Produtos na vitrine e upload de foto:** criada migration de tenant `2026_12_03_180000_add_storefront_fields_to_products_table` adicionando `description`, `image_url` e `show_on_public_page` em `products`; atualizados `App\Models\Product` (`formatted_price`, `resolved_image_url`) e `App\Filament\Resources\ProductResource` (`FileUpload` JPG/PNG/WebP ≤ 5 MB com `imageEditor()` e bloqueio no Modo Demo + `ImageColumn`).

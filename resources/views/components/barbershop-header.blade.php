@@ -59,13 +59,14 @@
                 </a>
             @endif
 
-            <button type="button"
-                    @click="installPwa()"
-                    class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 font-bold text-xs px-3 py-2 transition cursor-pointer">
-                <span>📲</span>
-                <span class="hidden sm:inline">Instalar App</span>
-                <span class="sm:hidden">App</span>
-            </button>
+            @if (Route::has('app.barbershop'))
+                <a href="{{ route('app.barbershop', ['slug' => $barbershop->slug]) }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 font-bold text-xs px-3 py-2 transition">
+                    <span>📲</span>
+                    <span class="hidden sm:inline">Abrir App</span>
+                    <span class="sm:hidden">App</span>
+                </a>
+            @endif
 
             @if ($barbershop->formatted_whatsapp)
                 <a href="https://api.whatsapp.com/send?phone={{ $barbershop->formatted_whatsapp }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 transition shadow-lg shadow-emerald-900/20">

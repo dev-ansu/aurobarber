@@ -1,6 +1,6 @@
 # Status do Projeto — AuroBarber
 
-Última atualização: **2026-12-03**
+Última atualização: **2026-12-16**
 
 ## Estado Geral
 
@@ -10,6 +10,12 @@
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Protótipo do App Mobile PWA (Android + iPhone | Cliente + Barbeiro/Dono):**
+  - Criado `App\Http\Controllers\MobileAppController` e rotas `/app` (redirect `/baixar-app`), `/{slug}/app` (white-label por barbearia) e manifests W3C completos com ícones PNG 192/512 + `maskable` + `shortcuts` (`/app/manifest.webmanifest`, `/{slug}/app/manifest.webmanifest` e `/pwa/manifest.webmanifest`).
+  - Construído App Shell mobile dedicado (`resources/views/layouts/mobile-app.blade.php`, `resources/views/mobile/hub.blade.php` e `resources/views/mobile/barbershop-app.blade.php`) com `viewport-fit=cover`, safe-areas iOS, barra inferior fixa de 4 abas (troca instantânea SPA via Alpine.js), Bottom Sheets deslizáveis e fluxo real de agendamento (`GET /{slug}/slots` + `POST /{slug}/book`) + **Modo Equipe** com agenda do dia ao vivo respeitando `canAccessTenant()`, `isRestrictedBarber()` e mascaramento LGPD.
+  - Evoluído `public/sw.js` (`aurobarber-pwa-v2`, sem cache de `/admin`, `/saas` ou `/livewire`) com tela offline dedicada (`public/offline.html`) e fluxo de instalação Android (1-toque `beforeinstallprompt`) + iPhone/Safari (guia visual 2 passos), além de atalhos em `/buscar` e `barbershop-header.blade.php`.
+  - Adicionada suíte dedicada `tests/Feature/Aurobarber/MobileAppPwaTest.php` (4 testes, 43+ asserções).
 
 - **Vitrine de Produtos + Layout 2 Colunas/Abas (`/{slug}`) + Portal "Meus Agendamentos" + Diretório `/buscar`:**
   - **Produtos com foto na vitrine:** migration de tenant `2026_12_03_180000_add_storefront_fields_to_products_table` (`description`, `image_url`, `show_on_public_page`), accessors em `Product`, upload JPG/PNG/WebP até 5 MB com `imageEditor()` e blindagem demo em `ProductResource`.

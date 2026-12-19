@@ -31,6 +31,11 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <a href="{{ route('app.index') }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold text-xs px-3 py-2 transition">
+                    <span>📲</span>
+                    <span>App</span>
+                </a>
                 <a href="{{ route('trial.signup.show') }}"
                    class="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-3.5 py-2 transition">
                     Cadastrar Barbearia

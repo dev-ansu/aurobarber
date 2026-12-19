@@ -7,6 +7,7 @@ use App\Http\Controllers\ClientPortalController;
 use App\Http\Controllers\DemoAutoLoginController;
 use App\Http\Controllers\DynamicPageController;
 use App\Http\Controllers\LandingLeadController;
+use App\Http\Controllers\MobileAppController;
 use App\Http\Controllers\SaasGateController;
 use App\Http\Controllers\SaasPaymentProofController;
 use App\Http\Controllers\SelfServiceTrialController;
@@ -73,6 +74,16 @@ Route::get('/buscar', [BarbershopDirectoryController::class, 'index'])
     ->middleware('throttle:60,1')
     ->name('directory.index');
 Route::redirect('/barbearias', '/buscar');
+
+// 1.0.1 App Mobile PWA AuroBarber (Interface 100% App para Android + iPhone)
+Route::get('/app', [MobileAppController::class, 'index'])
+    ->middleware('throttle:60,1')
+    ->name('app.index');
+Route::redirect('/baixar-app', '/app');
+Route::get('/app/manifest.webmanifest', [MobileAppController::class, 'manifest'])
+    ->name('app.manifest');
+Route::get('/pwa/manifest.webmanifest', [MobileAppController::class, 'panelManifest'])
+    ->name('pwa.manifest.panel');
 
 // 1.1 Captura de Leads Comerciais da Landing Page (Blindada com Turnstile + Honeypot + Rate Limit)
 Route::post('/landing/lead', [LandingLeadController::class, 'store'])
@@ -272,6 +283,13 @@ Route::get('/{slug}/manifest.json', function (string $slug) {
     ])->header('Content-Type', 'application/manifest+json');
 })->name('barbershop.manifest');
 
+// 3.0 App Mobile PWA White-Label da Barbearia (/{slug}/app)
+Route::get('/{slug}/app', [MobileAppController::class, 'barbershop'])
+    ->middleware('throttle:60,1')
+    ->name('app.barbershop');
+Route::get('/{slug}/app/manifest.webmanifest', [MobileAppController::class, 'barbershopManifest'])
+    ->name('app.barbershop.manifest');
+
 // 3.1 Autoatendimento do Cliente (Consultar, Reagendar ou Cancelar via token único)
 Route::get('/{slug}/agendamento/{token}', [ClientAppointmentController::class, 'show'])
     ->middleware('throttle:booking-slots')
@@ -314,5 +332,5 @@ Route::post('/{slug}/book', [BookingController::class, 'store'])
 
 // Rota de Agendamento / Página Dinâmica CMS (sempre por último para não engolir /{slug}/slots ou /{slug}/agendamento/...)
 Route::get('/{slug}', [DynamicPageController::class, 'show'])
-    ->where('slug', '^(?!(admin|api|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
+    ->where('slug', '^(?!(admin|api|app|baixar-app|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
     ->name('barbershop.show');
