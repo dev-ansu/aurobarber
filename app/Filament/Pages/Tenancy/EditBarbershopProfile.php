@@ -36,9 +36,14 @@ class EditBarbershopProfile extends EditTenantProfile
         }
 
         return $user->role === 'master_admin'
-            || $user->role === 'owner'
-            || (int) $tenant->owner_id === (int) $user->id
-            || (method_exists($user, 'hasRole') && $user->hasRole('super_admin'));
+            || (
+                $user->canAccessTenant($tenant)
+                && (
+                    $user->role === 'owner'
+                    || (int) $tenant->owner_id === (int) $user->id
+                    || (method_exists($user, 'hasRole') && $user->hasRole('super_admin'))
+                )
+            );
     }
 
     public function getMaxWidth(): Width|string|null
@@ -94,21 +99,25 @@ class EditBarbershopProfile extends EditTenantProfile
                                 FileUpload::make('logo_url')
                                     ->label('Logomarca da Barbearia')
                                     ->image()
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                    ->maxSize(5120)
                                     ->disk('public')
                                     ->directory('barbershops/logos')
                                     ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
                                     ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
-                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo() ? 'Upload de imagens desativado no Modo Demonstração.' : 'Exibida no topo do sistema e na página pública de agendamento.')
+                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo() ? 'Upload de imagens desativado no Modo Demonstração.' : 'Exibida no topo do sistema e na página pública de agendamento (JPG, PNG ou WebP até 5 MB).')
                                     ->columnSpanFull(),
 
                                 FileUpload::make('banner_url')
                                     ->label('Banner / Foto de Capa (Opcional)')
                                     ->image()
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                    ->maxSize(5120)
                                     ->disk('public')
                                     ->directory('barbershops/banners')
                                     ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
                                     ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())
-                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo() ? 'Upload de imagens desativado no Modo Demonstração.' : 'Exibido como imagem de destaque na página pública.')
+                                    ->helperText(fn (): string => filament()->getTenant()?->isDemo() ? 'Upload de imagens desativado no Modo Demonstração.' : 'Exibido como imagem de destaque na página pública (JPG, PNG ou WebP até 5 MB).')
                                     ->columnSpanFull(),
 
                                 Textarea::make('description')

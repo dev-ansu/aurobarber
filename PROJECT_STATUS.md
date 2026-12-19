@@ -1,21 +1,52 @@
 # Status do Projeto — AuroBarber
 
+<<<<<<< HEAD
 Última atualização: **2026-12-16**
+=======
+Última atualização: **2026-12-05**
+>>>>>>> 3a55ab3fe41a92d4f0e380add6d37d25f387665e
 
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 127 de 128 testes Pest verdes em SQLite (única divergência local em `EditBarbershopProfileUploadTest` por drift pré-existente em `public/vendor/livewire/manifest.json`) + job dedicado de multi-tenancy PostgreSQL 16 configurado no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (172 testes Pest, 1.082 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
 
+<<<<<<< HEAD
 - **Protótipo do App Mobile PWA (Android + iPhone | Cliente + Barbeiro/Dono):**
   - Criado `App\Http\Controllers\MobileAppController` e rotas `/app` (redirect `/baixar-app`), `/{slug}/app` (white-label por barbearia) e manifests W3C completos com ícones PNG 192/512 + `maskable` + `shortcuts` (`/app/manifest.webmanifest`, `/{slug}/app/manifest.webmanifest` e `/pwa/manifest.webmanifest`).
   - Construído App Shell mobile dedicado (`resources/views/layouts/mobile-app.blade.php`, `resources/views/mobile/hub.blade.php` e `resources/views/mobile/barbershop-app.blade.php`) com `viewport-fit=cover`, safe-areas iOS, barra inferior fixa de 4 abas (troca instantânea SPA via Alpine.js), Bottom Sheets deslizáveis e fluxo real de agendamento (`GET /{slug}/slots` + `POST /{slug}/book`) + **Modo Equipe** com agenda do dia ao vivo respeitando `canAccessTenant()`, `isRestrictedBarber()` e mascaramento LGPD.
   - Evoluído `public/sw.js` (`aurobarber-pwa-v2`, sem cache de `/admin`, `/saas` ou `/livewire`) com tela offline dedicada (`public/offline.html`) e fluxo de instalação Android (1-toque `beforeinstallprompt`) + iPhone/Safari (guia visual 2 passos), além de atalhos em `/buscar` e `barbershop-header.blade.php`.
   - Adicionada suíte dedicada `tests/Feature/Aurobarber/MobileAppPwaTest.php` (4 testes, 43+ asserções).
+=======
+- **Auditoria Completa de Segurança (12 Domínios — SEC-01 a SEC-20):**
+  - Corrigidos 20 achados de segurança (2 Críticos, 8 Altos, 8 Médios e 2 Baixos/Hardening), incluindo isolamento estrito de cargos em `UserResource`, `Gate::before` + `AppointmentPolicy` para `isRestrictedBarber()`, validação de tenant em `EditOwnProfile` e `EditBarbershopProfile`, proteção contra sequestro de host em `TenantService::resolveTenantFromHost()`, autorização completa em `FinancialReportPrintController`, bloqueio de spoofing de `Referer` em `EnsurePasswordIsChanged` + revogação de dispositivos confiáveis em `ForcePasswordChange`, `CheckSecurityAccessRules` pós-autenticação, `request()->isSecure()` em `AppServiceProvider`, endurecimento do `SaasWebhookController`, trava Demo em `PayableResource`, validação de uploads (`acceptedFileTypes`/`maxSize`), anti-WhatsApp-pumping em `ClientPortalController`, JSON-LD safe flags, headers/realpath em comprovantes PIX, timeouts no ViaCEP e ocultação de mensagens internas em `bootstrap/app.php`.
+  - Publicado relatório consolidado em `docs/AUDITORIA_DE_SEGURANCA.md` e adicionada suíte `tests/Feature/Aurobarber/FullSecurityAuditRegressionTest.php`.
+
+- **Fase 4 do Roadmap — Comanda Aberta + Resgate de Fidelidade no Checkout + Impressão A4 Dedicada:**
+  - Adicionada migration de tenant `2026_12_05_230000_add_open_tab_and_loyalty_redemption_to_appointments_table`, ação **Comanda Aberta** (`DailySchedule::manageTabAction`) pré-preenchendo produtos no checkout e resgate atômico de prêmio do Cartão Fidelidade em `CheckoutService` (serviço grátis + comissão do barbeiro preservada).
+  - Adicionadas páginas dedicadas de impressão A4 (`FinancialReportPrintController`) para **Contas Recebidas** e **DRE Mensal**.
+
+- **Fase 3 do Roadmap — Confirmação 1-Clique + Bloqueios Recorrentes + Lista de Espera:**
+  - Confirmação de presença em 1 clique em `/{slug}/agendamento/{token}/confirmar`, bloqueios únicos/semanais/quinzenais em `DailySchedule` (`block_group_id`) e `WaitlistEntry` (`UsesTenantSchema` + LGPD) com endpoint público `/{slug}/lista-espera` e tela `Atendimento → Lista de Espera` (`WaitlistPage`).
+
+- **Fase 2 do Roadmap — Alerta Matinal Financeiro/Estoque (08h) + Monitor de Saúde WhatsApp:**
+  - Criada migration global `2026_12_05_210000_add_whatsapp_finance_alerts_and_health_fields_to_barbershops_table`, comando `aurobarber:send-daily-finance-alerts` (08h, idempotente, com toggle em `WhatsAppAutomationPage`), comando `aurobarber:check-whatsapp-health` (a cada 30 min) e banner de alerta de desconexão no painel (`whatsapp-disconnected-banner.blade.php`).
+
+- **Fase 1 do Roadmap — Comissões ↔ Caixa/Fluxo + DRE Mensal (`Financeiro → DRE Mensal`):**
+  - Liquidação em `CommissionsPage` agora oferece sangria automática no Caixa do dia (pré-ativada para pagamentos em dinheiro) e `CashFlowForecastService` desconta `CommissionPayout` sem dupla contagem.
+  - Criados `MonthlyDreService` e `MonthlyDrePage` com DRE Mensal Simplificado (Receita Bruta − Comissões − CMV − Despesas por Plano de Contas = Lucro Líquido Real), comparativo mês anterior, impressão/PDF e exportação CSV.
+
+- **Contas Recebidas & Receitas (`Financeiro → Contas recebidas`):**
+  - Criados `ReceivedPaymentsService` e `ReceivedPaymentsPage` consolidando automaticamente atendimentos pagos (incluindo pagamento dividido), vendas avulsas de produtos, Clube de Assinatura e entradas avulsas (com modal **Novo Recebimento Avulso**, sem migration), exibindo quebra por forma de pagamento, **Saldo Líquido Estimado** (`Recebido − Comissões − Contas Pagas`), extrato detalhado, impressão/PDF e exportação CSV.
+
+- **Contas a Pagar — Aba Padrão Mês Atual, Semana Calendário (Seg–Dom) e Flags de Prazo:**
+  - `ManagePayables` agora abre por padrão em **Mês Atual** (`current_month`), incluindo nova aba **Esta Semana** (`this_week`, segunda a domingo) e mantendo **Todas** ao final; os cards de `PayablesStatsOverview` acompanham automaticamente a aba ativa.
+  - Adicionada flag visual **Prazo** (`Vencida há X dia(s)`, `Hoje`, `Amanhã`, `Esta semana`, `Este mês`) e filtros de período/intervalo de vencimento em `PayableResource`, com janela semanal alinhada em `PayablesOverviewWidget`.
+>>>>>>> 3a55ab3fe41a92d4f0e380add6d37d25f387665e
 
 - **Vitrine de Produtos + Layout 2 Colunas/Abas (`/{slug}`) + Portal "Meus Agendamentos" + Diretório `/buscar`:**
   - **Produtos com foto na vitrine:** migration de tenant `2026_12_03_180000_add_storefront_fields_to_products_table` (`description`, `image_url`, `show_on_public_page`), accessors em `Product`, upload JPG/PNG/WebP até 5 MB com `imageEditor()` e blindagem demo em `ProductResource`.

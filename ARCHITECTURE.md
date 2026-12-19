@@ -22,7 +22,7 @@ Em produção (PostgreSQL), o sistema opera com **uma única conexão `pgsql`** 
 - **Schema `public` (`UsesPublicSchema` → `public.<tabela>`):**
   `Barbershop`, `User`, `Role`, `Permission`, `SecurityEvent`, `UserTrustedDevice`, `LandingLead`, `Page`, `SaasPlan`, `SaasSetting`, `SaasBillingSetting`, `SaasBackupSetting`, `SaasPaymentSubmission`, `SaasPaymentReceipt`, `SaasPlanChangeRequest`, `SaasRestoreTestRun`, `SecurityAccessRule`.
 - **Schema do tenant (`UsesTenantSchema` → tabela não qualificada via `search_path`):**
-  `Appointment`, `BarbershopClient`, `CashMovement`, `CommissionPayout`, `FinancialType`, `Payable`, `Product`, `ProductSale`, `Professional`, `Service`.
+  `Appointment`, `BarbershopClient`, `CashMovement`, `ClubPlan`, `ClientSubscription`, `CommissionPayout`, `FinancialType`, `Payable`, `Product`, `ProductSale`, `Professional`, `Service`, `WaitlistEntry`.
 
 > **Benefícios da conexão única (`pgsql`):** elimina propagação indevida de conexões no Eloquent, garante atomicidade real de `DB::transaction()` entre `public.*` e `tenant_*`, reduz pela metade o número de conexões PostgreSQL na VPS compartilhada com o Aurosoft e mantém integridade referencial das FKs de tenant apontando para `public.barbershops(id)` e `public.users(id)`.
 
@@ -40,7 +40,7 @@ Em produção (PostgreSQL), o sistema opera com **uma única conexão `pgsql`** 
 
 - **Agenda Diária (`App\Filament\Pages\DailySchedule`):** visualização por profissional, encaixe rápido, edição/reagendamento, conclusão com checkout integrado (`CheckoutService`), pagamento dividido e venda opcional de produtos.
 - **WhatsApp & Automações (`App\Filament\Pages\WhatsAppAutomationPage`):** integração com Evolution API v2 (`EvolutionApiService`) com instância isolada por barbearia, conexão via QR Code, disparos assíncronos (`SendAppointmentWhatsAppJob` + `WhatsAppNotificationService`), lembretes via cron (`aurobarber:send-appointment-reminders`) e autoatendimento público do cliente (`ClientAppointmentController` em `/{slug}/agendamento/{token}`).
-- **Financeiro & Comissões:** `CheckoutService`, `CashRegisterPage`, `PayableResource`, `FinancialType`, `CommissionsPage` e `CommissionPayout`.
+- **Financeiro & Comissões:** `CheckoutService`, `CashRegisterPage`, `PayableResource`, `ReceivedPaymentsPage` (`ReceivedPaymentsService`), `MonthlyDrePage` (`MonthlyDreService`), `FinancialType`, `CommissionsPage` e `CommissionPayout`.
 - **Privacidade & Segurança:** `SensitiveClientData` (criptografia e HMAC de telefone/e-mail), `SensitiveClientDataAccess` (auditoria de visualização), MFA (App + E-mail), `CheckSecurityAccessRules` e `EnsurePasswordIsChanged`.
 - **Backups & Disaster Recovery:** `SaasBackupCommand`, `CreateSystemBackup`, `SaasRestoreTestCommand` e `CleanupRestoreTestsCommand`.
 

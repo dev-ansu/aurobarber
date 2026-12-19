@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\Appointment;
+use App\Models\Barbershop;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
 
@@ -19,7 +20,11 @@ class AppointmentPolicy
 
     public function view(AuthUser $authUser, Appointment $appointment): bool
     {
-        return $authUser->can('View:Appointment');
+        if (! $authUser->can('View:Appointment')) {
+            return false;
+        }
+
+        return $this->canAccessAppointmentRecord($authUser, $appointment);
     }
 
     public function create(AuthUser $authUser): bool
@@ -29,12 +34,40 @@ class AppointmentPolicy
 
     public function update(AuthUser $authUser, Appointment $appointment): bool
     {
-        return $authUser->can('Update:Appointment');
+        if (! $authUser->can('Update:Appointment')) {
+            return false;
+        }
+
+        return $this->canAccessAppointmentRecord($authUser, $appointment);
     }
 
     public function delete(AuthUser $authUser, Appointment $appointment): bool
     {
-        return $authUser->can('Delete:Appointment');
+        if (! $authUser->can('Delete:Appointment')) {
+            return false;
+        }
+
+        return $this->canAccessAppointmentRecord($authUser, $appointment);
+    }
+
+    private function canAccessAppointmentRecord(AuthUser $authUser, Appointment $appointment): bool
+    {
+        if (($authUser->role ?? null) === 'master_admin') {
+            return true;
+        }
+
+        $tenant = function_exists('filament') ? filament()->getTenant() : null;
+        if ($tenant instanceof Barbershop && (int) $appointment->barbershop_id !== (int) $tenant->getKey()) {
+            return false;
+        }
+
+        if (method_exists($authUser, 'isRestrictedBarber') && $authUser->isRestrictedBarber()) {
+            $proId = $authUser->resolveProfessionalId($tenant?->getKey());
+
+            return $proId !== null && (int) $appointment->professional_id === (int) $proId;
+        }
+
+        return true;
     }
 
     public function deleteAny(AuthUser $authUser): bool

@@ -38,10 +38,17 @@ class SaasPaymentProofStorage
             return null;
         }
 
+        $root = realpath(Storage::disk('saas_private')->path(''));
         $candidate = Storage::disk('saas_private')->path($relativePath);
         $resolved = realpath($candidate);
 
-        if ($resolved !== false && is_file($resolved) && is_readable($resolved)) {
+        if (
+            $root !== false
+            && $resolved !== false
+            && str_starts_with($resolved, $root.DIRECTORY_SEPARATOR)
+            && is_file($resolved)
+            && is_readable($resolved)
+        ) {
             return $resolved;
         }
 

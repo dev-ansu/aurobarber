@@ -79,6 +79,22 @@
             </div>
         </div>
 
+        @if (! empty($canConfirm))
+            {{-- Confirmar Presença 1-Clique --}}
+            <form
+                method="POST"
+                action="{{ route('appointment.manage.confirm', ['slug' => $barbershop->slug, 'token' => $appointment->public_token]) }}"
+            >
+                @csrf
+                <button
+                    type="submit"
+                    class="w-full rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/20"
+                >
+                    ✓ Confirmar minha presença
+                </button>
+            </form>
+        @endif
+
         @if ($canModify)
             {{-- Reagendar --}}
             <form method="POST" action="{{ route('appointment.manage.reschedule', ['slug' => $barbershop->slug, 'token' => $appointment->public_token]) }}" class="space-y-4 rounded-xl border border-slate-800 bg-slate-950/50 p-4">

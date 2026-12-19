@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Appointment;
+use App\Models\CashMovement;
 use App\Models\CommissionPayout;
 use App\Models\ProductSale;
 use App\Models\Professional;
@@ -10,8 +11,10 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -297,7 +300,17 @@ class CommissionsPage extends Page
                         'transferencia' => '🏦 Transferência Bancária',
                     ])
                     ->default('pix')
+                    ->live()
+                    ->afterStateUpdated(function (?string $state, Set $set): void {
+                        $set('register_cash_outflow', $state === 'dinheiro');
+                    })
                     ->required()
+                    ->columnSpanFull(),
+
+                Toggle::make('register_cash_outflow')
+                    ->label('Lançar saída automática no Caixa do dia (Sangria)')
+                    ->helperText('Recomendado quando o pagamento sair em dinheiro físico da gaveta do caixa.')
+                    ->default(false)
                     ->columnSpanFull(),
 
                 TextInput::make('notes')
@@ -307,10 +320,12 @@ class CommissionsPage extends Page
                     ->columnSpanFull(),
             ])
             ->action(function (array $data): void {
+                abort_if(auth()->user()?->isRestrictedBarber(), 403);
+
                 $tenant = filament()->getTenant();
                 $prof = $this->selectedProfessional;
 
-                if (! $tenant || ! $prof) {
+                if (! $tenant || ! $prof || ! auth()->user()?->canAccessTenant($tenant)) {
                     return;
                 }
 
@@ -375,6 +390,17 @@ class CommissionsPage extends Page
                             'commission_paid_at' => now(),
                         ]);
                     }
+
+                    if (! empty($data['register_cash_outflow']) && $totalCommission > 0) {
+                        CashMovement::create([
+                            'barbershop_id' => $tenant->id,
+                            'user_id' => auth()->id(),
+                            'type' => 'outflow',
+                            'amount' => round($totalCommission, 2),
+                            'description' => "Pagamento de comissão (#{$payout->id}): {$prof->name}",
+                            'date' => now()->toDateString(),
+                        ]);
+                    }
                 });
 
                 Notification::make()
@@ -418,10 +444,12 @@ class CommissionsPage extends Page
 
     public function confirmPayout(): void
     {
+        abort_if(auth()->user()?->isRestrictedBarber(), 403);
+
         $tenant = filament()->getTenant();
         $prof = $this->selectedProfessional;
 
-        if (! $tenant || ! $prof) {
+        if (! $tenant || ! $prof || ! auth()->user()?->canAccessTenant($tenant)) {
             return;
         }
 
@@ -496,7 +524,23 @@ class CommissionsPage extends Page
 
     public function openPrintPayoutModal(int $payoutId): void
     {
-        $this->selectedPayoutToPrint = CommissionPayout::with(['professional', 'barbershop', 'appointments.service', 'productSales.product'])->findOrFail($payoutId);
+        $tenant = filament()->getTenant();
+        $user = auth()->user();
+
+        if (! $tenant || ! $user?->canAccessTenant($tenant)) {
+            abort(403);
+        }
+
+        $query = CommissionPayout::query()
+            ->where('barbershop_id', $tenant->id)
+            ->with(['professional', 'barbershop', 'appointments.service', 'productSales.product']);
+
+        if ($user->isRestrictedBarber()) {
+            $proId = $user->resolveProfessionalId($tenant->id) ?? 0;
+            $query->where('professional_id', $proId);
+        }
+
+        $this->selectedPayoutToPrint = $query->findOrFail($payoutId);
         $this->printPayoutModalOpen = true;
     }
 }

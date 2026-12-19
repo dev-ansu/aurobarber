@@ -28,8 +28,11 @@ class Appointment extends Model
         'ends_at',
         'status',
         'is_blocked_slot',
+        'block_group_id',
         'service_price',
         'products_total',
+        'tab_product_ids',
+        'loyalty_redeemed',
         'commission_rate',
         'commission_amount',
         'payment_method',
@@ -61,6 +64,8 @@ class Appointment extends Model
         'payment_details' => 'array',
         'is_blocked_slot' => 'boolean',
         'covered_by_club' => 'boolean',
+        'loyalty_redeemed' => 'boolean',
+        'tab_product_ids' => 'array',
         'service_price' => 'decimal:2',
         'products_total' => 'decimal:2',
         'commission_rate' => 'decimal:2',
@@ -140,13 +145,16 @@ class Appointment extends Model
                 ->where('client_phone_hash', $phoneHash);
 
             $completedCount = (int) $completedQuery->count();
+            $earnedStampsCount = (int) (clone $completedQuery)
+                ->where(fn ($q) => $q->whereNull('loyalty_redeemed')->orWhere('loyalty_redeemed', false))
+                ->count();
             $totalServiceSpent = (float) $completedQuery->sum('service_price');
             $totalProductsSpent = (float) $completedQuery->sum('products_total');
             $lastVisit = $completedQuery->max('scheduled_at');
 
             $targetCuts = (int) ($appointment->barbershop?->loyalty_target_cuts ?: 10);
             $redeemed = (int) ($client->loyalty_rewards_redeemed ?? 0);
-            $availableStamps = max(0, $completedCount - ($redeemed * $targetCuts));
+            $availableStamps = max(0, $earnedStampsCount - ($redeemed * $targetCuts));
 
             $client->total_visits = $completedCount;
             $client->total_spent = $totalServiceSpent + $totalProductsSpent;

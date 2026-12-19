@@ -97,7 +97,7 @@ class SaasRestoreTestService
                 'phase' => 'Sandbox pronta para auditoria',
                 'message' => 'Restauração sandbox concluída com 100% de sucesso no schema isolado.',
                 'access_token_hash' => hash('sha256', $accessToken),
-                'access_url' => url("/saas/backups?sandbox={$run->id}&token={$accessToken}"),
+                'access_url' => url("/saas/backups?sandbox={$run->id}"),
                 'expires_at' => $expiresAt,
                 'automated_check_status' => 'passed',
                 'automated_check_results' => $checkResults,

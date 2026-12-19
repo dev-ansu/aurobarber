@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Auth;
 
+use App\Models\UserTrustedDevice;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -154,6 +155,10 @@ class ForcePasswordChange extends Page implements HasForms
             'must_change_password' => false,
             'password_changed_at' => now(),
         ])->save();
+
+        // Revoga dispositivos confiáveis anteriores e rotaciona o ID da sessão após troca de senha
+        UserTrustedDevice::query()->where('user_id', $user->getKey())->delete();
+        request()->session()->regenerate();
 
         Notification::make()
             ->title('Senha redefinida com sucesso!')

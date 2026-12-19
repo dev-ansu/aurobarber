@@ -104,7 +104,7 @@
         <meta name="twitter:image" content="{{ $ogImage }}">
 
         <!-- Dados Estruturados (Schema.org JSON-LD) -->
-        <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+        <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
     </x-slot:head>
 
     <div x-data="{

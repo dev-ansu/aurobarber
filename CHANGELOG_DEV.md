@@ -1,11 +1,91 @@
 # Changelog Técnico — AuroBarber
 
+<<<<<<< HEAD
 ## 2026-12-16 — Protótipo do App Mobile PWA Dedicado (`/app` e `/{slug}/app`)
 
 - **Rotas e Controller do App:** criado `App\Http\Controllers\MobileAppController` com rotas `/app`, `/baixar-app` (redirect), `/{slug}/app` (app white-label da barbearia) e manifests W3C com ícones PNG `192x192`, `512x512`, `maskable` e `shortcuts` (`/app/manifest.webmanifest`, `/{slug}/app/manifest.webmanifest` e `/pwa/manifest.webmanifest`, corrigindo referência em `pwa-head.blade.php`). Reservados `app` e `baixar-app` na regex da rota catch-all `/{slug}` em `routes/web.php`.
 - **Interface 100% App Mobile (Cliente + Equipe):** criados `resources/views/layouts/mobile-app.blade.php`, `resources/views/mobile/hub.blade.php` e `resources/views/mobile/barbershop-app.blade.php` com barra inferior fixa, troca instantânea de abas via Alpine.js, Bottom Sheets nativos (instalação Android 1-toque + guia iPhone Safari, confirmação de agendamento real conectado a `/{slug}/slots` e `/{slug}/book`, detalhes de produto), memória local da última barbearia e protocolos recentes (`localStorage`) e **Modo Equipe** protegido no servidor (`canAccessTenant()`, `isRestrictedBarber()` e sem expor telefone de clientes).
 - **Service Worker & Offline:** atualizado `public/sw.js` (`aurobarber-pwa-v2`) com cache seletivo de assets estáticos, exclusão estrita de `/admin`, `/saas` e `/livewire`, e fallback de navegação para `public/offline.html`; adicionados atalhos de abertura do App em `barbershop-directory.blade.php` e `barbershop-header.blade.php`.
 - **Qualidade:** adicionada suíte `tests/Feature/Aurobarber/MobileAppPwaTest.php` (validada com Pest junto de `PublicStorefrontAndPortalTest.php`), formatada com `vendor/bin/pint` e compilada com `npm run build`.
+=======
+## 2026-12-05 — Auditoria Completa de Segurança (12 Domínios / 4 Ondas — SEC-01 a SEC-20)
+
+- **Multi-Tenancy & AuthZ (SEC-01 a SEC-04, SEC-07, SEC-20):**
+  - Blindado `UserResource::saveRelationshipsUsing()` e `afterStateHydrated()` para filtrar cargos estritamente pelo `barbershop_id` do tenant ativo e excluir `super_admin`/`master_admin`; fixado `$data['role'] = 'barber'` em `CreateUser`.
+  - Blindado `EditOwnProfile::boot()` para exigir `canAccessTenant()` antes de aplicar `?tenant=` ou fallback de barbearia.
+  - Blindado `TenantService::resolveTenantFromHost()` contra sequestro pelo host principal (`APP_URL` / `SAAS_PANEL_DOMAIN`) e subdomínios reservados (`barber`, `app`, `panel`, `portal`, `master`, `mail`).
+  - Reforçada autorização em `FinancialReportPrintController::authorizeTenantAccess()` (`is_active`, `must_change_password`, `isLicenseActive()` e `PermissionRegistrar::setPermissionsTeamId()`).
+  - Estendida cobertura de `ValidateTenantSessionBinding` para rotas `livewire-*/*` e bloqueado `User::canAccessTenant()` quando `is_active === false`.
+  - Corrigido `Gate::before` em `AppServiceProvider` e `AppointmentPolicy` (`view`/`update`/`delete`) para validar `barbershop_id` e `professional_id` quando o usuário for `isRestrictedBarber()`, impedindo bypass de autorização em agendamentos de terceiros.
+- **AuthN, Sessão, Proxy e Regras de Acesso (SEC-05, SEC-06, SEC-16):**
+  - Substituído check por substring no `Referer` em `EnsurePasswordIsChanged` por validação exata de host + rota `/force-password-change` em requisições Livewire; adicionada rotação de sessão e revogação de `UserTrustedDevice` em `ForcePasswordChange::save()`.
+  - Adicionado `CheckSecurityAccessRules` ao `authMiddleware` de `AdminPanelProvider` e `SaasPanelProvider` para aplicar regras de blacklist por usuário autenticado.
+  - Migrada detecção HTTPS em `AppServiceProvider::boot()` de header bruto `x-forwarded-proto` para `request()->isSecure()` (respeitando `TRUSTED_PROXIES`).
+- **Superfície Pública, XSS, Demo, Uploads, Webhook SaaS, Backups & Infra (SEC-08 a SEC-15, SEC-17 a SEC-19):**
+  - Adicionadas flags `JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT` no JSON-LD de `dynamic-page.blade.php`.
+  - Adicionado teto horário por barbearia (60/h) e proteção anti-WhatsApp-pumping/anti-enumeração em `ClientPortalController::requestOtp()`.
+  - Bloqueado agendamento de serviços inativos e limitado `service_ids` (`max:10`) em `BookingController::store()`.
+  - Aplicada trava de upload Demo em `PayableResource` (`receipt_path`), `acceptedFileTypes`/`maxSize` + `canAccessTenant()` em `EditBarbershopProfile` e limites `0–100%` em `ProfessionalResource.commission_rate`.
+  - Endurecido `SaasWebhookController`: troca de schema com `finally` em `telemetry($slug)`, rejeição de slugs reservados e contas `master_admin` em `provision()`, sanitização de schema em `backupTenant()` e ocultação de `$e->getMessage()` em respostas de backup/restore.
+  - Adicionados headers `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff` e `Content-Disposition` em `SaasPaymentProofController` + confinamento de `realpath()` em `SaasPaymentProofStorage`.
+  - Removido token em texto puro da coluna `access_url` em `SaasRestoreTestService`, adicionados timeouts HTTP em `ViaCepService`, restringida exposição de `$e->getMessage()` em `bootstrap/app.php` apenas para `app()->isLocal()` e adicionado job `security-audit` (`composer audit` + `npm audit`) em `.github/workflows/quality.yml`.
+- Criados [AUDITORIA_DE_SEGURANCA.md](docs/AUDITORIA_DE_SEGURANCA.md) e suíte `tests/Feature/Aurobarber/FullSecurityAuditRegressionTest.php` (172 testes Pest).
+
+## 2026-12-05 — Auditoria de Segurança e Hardening das Fases 1–4
+
+- **Autorização server-side e anti-IDOR:** adicionados bloqueios `isRestrictedBarber()` + `canAccessTenant()` em `CommissionsPage::payoutCommissionAction()`, `confirmPayout()` e `openPrintPayoutModal()` (eliminando IDOR em recibos de comissão de outros profissionais/tenants), além de `CashRegisterPage::saveMovement()` / `deleteMovement()`, `ReceivedPaymentsPage`, `MonthlyDrePage` e `WaitlistPage`.
+- **CSV Formula Injection:** adicionada sanitização `sanitizeCsvCell()` em `ReceivedPaymentsPage::exportCsv()` e `MonthlyDrePage::exportCsv()`.
+- **Anti-DoS & Cache de documentos financeiros:** limitada a janela de consulta de `ReceivedPaymentsService` a no máximo 366 dias; adicionados headers `Cache-Control: no-store, no-cache, must-revalidate, private` e `Pragma: no-cache` em `FinancialReportPrintController`.
+- **Isolamento e anti-abuso:** validação explícita de `tab_product_ids` contra o tenant em `DailySchedule::manageTabAction()` e deduplicação por `(barbershop_id, desired_date, client_phone_hash)` em `BookingController::joinWaitlist()`.
+- Adicionada suíte `tests/Feature/Aurobarber/RoadmapSecurityAuditTest.php`.
+
+## 2026-12-05 — Fase 4 do Roadmap: Comanda Aberta na Cadeira + Resgate de Fidelidade no Checkout
+
+- Criada migration de tenant `2026_12_05_230000_add_open_tab_and_loyalty_redemption_to_appointments_table` adicionando `tab_product_ids` (JSON) e `loyalty_redeemed` (boolean) em `appointments`.
+- **Comanda Aberta:** adicionada ação `manageTabAction()` em `DailySchedule` e botão **Comanda** na Agenda Diária para lançar serviços extras e produtos/bebidas enquanto o cliente está em atendimento, pré-preenchendo automaticamente `consumed_product_ids` no fechamento (`completeAppointmentAction`).
+- **Resgate de Cartão Fidelidade:** adicionados `BarbershopClient::findForAppointment()` / `isEligibleForLoyaltyReward()`, suporte a `redeemLoyalty` em `CheckoutService::completeAppointment()` (validação atômica no servidor com `lockForUpdate()`, zera cobrança do serviço, preserva comissão do barbeiro e debita selos sem gerar selo novo em `Appointment::saved()`) e toggle automático no modal de Checkout da `DailySchedule`.
+- Adicionada suíte `tests/Feature/Aurobarber/PhaseFourOpenTabAndLoyaltyTest.php`.
+
+## 2026-12-05 — Documentos A4 Dedicados para Impressão/PDF (Contas Recebidas e DRE Mensal)
+
+- Criado `App\Http\Controllers\FinancialReportPrintController` com rotas autenticadas `/admin/{slug}/relatorios/contas-recebidas/imprimir` e `/admin/{slug}/relatorios/dre-mensal/imprimir` (validação de acesso ao tenant, bloqueio de barbeiro restrito e troca segura de schema com `finally { switchToPublic(); }`).
+- Criadas views dedicadas A4 sem sidebar/header Filament (`resources/views/reports/received-payments-print.blade.php` e `resources/views/reports/monthly-dre-print.blade.php`) e conectados os botões **Imprimir / PDF** de `ReceivedPaymentsPage` e `MonthlyDrePage` abrindo em nova aba com todos os filtros ativos.
+
+## 2026-12-05 — Fase 3 do Roadmap: Confirmação 1-Clique, Bloqueios Recorrentes e Lista de Espera Inteligente
+
+- **Confirmação 1-Clique:** adicionada rota `POST /{slug}/agendamento/{token}/confirmar` (`ClientAppointmentController::confirm`) e botão **"Confirmar minha presença"** em `resources/views/public/manage-appointment.blade.php`.
+- **Bloqueios Recorrentes na Agenda Diária:** criada migration de tenant `2026_12_05_220000_add_block_recurrence_and_waitlist_tables` (`appointments.block_group_id`) e adicionadas ações `blockScheduleAction()` (único, semanal e quinzenal, pulando horários já ocupados) e `cancelBlockSeries()` em `DailySchedule`.
+- **Lista de Espera Inteligente:** criado model de tenant `App\Models\WaitlistEntry` (`UsesTenantSchema`, telefone criptografado + hash HMAC via `SensitiveClientData`), endpoint público `POST /{slug}/lista-espera` (`BookingController::joinWaitlist` com `throttle:booking-submission` e honeypot) e página Filament `App\Filament\Pages\WaitlistPage` (`Atendimento → Lista de Espera`) com disparo 1-clique no WhatsApp via `EvolutionApiService`.
+- Adicionada suíte `tests/Feature/Aurobarber/PhaseThreeAgendaAndWaitlistTest.php` (155 testes Pest, 998 asserções).
+
+## 2026-12-05 — Fase 2 do Roadmap: Alerta Matinal Financeiro/Estoque + Monitor de Saúde WhatsApp
+
+- Criada migration global não destrutiva `2026_12_05_210000_add_whatsapp_finance_alerts_and_health_fields_to_barbershops_table` adicionando `whatsapp_daily_finance_alert`, `whatsapp_finance_alert_last_sent_date` e `whatsapp_disconnected_alerted_at` em `public.barbershops` (e atualizados `$fillable`/`$casts` em `Barbershop`).
+- Criado comando `App\Console\Commands\SendDailyFinanceAlertsCommand` (`aurobarber:send-daily-finance-alerts`, agendado às 08h em `routes/console.php`) com toggle em `WhatsAppAutomationPage`, enviando alerta matinal idempotente ao dono quando houver contas vencendo hoje, contas em atraso ou produtos com estoque baixo (`stock_quantity <= min_stock_alert`), respeitando isolamento de schema e blindagem da demo.
+- Criado comando `App\Console\Commands\CheckWhatsAppInstancesHealthCommand` (`aurobarber:check-whatsapp-health`, agendado a cada 30 min em `routes/console.php`) + banner `resources/views/filament/components/whatsapp-disconnected-banner.blade.php` registrado no `AdminPanelProvider` para alertar gestores quando o WhatsApp desconectar com atalho direto para reconexão.
+- Adicionada suíte `tests/Feature/Aurobarber/PhaseTwoWhatsAppAlertsAndHealthTest.php`.
+
+## 2026-12-05 — Fase 1 do Roadmap: Comissões ↔ Caixa/Fluxo de Caixa + DRE Mensal Simplificado
+
+- Atualizado `CommissionsPage::payoutCommissionAction()` com toggle opcional **Lançar saída automática no Caixa do dia (Sangria)** (ativado automaticamente ao selecionar `Dinheiro`), gravando `CashMovement` (`type = 'outflow'`) vinculado ao ID do `CommissionPayout`.
+- Atualizado `CashFlowForecastService` para descontar `CommissionPayout` pagos no saldo líquido acumulado sem dupla contagem quando já houver sangria correspondente em `CashMovement`.
+- Criados `App\Services\MonthlyDreService`, `App\Filament\Pages\MonthlyDrePage` (`Financeiro → DRE Mensal`, `/admin/{slug}/dre-mensal`) e `resources/views/filament/pages/monthly-dre-page.blade.php` com cálculo automático de Receita Bruta, Comissões, CMV (`ProductSale.cost_price`), Margem de Contribuição, Despesas Operacionais agrupadas por `FinancialType`, Lucro Líquido Real, comparativo com o mês anterior, impressão/PDF e exportação CSV.
+- Adicionada suíte `tests/Feature/Aurobarber/PhaseOneFinancialDreTest.php` (150 testes Pest, 963 asserções).
+
+## 2026-12-05 — Contas Recebidas (Consolidação Automática + Recebimento Avulso + Saldo Líquido)
+
+- Criado `App\Services\ReceivedPaymentsService` consolidando sem dupla contagem atendimentos concluídos/pagos (`Appointment` + `PaymentBreakdown::totals()`), vendas avulsas de produtos (`ProductSale` sem `appointment_id`), mensalidades/renovações do Clube (`CashMovement`) e entradas avulsas, além do cálculo de **Saldo Líquido Estimado** (`Recebido − Comissões − Contas Pagas`).
+- Criada página Filament `App\Filament\Pages\ReceivedPaymentsPage` (`Financeiro → Contas recebidas`, `/admin/{slug}/contas-recebidas`) e view `resources/views/filament/pages/received-payments-page.blade.php` com filtro padrão **Mês Atual**, presets (**Esta Semana seg–dom**, **Hoje**, **Mês Anterior**, personalizado), filtros por origem/forma de pagamento/profissional, distribuição por forma de pagamento, modal **Novo Recebimento Avulso**, impressão/PDF e exportação CSV.
+- Adicionada suíte `tests/Feature/Aurobarber/ReceivedPaymentsPageTest.php` (148 testes Pest, 936 asserções).
+
+## 2026-12-05 — Contas a Pagar: Aba Padrão Mês Atual, Filtro Semanal (Seg–Dom) e Flags de Prazo
+
+- Adicionados helpers `Payable::weekRange()` (segunda a domingo), `Payable::monthRange()`, `Payable::dueWindowLabel()` e `Payable::dueWindowColor()` em `app/Models/Payable.php` para classificação temporal consistente (`Vencida há X dia(s)`, `Hoje`, `Amanhã`, `Esta semana`, `Este mês`).
+- Atualizado `ManagePayables` para abrir por padrão na aba **Mês Atual** (`current_month`, exibindo pendentes e pagas do mês — refletindo automaticamente em `PayablesStatsOverview`), adicionada a aba **Esta Semana** (`this_week`, pendentes de segunda a domingo) e movida a aba **Todas** (`all`) para o final.
+- Atualizado `PayableResource` com a coluna de flag **Prazo** (`due_window`), filtro de **Período de Vencimento** (`due_period`) e filtro de **Intervalo de Vencimento** (`due_date_range`).
+- Alinhado `PayablesOverviewWidget` (Dashboard) para usar a mesma janela semanal calendário (**A Pagar Esta Semana**, seg–dom).
+- Expandida a cobertura em `tests/Feature/Aurobarber/ManagePayablesTest.php`.
+>>>>>>> 3a55ab3fe41a92d4f0e380add6d37d25f387665e
 
 ## 2026-12-03 — Vitrine de Produtos com Fotos, Layout 2 Colunas/Abas, Portal "Meus Agendamentos" e Diretório `/buscar`
 

@@ -129,6 +129,10 @@ class AdminPanelProvider extends PanelProvider
                 fn () => view('filament.components.demo-banner')
             )
             ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn () => view('filament.components.whatsapp-disconnected-banner')
+            )
+            ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
                 fn () => view('filament.auth.turnstile')
             )
@@ -176,6 +180,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                CheckSecurityAccessRules::class,
                 EnsurePasswordIsChanged::class,
             ])
             ->tenantMiddleware([

@@ -46,17 +46,48 @@ class ManagePayables extends ManageRecords
         ];
     }
 
+    public function getDefaultActiveTab(): string|int|null
+    {
+        return 'current_month';
+    }
+
     public function getTabs(): array
     {
         $tenantId = Filament::getTenant()?->getKey();
         $today = Carbon::today();
+        [$weekStart, $weekEnd] = Payable::weekRange($today);
+        [$monthStart, $monthEnd] = Payable::monthRange($today);
 
         $baseTenantQuery = fn () => Payable::query()->where('barbershop_id', $tenantId ?? 0);
 
         return [
-            'all' => Tab::make('Todas')
-                ->icon('heroicon-m-squares-2x2')
-                ->badge(fn (): int => $baseTenantQuery()->count()),
+            'current_month' => Tab::make('Mês Atual')
+                ->icon('heroicon-m-calendar-days')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                    ->whereDate('due_date', '>=', $monthStart->toDateString())
+                    ->whereDate('due_date', '<=', $monthEnd->toDateString())
+                )
+                ->badge(fn (): int => $baseTenantQuery()
+                    ->whereDate('due_date', '>=', $monthStart->toDateString())
+                    ->whereDate('due_date', '<=', $monthEnd->toDateString())
+                    ->count()
+                )
+                ->badgeColor('primary'),
+
+            'this_week' => Tab::make('Esta Semana')
+                ->icon('heroicon-m-calendar')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                    ->where('status', 'pending')
+                    ->whereDate('due_date', '>=', $weekStart->toDateString())
+                    ->whereDate('due_date', '<=', $weekEnd->toDateString())
+                )
+                ->badge(fn (): int => $baseTenantQuery()
+                    ->where('status', 'pending')
+                    ->whereDate('due_date', '>=', $weekStart->toDateString())
+                    ->whereDate('due_date', '<=', $weekEnd->toDateString())
+                    ->count()
+                )
+                ->badgeColor('info'),
 
             'today' => Tab::make('Hoje')
                 ->icon('heroicon-m-clock')
@@ -102,6 +133,10 @@ class ManagePayables extends ManageRecords
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', 'paid'))
                 ->badge(fn (): int => $baseTenantQuery()->where('status', 'paid')->count())
                 ->badgeColor('success'),
+
+            'all' => Tab::make('Todas')
+                ->icon('heroicon-m-squares-2x2')
+                ->badge(fn (): int => $baseTenantQuery()->count()),
         ];
     }
 }

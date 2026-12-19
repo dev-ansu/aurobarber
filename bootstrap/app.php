@@ -139,7 +139,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json(['status' => 'refresh_required'], 200);
             } elseif ($request->hasHeader('X-Livewire') && (str_contains($e->getMessage(), 'Undefined array key "children"') || str_contains($e->getMessage(), 'Undefined array key "locale"') || str_contains($e->getMessage(), 'Livewire requests'))) {
                 return response()->json(['status' => 'refresh_required'], 200);
-            } elseif ($e->getMessage() !== '') {
+            } elseif (app()->isLocal() && $e->getMessage() !== '') {
                 $cleanMsg = strip_tags($e->getMessage());
                 if (mb_strlen($cleanMsg) <= 180 && ! str_contains($cleanMsg, 'SQLSTATE') && ! str_contains($cleanMsg, 'vendor/')) {
                     $message = $cleanMsg;

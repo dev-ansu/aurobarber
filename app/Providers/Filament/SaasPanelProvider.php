@@ -135,6 +135,7 @@ class SaasPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                CheckSecurityAccessRules::class,
                 EnsurePasswordIsChanged::class,
             ]);
     }

@@ -71,6 +71,7 @@ class WhatsAppAutomationPage extends Page implements HasForms
             'whatsapp_send_rating' => (bool) $shop->whatsapp_send_rating,
             'whatsapp_auto_birthday' => (bool) $shop->whatsapp_auto_birthday,
             'whatsapp_daily_owner_summary' => (bool) $shop->whatsapp_daily_owner_summary,
+            'whatsapp_daily_finance_alert' => (bool) $shop->whatsapp_daily_finance_alert,
             'allow_client_self_service' => (bool) $shop->allow_client_self_service,
             'client_cancel_min_hours' => max(0, (int) ($shop->client_cancel_min_hours ?? 2)),
             'whatsapp_confirmation_template' => $shop->whatsapp_confirmation_template ?: Barbershop::defaultConfirmationTemplate(),
@@ -140,6 +141,11 @@ class WhatsAppAutomationPage extends Page implements HasForms
                                         Toggle::make('whatsapp_daily_owner_summary')
                                             ->label('Resumo diário automático para o dono (21h)')
                                             ->helperText('Envia no WhatsApp do proprietário o fechamento do dia: atendimentos concluídos, faltas, faturamento e saldo do caixa.')
+                                            ->default(false)
+                                            ->columnSpanFull(),
+                                        Toggle::make('whatsapp_daily_finance_alert')
+                                            ->label('Alerta matinal de contas e estoque baixo (08h)')
+                                            ->helperText('Avisa no WhatsApp do proprietário quando houver contas vencendo no dia, contas em atraso ou produtos com estoque baixo.')
                                             ->default(false)
                                             ->columnSpanFull(),
                                     ])
@@ -434,6 +440,7 @@ class WhatsAppAutomationPage extends Page implements HasForms
             'whatsapp_send_rating' => (bool) ($state['whatsapp_send_rating'] ?? true),
             'whatsapp_auto_birthday' => (bool) ($state['whatsapp_auto_birthday'] ?? false),
             'whatsapp_daily_owner_summary' => (bool) ($state['whatsapp_daily_owner_summary'] ?? false),
+            'whatsapp_daily_finance_alert' => (bool) ($state['whatsapp_daily_finance_alert'] ?? false),
             'allow_client_self_service' => (bool) ($state['allow_client_self_service'] ?? true),
             'client_cancel_min_hours' => max(0, min(72, (int) ($state['client_cancel_min_hours'] ?? 2))),
             'whatsapp_confirmation_template' => trim((string) ($state['whatsapp_confirmation_template'] ?? Barbershop::defaultConfirmationTemplate())),
