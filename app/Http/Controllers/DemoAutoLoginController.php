@@ -77,10 +77,11 @@ class DemoAutoLoginController extends Controller
         $request->session()->regenerate();
 
         $currentHost = strtolower(trim(explode(':', $request->getHost())[0]));
+        $request->session()->forget('url.intended');
         $request->session()->put([
             'auth_session_host' => $currentHost,
             'auth_session_user_id' => $demoUser->getKey(),
-            'active_tenant_id' => $barbershop->getKey(),
+            'aurobarber.active_tenant_id' => $barbershop->getKey(),
         ]);
 
         return redirect()

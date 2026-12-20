@@ -1,5 +1,11 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-19 — Blindagem de Isolamento Demo & Sessão Multi-Tenant
+
+- **Trava absoluta para contas Demo (`User::canAccessTenant()` e `getTenants()`):** contas `isDemoAccount()` agora são restritas exclusivamente a barbearias `isDemo()` no servidor, negando acesso a qualquer barbearia real mesmo em caso de vínculo acidental na tabela `public.barbershop_user`; `SeedDemoBarbershopCommand` passa a usar `sync()` exclusivo na barbearia demo.
+- **Sessão & Middleware:** adicionado `ValidateTenantSessionBinding` ao `authMiddleware` de `AdminPanelProvider` e corrigida a chave de sessão em `DemoAutoLoginController` (`aurobarber.active_tenant_id` + limpeza de `url.intended`).
+- Adicionado teste de regressão em `tests/Feature/Aurobarber/DemoEnvironmentTest.php`.
+
 ## 2026-12-19 — Identidade Visual Oficial Aurosoft / AuroBarber Centralizada
 
 - Criado `config/brand.php` (fonte única de verdade com caminhos em `public/brand/` e `asset_version` para cache-busting) e `resources/views/components/brand-logo.blade.php` (`variant="icon|product|company"`).

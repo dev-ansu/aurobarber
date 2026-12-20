@@ -96,6 +96,15 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return Barbershop::query()->get();
         }
 
+        if ($this->isDemoAccount()) {
+            $demoSlug = strtolower(trim((string) config('demo.slug', 'demo')));
+
+            return Barbershop::query()
+                ->where('is_active', true)
+                ->where('slug', $demoSlug)
+                ->get();
+        }
+
         return Barbershop::query()
             ->where('is_active', true)
             ->where(function ($query): void {
@@ -114,6 +123,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
         if ($this->role === 'master_admin') {
             return true;
+        }
+
+        // Contas de demonstração só podem acessar exclusivamente a barbearia demo
+        if ($this->isDemoAccount()) {
+            return $tenant->isDemo();
         }
 
         return $this->barbershops()->where('barbershops.id', $tenant->id)->exists()

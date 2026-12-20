@@ -202,9 +202,12 @@ class SeedDemoBarbershopCommand extends Command
             $barbershop->forceFill(['owner_id' => $ownerUser->id])->save();
         }
 
-        $barbershop->users()->syncWithoutDetaching([
-            $ownerUser->id => ['role' => 'owner', 'is_primary' => true],
-            $barberUser->id => ['role' => 'barber', 'is_primary' => false],
+        // Garante que contas demo nunca fiquem vinculadas a nenhuma outra barbearia
+        $ownerUser->barbershops()->sync([
+            $barbershop->id => ['role' => 'owner', 'is_primary' => true],
+        ]);
+        $barberUser->barbershops()->sync([
+            $barbershop->id => ['role' => 'barber', 'is_primary' => false],
         ]);
 
         if ($isReset) {

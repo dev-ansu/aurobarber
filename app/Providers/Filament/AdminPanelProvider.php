@@ -10,6 +10,7 @@ use App\Http\Middleware\CheckSecurityAccessRules;
 use App\Http\Middleware\EnsureBarbershopLicenseIsValid;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\ResolveTenantSchema;
+use App\Http\Middleware\ValidateTenantSessionBinding;
 use App\Models\Barbershop;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -206,6 +207,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 CheckSecurityAccessRules::class,
+                ValidateTenantSessionBinding::class,
                 EnsurePasswordIsChanged::class,
             ])
             ->tenantMiddleware([

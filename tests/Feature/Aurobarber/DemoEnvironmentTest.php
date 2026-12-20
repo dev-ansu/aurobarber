@@ -16,6 +16,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\EvolutionApiService;
 use App\Services\WhatsAppNotificationService;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -184,4 +185,34 @@ it('aplica travas anti-abuso para conta demo, filiais, usuarios e comprovantes S
     // Nao pode enviar comprovante PIX para a barbearia demo
     $this->post('/admin/demo/assinatura/comprovante')
         ->assertForbidden();
+});
+
+it('impede absolutamente que conta demo acesse qualquer outra barbearia real mesmo com vinculo acidental', function () {
+    $this->artisan('aurobarber:seed-demo-barbershop --reset')
+        ->assertSuccessful();
+
+    $marinho = Barbershop::create([
+        'name' => 'Barbearia Marinho',
+        'slug' => 'marinho',
+        'schema_name' => 'tenant_marinho',
+        'is_active' => true,
+        'license_status' => 'active',
+        'license_expires_at' => now()->addMonths(6),
+    ]);
+
+    $demoOwner = User::query()->where('email', config('demo.owner_email'))->firstOrFail();
+
+    // Mesmo forçando um vínculo acidental no pivot barbershop_user, canAccessTenant DEVE negar
+    $demoOwner->barbershops()->syncWithoutDetaching([$marinho->id => ['role' => 'owner']]);
+
+    expect($demoOwner->canAccessTenant($marinho))->toBeFalse();
+
+    $adminPanel = Filament::getPanel('admin');
+    $tenants = collect($demoOwner->getTenants($adminPanel))->pluck('slug')->all();
+    expect($tenants)->toBe(['demo']);
+
+    // Tentar acessar /admin/marinho estando logado como demo desconecta a sessão por segurança
+    $this->actingAs($demoOwner)
+        ->get('/admin/marinho')
+        ->assertRedirect('/admin/login');
 });
