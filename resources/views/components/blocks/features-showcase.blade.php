@@ -94,10 +94,12 @@
         ],
     ];
 
-    $rawFeatures = ! empty($data['features']) && is_array($data['features']) ? $data['features'] : $defaultTabs;
+    $cmsFeatures = ! empty($data['features']) && is_array($data['features']) ? $data['features'] : [];
+    $cmsHasAnyImage = collect($cmsFeatures)->contains(fn (mixed $item): bool => is_array($item) && filled($item['image'] ?? null));
+    $rawFeatures = $cmsHasAnyImage ? $cmsFeatures : $defaultTabs;
 
-    $tabs = collect($rawFeatures)->values()->map(function (array $item, int $index): array {
-        $rawImage = (string) ($item['image'] ?? '');
+    $tabs = collect($rawFeatures)->values()->map(function (array $item, int $index) use ($defaultTabs): array {
+        $rawImage = (string) ($item['image'] ?? ($defaultTabs[$index]['image'] ?? ''));
         $resolvedImage = null;
 
         if ($rawImage !== '') {
