@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Models\Role;
+use App\Services\RolePreviewService;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -33,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
         putenv('TEMP='.$tempDir);
         $_ENV['TMP'] = $tempDir;
         $_ENV['TEMP'] = $tempDir;
+        $this->app->singleton(RolePreviewService::class);
     }
 
     public function boot(): void
@@ -40,6 +42,28 @@ class AppServiceProvider extends ServiceProvider
         Blade::anonymousComponentPath(resource_path('views'), '');
 
         Gate::before(function ($user, string $ability, array $arguments = []): ?bool {
+            $tenant = filament()->getTenant();
+            $previewService = app(RolePreviewService::class);
+            $previewRole = $tenant instanceof Barbershop
+                ? $previewService->activeRole($user, $tenant)
+                : null;
+
+            if ($previewRole instanceof Role) {
+                $subject = $arguments[0] ?? null;
+
+                // Se for uma checagem de permissão Spatie/Shield (sem model como argumento ou com ':'), avalia estritamente no cargo em preview
+                if ($arguments === [] || str_contains($ability, ':')) {
+                    if ($previewRole->name === 'barber' && $subject instanceof Appointment) {
+                        return true;
+                    }
+
+                    return $previewService->hasPermission($previewRole, $ability);
+                }
+
+                // Se for uma ação de Policy (viewAny, create, update, delete com Model), delega para a Policy que checará a permissão no passo acima
+                return null;
+            }
+
             if ($user->role === 'master_admin') {
                 return true;
             }
@@ -50,7 +74,6 @@ class AppServiceProvider extends ServiceProvider
                 return null;
             }
 
-            $tenant = filament()->getTenant();
             if ($user->role === 'owner' && $tenant instanceof Barbershop) {
                 return $user->canAccessTenant($tenant);
             }

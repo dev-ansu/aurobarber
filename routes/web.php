@@ -18,6 +18,7 @@ use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Providers\Filament\SaasPanelProvider;
 use App\Rules\Turnstile;
+use App\Services\RolePreviewService;
 use App\Services\TenantService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -88,6 +89,18 @@ Route::get('/pwa/manifest.webmanifest', [MobileAppController::class, 'panelManif
     ->name('pwa.manifest.panel');
 
 // 1.1 Captura de Leads Comerciais da Landing Page (Blindada com Turnstile + Honeypot + Rate Limit)
+Route::post('/admin/role-preview/stop', function (Request $request, RolePreviewService $rolePreview) {
+    $tenantId = (int) session()->get(RolePreviewService::SESSION_TENANT_KEY, 0);
+    $rolePreview->stop();
+
+    $tenant = $tenantId > 0 ? Barbershop::query()->find($tenantId) : null;
+    if ($tenant) {
+        return redirect()->to("/admin/{$tenant->slug}");
+    }
+
+    return redirect()->to('/admin');
+})->middleware('auth')->name('admin.role-preview.stop');
+
 Route::post('/landing/lead', [LandingLeadController::class, 'store'])
     ->middleware('throttle:landing-leads')
     ->name('landing.lead.store');

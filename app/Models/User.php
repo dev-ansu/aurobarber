@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\UsesPublicSchema;
+use App\Services\RolePreviewService;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -173,6 +174,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      */
     public function isRestrictedBarber(): bool
     {
+        $previewRole = app(RolePreviewService::class)->activeRole($this);
+        if ($previewRole !== null) {
+            return $previewRole->name === 'barber';
+        }
+
         if (in_array($this->role, ['master_admin', 'owner'], true)) {
             return false;
         }

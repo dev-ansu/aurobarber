@@ -96,6 +96,10 @@ class AdminPanelProvider extends PanelProvider
                 fn () => view('components.google-tag')
             )
             ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn () => view('filament.partials.role-preview-banner')
+            )
+            ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 function (): HtmlString {
                     $tenant = filament()->getTenant();
