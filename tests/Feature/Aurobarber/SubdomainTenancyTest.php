@@ -104,7 +104,13 @@ test('acesso a /admin e /painel no subdomínio da barbearia redireciona com 301 
         ->assertRedirect("https://marinho.aurobarber.com.br/{$shop->id}");
 
     $this->get('https://marinho.aurobarber.com.br/login')
-        ->assertOk();
+        ->assertOk()
+        ->assertDontSee('Testar painel em 1 clique (Demonstração)')
+        ->assertDontSee('Ainda não tem conta?');
+
+    $this->get('https://aurobarber.com.br/login')
+        ->assertOk()
+        ->assertSee('Testar painel em 1 clique (Demonstração)');
 });
 
 test('domínio legado barber.aurosoft.com.br/marinho continua 100% funcional em paralelo', function () {

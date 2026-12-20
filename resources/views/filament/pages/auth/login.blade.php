@@ -5,6 +5,10 @@
     $renderHookScopes = $this->getRenderHookScopes();
     $isSaas = $this->isSaasPanel();
     $isMfa = $this->isMultiFactorStep();
+    $hostTenant = (app()->bound('tenant_resolved_from_host') && app('tenant_resolved_from_host') === true && app()->bound('current_tenant_barbershop'))
+        ? app('current_tenant_barbershop')
+        : null;
+    $isRealTenantSubdomain = $hostTenant instanceof \App\Models\Barbershop && ! $hostTenant->isDemo();
 
     $highlights = $isSaas
         ? [
@@ -241,7 +245,7 @@
                     {{ $this->content }}
                 </div>
 
-                @if (! $isSaas && ! $isMfa)
+                @if (! $isSaas && ! $isMfa && ! $isRealTenantSubdomain)
                     <div class="mt-4 border-t border-slate-200/80 dark:border-slate-800 pt-3.5 text-center text-xs text-slate-600 dark:text-slate-400 space-y-2">
                         <div>
                             Ainda não tem conta?
