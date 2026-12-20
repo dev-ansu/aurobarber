@@ -126,44 +126,45 @@
                 {{-- COLUNA PRINCIPAL (ESQUERDA — 8 COLS) --}}
                 <div class="lg:col-span-8 min-w-0">
                     {{-- CABEÇALHO + BANNER HERO DA BARBEARIA --}}
-                    <div class="rounded-3xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-xl mb-6">
-                        <div class="p-5 sm:p-8 relative overflow-hidden"
+                    <div class="mb-5 overflow-hidden rounded-3xl border border-slate-800/90 bg-slate-900/70 shadow-xl sm:mb-6">
+                        <div class="relative overflow-hidden p-4 sm:p-7"
                              @if ($resolvedBannerUrl)
-                                 style="background-image: linear-gradient(to bottom, rgba(2, 6, 23, 0.72), rgba(2, 6, 23, 0.94)), url('{{ $resolvedBannerUrl }}'); background-size: cover; background-position: center;"
+                                 style="background-image: linear-gradient(to bottom, rgba(2, 6, 23, 0.58), rgba(2, 6, 23, 0.96)), url('{{ $resolvedBannerUrl }}'); background-size: cover; background-position: center;"
                              @endif>
-                            <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-48 w-96 rounded-full bg-brand/20 blur-3xl opacity-50"></div>
+                            <div class="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-brand/20 opacity-50 blur-3xl"></div>
 
-                            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                <div class="flex items-center gap-4 min-w-0">
+                            <div class="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex items-start gap-3.5 sm:items-center sm:gap-4 min-w-0">
                                     @if ($resolvedLogoUrl)
-                                        <img src="{{ $resolvedLogoUrl }}" alt="{{ $barbershop->name }}" class="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 border-brand/50 shadow-lg shrink-0" />
+                                        <img src="{{ $resolvedLogoUrl }}" alt="{{ $barbershop->name }}" class="h-14 w-14 shrink-0 rounded-2xl border-2 border-brand/50 object-cover shadow-lg sm:h-20 sm:w-20" />
                                     @else
-                                        <div class="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-brand text-slate-950 flex items-center justify-center font-black text-3xl shadow-lg shrink-0">
-                                            💈
-                                        </div>
+                                        <img src="{{ asset(config('brand.assets.icon_svg', 'brand/icon.svg')).'?v='.config('brand.asset_version', '1') }}" alt="{{ $barbershop->name }}" class="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-lg sm:h-20 sm:w-20" />
                                     @endif
 
-                                    <div class="min-w-0">
+                                    <div class="min-w-0 flex-1">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <h2 class="text-xl sm:text-2xl font-black text-white truncate">{{ $barbershop->name }}</h2>
+                                            <h2 class="truncate text-lg font-black tracking-tight text-white sm:text-2xl">{{ $barbershop->name }}</h2>
                                             @if ($ratingAverage !== null)
-                                                <button type="button" @click="activeTab = 'avaliacoes'" class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-xs font-black text-amber-300 hover:bg-amber-500/25 transition cursor-pointer">
+                                                <button type="button" @click="activeTab = 'avaliacoes'" class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-black text-amber-300 transition hover:bg-amber-500/25">
                                                     <span>★</span>
                                                     <span>{{ number_format($ratingAverage, 1, ',', '.') }}</span>
                                                     <span class="font-medium text-amber-200/70">({{ $ratingCount }})</span>
                                                 </button>
                                             @endif
                                         </div>
-                                        <p class="text-xs sm:text-sm text-slate-300 mt-1 line-clamp-2">
+                                        <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
                                             {{ $barbershop->headline ?: 'Agende seu horário online em segundos, escolha seu barbeiro e garanta seu atendimento sem filas.' }}
                                         </p>
-                                        <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
-                                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold {{ $isOpenNow ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800/90 text-slate-400 border border-slate-700' }}">
-                                                <span class="h-1.5 w-1.5 rounded-full {{ $isOpenNow ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500' }}"></span>
-                                                {{ $isOpenNow ? 'Aberto agora' : 'Fechado no momento' }}
+                                        <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold {{ $isOpenNow ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-300' : 'border border-slate-700 bg-slate-800/90 text-slate-400' }}">
+                                                <span class="h-1.5 w-1.5 rounded-full {{ $isOpenNow ? 'animate-pulse bg-emerald-400' : 'bg-slate-500' }}"></span>
+                                                {{ $isOpenNow ? 'Aberto agora' : 'Fechado' }}
+                                            </span>
+                                            <span class="inline-flex items-center rounded-full border border-slate-700/80 bg-slate-800/80 px-2.5 py-0.5 text-slate-300">
+                                                {{ $openStart }} – {{ $openEnd }}
                                             </span>
                                             @if ($barbershop->city)
-                                                <span class="inline-flex items-center gap-1 rounded-full bg-slate-800/80 border border-slate-700/80 px-2.5 py-0.5 text-slate-300">
+                                                <span class="hidden items-center gap-1 rounded-full border border-slate-700/80 bg-slate-800/80 px-2.5 py-0.5 text-slate-300 sm:inline-flex">
                                                     📍 {{ $barbershop->city }}
                                                 </span>
                                             @endif
@@ -171,20 +172,45 @@
                                     </div>
                                 </div>
 
-                                <div class="flex sm:flex-col items-stretch sm:items-end gap-2 shrink-0">
+                                <div class="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
                                     <button
                                         type="button"
                                         @click="activeTab = 'servicos'; $nextTick(() => document.getElementById('vitrine-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
-                                        class="flex-1 sm:flex-none rounded-2xl bg-brand hover:brightness-110 text-slate-950 font-black text-xs uppercase tracking-wider px-5 py-3 transition shadow-lg shadow-amber-500/20 cursor-pointer text-center"
+                                        class="w-full cursor-pointer rounded-2xl bg-brand px-5 py-3 text-center text-xs font-black uppercase tracking-wider text-slate-950 shadow-lg shadow-amber-500/20 transition hover:brightness-110 active:scale-[0.98] sm:w-auto"
                                     >
                                         Agendar agora
                                     </button>
                                 </div>
                             </div>
+
+                            {{-- Atalhos rápidos mobile estilo App Nativo (sem sobrecarregar o header) --}}
+                            <div class="relative z-10 mt-3.5 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:hidden">
+                                @if (Route::has('app.barbershop'))
+                                    <a href="{{ route('app.barbershop', ['slug' => $barbershop->slug]) }}"
+                                       class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-bold text-amber-300 active:scale-95">
+                                        <span>📲</span>
+                                        <span>Abrir App</span>
+                                    </a>
+                                @endif
+                                @if ($mapsUrl)
+                                    <a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer"
+                                       class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-2 text-[11px] font-bold text-slate-200 active:scale-95">
+                                        <span>📍</span>
+                                        <span>Como chegar</span>
+                                    </a>
+                                @endif
+                                @if ($instagramUrl)
+                                    <a href="{{ $instagramUrl }}" target="_blank" rel="noopener noreferrer"
+                                       class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-2 text-[11px] font-bold text-slate-200 active:scale-95">
+                                        <span>📸</span>
+                                        <span>Instagram</span>
+                                    </a>
+                                @endif
+                            </div>
                         </div>
 
                         {{-- BARRA DE ABAS DE NAVEGAÇÃO (SERVIÇOS | PRODUTOS | PROFISSIONAIS | CLUBE | AVALIAÇÕES) --}}
-                        <div id="vitrine-tabs" class="border-t border-slate-800/90 bg-slate-950/60 px-3 sm:px-5 overflow-x-auto">
+                        <div id="vitrine-tabs" class="overflow-x-auto border-t border-slate-800/90 bg-slate-950/70 px-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-5">
                             <nav class="flex items-center gap-1 sm:gap-2 min-w-max" aria-label="Seções da barbearia">
                                 <button
                                     type="button"

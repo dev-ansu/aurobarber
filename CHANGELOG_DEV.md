@@ -2,6 +2,9 @@
 
 ## 2026-12-20 — PWA Nível App Nativo, Ícones White-Label (`brand/icon.svg`) & Redesign Mobile-First (Dashboard, Agenda e Caixa)
 
+- **PDV Mobile-First & Redesign do Header/Hero da Vitrine Pública:**
+  - Evoluído `resources/views/filament/pages/product-pos-page.blade.php` para experiência mobile-first com abas `Produtos | Carrinho`, barra flutuante de checkout acima da bottom nav, grade 2×2 de produtos com foto, chips horizontais de categoria, botões táteis maiores (`h-9 w-9`) e histórico de vendas em cartões mobile sem rolagem horizontal.
+  - Redesenhado `resources/views/components/barbershop-header.blade.php` (header limpo e sem compressão no celular, com safe-area iOS, ícone SVG do WhatsApp e modal de instalação em estilo Bottom Sheet) e evoluído o Hero Banner de `resources/views/barbershop-public.blade.php` com atalhos rápidos mobile (*Abrir App*, *Como chegar*, *Instagram*) e abas sem scrollbar visível.
 - **Migração do Painel para Subdomínio `{slug}.aurobarber.com.br/{id}` + `/login` direto + 301 + Anti-IDOR + SSO Assinado (30s):**
   - Migrado `AdminPanelProvider` para `->path('')->tenant(Barbershop::class)` com `Route::pattern('tenant', '[0-9]+')` em `AppServiceProvider` (usando ID numérico direto da unidade no padrão Aurosoft, sem prefixo `/painel`, preservando `GET /` para landing/vitrine e `GET /login` direto no Filament) e redirecionamentos permanentes `301` de `/admin*` e `/painel*` para `$shop->panelUrl(...)`.
   - Criados `Barbershop::panelUrl()` / `loginUrl()`, `App\Services\TenantSsoService` e `App\Http\Controllers\TenantSwitchSsoController` (`/trocar-unidade/{barbershopId}` + `/sso/{token}` assinado de uso único com TTL 30s) para troca instantânea entre unidades pelo `master_admin` (`BarbershopResource`) ou donos multi-unidades mantendo cookies `host-only` isolados por subdomínio.
