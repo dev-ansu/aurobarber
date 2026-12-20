@@ -121,6 +121,17 @@ Route::get('/painel/force-password-change', fn () => redirect('/force-password-c
 // 1. Landing Page Principal Dinâmica (CMS AuroBarber SaaS)
 Route::get('/', [DynamicPageController::class, 'show'])->name('home');
 
+Route::get('/robots.txt', function () {
+    $path = public_path('robots.txt');
+    $content = is_file($path)
+        ? (string) file_get_contents($path)
+        : "User-agent: *\nAllow: /\n";
+
+    return response($content, 200, [
+        'Content-Type' => 'text/plain; charset=UTF-8',
+    ]);
+});
+
 // 1.0 Diretório Público de Barbearias Parceiras (Nome, Cidade e Proximidade GPS)
 Route::get('/buscar', [BarbershopDirectoryController::class, 'index'])
     ->middleware('throttle:60,1')

@@ -2,7 +2,12 @@ User-agent: *
 Allow: /
 
 Disallow: /admin/
+Disallow: /painel/
 Disallow: /saas/
-Disallow: /app/
+Disallow: /login
+Disallow: /sso/
+Disallow: /trocar-unidade/
+Disallow: /avaliar-aurobarber/
+Disallow: /livewire/
 
-Sitemap: https://barber.aurosoft.com.br/sitemap.xml
+Sitemap: https://aurobarber.com.br/sitemap.xml
