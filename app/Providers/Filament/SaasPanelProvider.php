@@ -22,6 +22,7 @@ use App\Filament\Saas\Resources\Payments\SaasPaymentSubmissionResource;
 use App\Filament\Saas\Resources\PlanChangeRequests\SaasPlanChangeRequestResource;
 use App\Filament\Saas\Resources\SaasPaymentReceipts\SaasPaymentReceiptResource;
 use App\Filament\Saas\Resources\SaasPlans\SaasPlanResource;
+use App\Filament\Saas\Resources\SatisfactionSurveys\SaasSatisfactionSurveyResource;
 use App\Filament\Saas\Resources\SecurityAccessRules\SecurityAccessRuleResource;
 use App\Http\Middleware\CheckSecurityAccessRules;
 use App\Http\Middleware\EnsurePasswordIsChanged;
@@ -176,6 +177,7 @@ class SaasPanelProvider extends PanelProvider
                 SaasPlanResource::class,
                 PageResource::class,
                 LandingLeadResource::class,
+                SaasSatisfactionSurveyResource::class,
                 SaasPaymentSubmissionResource::class,
                 SaasPaymentReceiptResource::class,
                 SaasPlanChangeRequestResource::class,
