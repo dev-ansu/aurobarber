@@ -369,7 +369,13 @@ class ProductResource extends Resource
                     ->label('Produto')
                     ->weight('bold')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn (Product $record): string => match ($record->category) {
+                        'bar' => '🍺 Bar & Bebidas',
+                        'cosmetico' => '💈 Cosméticos',
+                        'insumo' => '🪒 Insumo Interno',
+                        default => '📦 Outros',
+                    }),
 
                 TextColumn::make('category')
                     ->label('Categoria')
@@ -385,11 +391,13 @@ class ProductResource extends Resource
                         'cosmetico' => 'info',
                         'insumo' => 'gray',
                         default => 'primary',
-                    }),
+                    })
+                    ->visibleFrom('md'),
 
                 TextColumn::make('price')
                     ->label('Preço de Venda')
                     ->money('BRL')
+                    ->weight('bold')
                     ->sortable(),
 
                 TextColumn::make('stock_quantity')
@@ -401,12 +409,14 @@ class ProductResource extends Resource
 
                 IconColumn::make('is_active')
                     ->label('Ativo')
-                    ->boolean(),
+                    ->boolean()
+                    ->visibleFrom('md'),
 
                 IconColumn::make('show_on_public_page')
                     ->label('Vitrine')
                     ->boolean()
-                    ->toggleable(),
+                    ->toggleable()
+                    ->visibleFrom('lg'),
             ])
             ->actions([
                 Action::make('vender_avulso')

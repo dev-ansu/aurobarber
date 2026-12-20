@@ -3,17 +3,17 @@
         $entries = $this->entries;
     @endphp
 
-    <div class="space-y-6">
+    <div class="space-y-4 sm:space-y-6">
         <x-filament::section>
-            <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
                 <div>
-                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">Clientes aguardando vaga</h2>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    <h2 class="text-base font-bold text-gray-950 dark:text-white">Clientes aguardando vaga</h2>
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400 sm:text-sm">
                         Quando um horário abrir por cancelamento, avise o próximo cliente da fila em 1 clique.
                     </p>
                 </div>
 
-                <div class="inline-flex flex-wrap items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">
+                <div class="auro-no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:rounded-lg sm:bg-gray-100 sm:p-1 sm:dark:bg-white/5">
                     @foreach ([
                         'waiting' => 'Aguardando',
                         'notified' => 'Avisados',
@@ -22,6 +22,7 @@
                     ] as $key => $label)
                         <x-filament::button
                             size="xs"
+                            class="shrink-0"
                             :color="$statusFilter === $key ? 'primary' : 'gray'"
                             wire:click="$set('statusFilter', '{{ $key }}')"
                         >
@@ -32,8 +33,82 @@
             </div>
         </x-filament::section>
 
-        <section class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <div class="overflow-x-auto">
+        <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+            {{-- Cartões Mobile-First sem rolagem horizontal --}}
+            <div class="divide-y divide-gray-200 dark:divide-white/10 sm:hidden">
+                @forelse ($entries as $entry)
+                    @php
+                        $statusColor = match ($entry->status) {
+                            'waiting' => 'warning',
+                            'notified' => 'info',
+                            'booked' => 'success',
+                            default => 'gray',
+                        };
+                        $statusLabel = match ($entry->status) {
+                            'waiting' => 'Aguardando',
+                            'notified' => 'Avisado',
+                            'booked' => 'Agendado',
+                            'cancelled' => 'Cancelado',
+                            default => ucfirst((string) $entry->status),
+                        };
+                    @endphp
+                    <article class="space-y-2.5 p-3.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-gray-950 dark:text-white">{{ $entry->client_name }}</p>
+                                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                    {{ $entry->desired_date?->format('d/m/Y') }} · {{ $entry->periodLabel() }} · {{ $entry->maskedPhone() }}
+                                </p>
+                            </div>
+                            <x-filament::badge :color="$statusColor">{{ $statusLabel }}</x-filament::badge>
+                        </div>
+
+                        <div class="text-xs text-gray-600 dark:text-gray-300">
+                            <span class="font-medium">{{ $entry->professional?->display_name ?? 'Qualquer profissional' }}</span>
+                            @if ($entry->service)
+                                <span class="text-gray-400"> · {{ $entry->service->name }}</span>
+                            @endif
+                        </div>
+
+                        @if (in_array($entry->status, ['waiting', 'notified'], true))
+                            <div class="grid grid-cols-3 gap-1.5 border-t border-gray-100 pt-2.5 dark:border-white/10">
+                                <x-filament::button
+                                    size="xs"
+                                    color="success"
+                                    icon="heroicon-m-chat-bubble-left-right"
+                                    class="justify-center"
+                                    wire:click="notifyEntry({{ $entry->id }})"
+                                >
+                                    Avisar
+                                </x-filament::button>
+                                <x-filament::button
+                                    size="xs"
+                                    color="primary"
+                                    class="justify-center"
+                                    wire:click="markBooked({{ $entry->id }})"
+                                >
+                                    Agendou
+                                </x-filament::button>
+                                <x-filament::button
+                                    size="xs"
+                                    color="gray"
+                                    class="justify-center"
+                                    wire:click="cancelEntry({{ $entry->id }})"
+                                >
+                                    Remover
+                                </x-filament::button>
+                            </div>
+                        @endif
+                    </article>
+                @empty
+                    <div class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                        Nenhum cliente na lista de espera para o filtro selecionado.
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- Tabela completa Desktop --}}
+            <div class="hidden overflow-x-auto sm:block">
                 <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/10">
                     <thead class="bg-gray-50 text-xs uppercase tracking-wider text-gray-500 dark:bg-white/5 dark:text-gray-400">
                         <tr>

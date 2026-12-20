@@ -185,7 +185,42 @@
                         <span class="text-xs text-gray-500 dark:text-gray-400">Mude o período acima ou verifique se os cortes já foram marcados como concluídos na Agenda Diária.</span>
                     </div>
                 @else
-                    <div class="overflow-x-auto">
+                    {{-- Cartões Mobile-First: Atendimentos --}}
+                    <div class="divide-y divide-gray-200 dark:divide-white/5 sm:hidden">
+                        @foreach ($appts as $a)
+                            @php
+                                $rate = (float) ($a->commission_rate ?: ($a->professional?->commission_rate ?: 50.0));
+                                $servComm = round(((float) $a->service_price * $rate) / 100, 2);
+                            @endphp
+                            <div class="space-y-1.5 p-3.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-bold text-gray-900 dark:bg-white/10 dark:text-white">{{ $a->scheduled_at->format('d/m H:i') }}</span>
+                                            <span class="truncate text-sm font-bold text-gray-950 dark:text-white">{{ $a->client_name }}</span>
+                                        </div>
+                                        <p class="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
+                                            {{ $a->professional?->display_name }} · {{ $a->services_summary }}
+                                        </p>
+                                    </div>
+                                    <div class="shrink-0 text-right">
+                                        <div class="text-sm font-black text-primary-600 dark:text-primary-400">R$ {{ number_format($servComm, 2, ',', '.') }}</div>
+                                        <div class="text-[11px] text-gray-500 dark:text-gray-400">{{ number_format($a->commission_rate, 0) }}% de R$ {{ number_format($a->service_price, 2, ',', '.') }}</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between pt-0.5">
+                                    <span class="text-[11px] uppercase text-gray-400">{{ $a->payment_method ?: '—' }}</span>
+                                    @if ($a->commission_status === 'paid')
+                                        <x-filament::badge color="success">✓ Pago (#{{ $a->commission_payout_id }})</x-filament::badge>
+                                    @else
+                                        <x-filament::badge color="warning">⏳ Em Aberto</x-filament::badge>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="hidden overflow-x-auto sm:block">
                         <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/5">
                             <thead class="bg-gray-50 dark:bg-white/5">
                                 <tr>
@@ -255,7 +290,35 @@
                         <span class="text-xs text-gray-500 dark:text-gray-400">Vendas registradas no balcão ou durante o corte com comissão atribuída aparecerão aqui.</span>
                     </div>
                 @else
-                    <div class="overflow-x-auto">
+                    {{-- Cartões Mobile-First: Produtos Vendidos --}}
+                    <div class="divide-y divide-gray-200 dark:divide-white/5 sm:hidden">
+                        @foreach ($prodSales as $ps)
+                            <div class="space-y-1.5 p-3.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <span class="block truncate text-sm font-bold text-info-600 dark:text-info-400">{{ $ps->quantity }}x {{ $ps->product?->name ?? 'Produto' }}</span>
+                                        <p class="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
+                                            {{ $ps->created_at->format('d/m H:i') }} · {{ $ps->professional?->display_name }} · {{ $ps->client_name ?: ($ps->appointment?->client_name ?: 'Balcão') }}
+                                        </p>
+                                    </div>
+                                    <div class="shrink-0 text-right">
+                                        <div class="text-sm font-black text-primary-600 dark:text-primary-400">R$ {{ number_format($ps->commission_amount, 2, ',', '.') }}</div>
+                                        <div class="text-[11px] text-gray-500 dark:text-gray-400">{{ number_format($ps->commission_rate, 0) }}% de R$ {{ number_format($ps->total_price, 2, ',', '.') }}</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between pt-0.5">
+                                    <span class="text-[11px] uppercase text-gray-400">{{ $ps->payment_method_label }}</span>
+                                    @if ($ps->commission_status === 'paid')
+                                        <x-filament::badge color="success">✓ Pago (#{{ $ps->commission_payout_id }})</x-filament::badge>
+                                    @else
+                                        <x-filament::badge color="warning">⏳ Em Aberto</x-filament::badge>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="hidden overflow-x-auto sm:block">
                         <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/5">
                             <thead class="bg-gray-50 dark:bg-white/5">
                                 <tr>
@@ -320,7 +383,40 @@
                         <span class="text-xs text-gray-500 dark:text-gray-400">Quando você clicar em "Liquidar Comissões", os comprovantes ficarão salvos aqui.</span>
                     </div>
                 @else
-                    <div class="overflow-x-auto">
+                    {{-- Cartões Mobile-First: Histórico de Fechamentos --}}
+                    <div class="divide-y divide-gray-200 dark:divide-white/5 sm:hidden">
+                        @foreach ($payouts as $p)
+                            <div class="space-y-2 p-3.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-black text-primary-600 dark:text-primary-400">#{{ str_pad($p->id, 5, '0', STR_PAD_LEFT) }}</span>
+                                            <span class="truncate text-sm font-bold text-gray-950 dark:text-white">{{ $p->professional?->display_name }}</span>
+                                        </div>
+                                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                            Pago em {{ $p->paid_at->format('d/m/Y H:i') }} · {{ $p->appointments_count }} corte(s) · {{ $p->products_count }} prod.
+                                        </p>
+                                    </div>
+                                    <span class="shrink-0 text-sm font-black text-success-600 dark:text-success-400">
+                                        R$ {{ number_format($p->total_commission, 2, ',', '.') }}
+                                    </span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 pt-0.5">
+                                    <x-filament::badge color="gray">{{ $p->payment_method_label }}</x-filament::badge>
+                                    <x-filament::button
+                                        size="xs"
+                                        color="gray"
+                                        icon="heroicon-o-printer"
+                                        wire:click="openPrintPayoutModal({{ $p->id }})"
+                                    >
+                                        Recibo
+                                    </x-filament::button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="hidden overflow-x-auto sm:block">
                         <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/5">
                             <thead class="bg-gray-50 dark:bg-white/5">
                                 <tr>

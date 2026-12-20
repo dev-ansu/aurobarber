@@ -138,25 +138,30 @@ class ServiceResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label('Serviço')
                     ->searchable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->description(fn (Service $record): string => "{$record->duration_minutes} min · ".ucfirst((string) ($record->category ?: 'Geral'))),
 
                 Tables\Columns\TextColumn::make('category')
                     ->label('Categoria')
-                    ->badge(),
+                    ->badge()
+                    ->visibleFrom('md'),
 
                 Tables\Columns\TextColumn::make('price')
                     ->label('Preço')
                     ->money('BRL')
+                    ->weight('bold')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('duration_minutes')
                     ->label('Duração')
                     ->suffix(' min')
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
 
                 Tables\Columns\IconColumn::make('is_active')
                     ->label('Ativo')
-                    ->boolean(),
+                    ->boolean()
+                    ->visibleFrom('md'),
             ])
             ->actions([
                 EditAction::make(),

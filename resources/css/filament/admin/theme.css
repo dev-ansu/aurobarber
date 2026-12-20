@@ -217,11 +217,15 @@
             padding-right: 0.75rem;
         }
 
-        /* Espaço inferior garantido para o menu fixo não cobrir conteúdo/botões */
+        /* Espaço inferior garantido para o menu fixo não cobrir conteúdo/botões nem o fim do sidebar */
         .fi-main {
             padding-left: 0.875rem;
             padding-right: 0.875rem;
             padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)) !important;
+        }
+
+        .fi-sidebar-nav {
+            padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px)) !important;
         }
 
         .fi-header {

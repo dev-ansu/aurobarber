@@ -127,21 +127,27 @@ class BarbershopClientResource extends Resource
                     ->weight('bold')
                     ->searchable()
                     ->sortable()
-                    ->description(fn (BarbershopClient $record): ?string => $record->notes ? Str::limit($record->notes, 45) : null),
+                    ->description(fn (BarbershopClient $record): string => collect([
+                        SensitiveClientData::maskPhone($record->phone),
+                        $record->total_visits > 0 ? "{$record->total_visits} corte(s)" : null,
+                        $record->notes ? Str::limit($record->notes, 35) : null,
+                    ])->filter()->implode(' · ')),
 
                 TextColumn::make('phone')
                     ->label('WhatsApp')
                     ->searchable(query: fn (Builder $query, string $search): Builder => app(SensitiveClientDataAccess::class)->canView()
                         ? $query->where('phone_hash', SensitiveClientData::phoneHash($search))
                         : $query->whereRaw('1 = 0'))
-                    ->formatStateUsing(fn (?string $state): string => SensitiveClientData::maskPhone($state)),
+                    ->formatStateUsing(fn (?string $state): string => SensitiveClientData::maskPhone($state))
+                    ->visibleFrom('md'),
 
                 TextColumn::make('total_visits')
                     ->label('Visitas')
                     ->badge()
                     ->color('info')
                     ->formatStateUsing(fn (int $state): string => "{$state} cortes")
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('md'),
 
                 TextColumn::make('loyalty_stamps')
                     ->label('Cartão Fidelidade')
@@ -185,18 +191,21 @@ class BarbershopClientResource extends Resource
 
                         return $days >= $limit ? "⏰ Há {$days} dias (Chamar!)" : "Há {$days} dia(s)";
                     })
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('lg'),
 
                 TextColumn::make('total_spent')
                     ->label('Total Investido')
                     ->money('BRL')
-                    ->sortable(),
+                    ->sortable()
+                    ->visibleFrom('lg'),
 
                 TextColumn::make('birth_date')
                     ->label('Aniversário')
                     ->date('d/m')
                     ->placeholder('—')
-                    ->toggleable(),
+                    ->toggleable()
+                    ->visibleFrom('xl'),
             ])
             ->filters([
                 Filter::make('needs_return')
@@ -246,7 +255,7 @@ class BarbershopClientResource extends Resource
                         $phone = str_starts_with($digits, '55') ? $digits : '55'.$digits;
                         $shop = $record->barbershop;
                         $shopName = $shop?->name ?? 'nossa Barbearia';
-                        $bookingUrl = $shop ? url("/{$shop->slug}") : url('/');
+                        $bookingUrl = $shop ? $shop->publicUrl() : url('/');
                         $days = $record->daysSinceLastVisit();
                         $target = (int) ($shop?->loyalty_target_cuts ?: 10);
 

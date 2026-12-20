@@ -234,7 +234,46 @@
                 </span>
             </div>
 
-            <div class="overflow-x-auto">
+            {{-- Extrato Mobile-First estilo app bancário --}}
+            <div class="divide-y divide-gray-200 dark:divide-white/10 sm:hidden">
+                @forelse ($report['entries'] as $entry)
+                    <div class="space-y-1.5 p-3.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-bold text-gray-950 dark:text-white">{{ $entry['client_or_source'] }}</p>
+                                <p class="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
+                                    {{ $entry['date_formatted'] }} · {{ $entry['description'] }}
+                                </p>
+                            </div>
+                            <span class="shrink-0 text-sm font-black text-success-600 dark:text-success-400">
+                                {{ $money($entry['amount']) }}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                            <div class="flex items-center gap-1.5">
+                                <x-filament::badge :color="$entry['origin_color']">{{ $entry['origin_label'] }}</x-filament::badge>
+                                <x-filament::badge color="gray">{{ $entry['payment_method_label'] }}</x-filament::badge>
+                            </div>
+                            @if (! empty($entry['professional_name']) && $entry['professional_name'] !== '—')
+                                <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $entry['professional_name'] }}</span>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                        Nenhum recebimento encontrado para os filtros selecionados neste período.
+                    </div>
+                @endforelse
+
+                @if ($report['entries_count'] > 0)
+                    <div class="flex items-center justify-between bg-gray-50 px-4 py-3 dark:bg-white/5">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">Total do Período</span>
+                        <span class="text-base font-black text-success-600 dark:text-success-400">{{ $money($report['total_received']) }}</span>
+                    </div>
+                @endif
+            </div>
+
+            <div class="hidden overflow-x-auto sm:block">
                 <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/10">
                     <thead class="bg-gray-50 text-xs uppercase tracking-wider text-gray-500 dark:bg-white/5 dark:text-gray-400">
                         <tr>

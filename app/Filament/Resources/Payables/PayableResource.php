@@ -183,30 +183,38 @@ class PayableResource extends Resource
                     ->label('Despesa')
                     ->searchable()
                     ->sortable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->description(fn (Payable $record): string => collect([
+                        $record->due_date?->format('d/m/Y'),
+                        $record->supplier,
+                    ])->filter()->implode(' · ')),
 
                 TextColumn::make('supplier')
                     ->label('Fornecedor')
                     ->searchable()
                     ->sortable()
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->visibleFrom('md'),
 
                 TextColumn::make('financialType.name')
                     ->label('Categoria Contábil')
                     ->placeholder('—')
                     ->badge()
-                    ->color('gray'),
+                    ->color('gray')
+                    ->visibleFrom('lg'),
 
                 TextColumn::make('amount')
                     ->label('Valor')
                     ->money('BRL')
+                    ->weight('bold')
                     ->sortable(),
 
                 TextColumn::make('due_date')
                     ->label('Vencimento')
                     ->date('d/m/Y')
                     ->sortable()
-                    ->color(fn (Payable $record): string => $record->dueWindowColor()),
+                    ->color(fn (Payable $record): string => $record->dueWindowColor())
+                    ->visibleFrom('md'),
 
                 TextColumn::make('due_window')
                     ->label('Prazo')
@@ -274,7 +282,8 @@ class PayableResource extends Resource
 
                         return $periodLabel;
                     })
-                    ->color(fn (bool $state): string => $state ? 'info' : 'gray'),
+                    ->color(fn (bool $state): string => $state ? 'info' : 'gray')
+                    ->visibleFrom('lg'),
             ])
             ->filters([
                 SelectFilter::make('due_period')

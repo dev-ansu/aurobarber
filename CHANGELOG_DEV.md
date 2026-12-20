@@ -2,6 +2,9 @@
 
 ## 2026-12-20 — PWA Nível App Nativo, Ícones White-Label (`brand/icon.svg`) & Redesign Mobile-First (Dashboard, Agenda e Caixa)
 
+- **Prioridade 1 Mobile-First (Comissões, Lista de Espera, Contas Recebidas, Contas a Pagar, Clientes, Serviços e Produtos):**
+  - Convertidas para cartões mobile-first sem rolagem horizontal (`sm:hidden`, preservando tabelas completas no desktop) as 3 abas de `commissions-page.blade.php`, a fila de `waitlist-page.blade.php` e o extrato de `received-payments-page.blade.php`.
+  - Adaptados `PayableResource`, `BarbershopClientResource` (atualizando também o link WhatsApp para `Barbershop::publicUrl()`), `ServiceResource` e `ProductResource` com colunas responsivas (`visibleFrom`) e subtítulos condensados para leitura confortável no celular.
 - **PDV Mobile-First & Redesign do Header/Hero da Vitrine Pública:**
   - Evoluído `resources/views/filament/pages/product-pos-page.blade.php` para experiência mobile-first com abas `Produtos | Carrinho`, barra flutuante de checkout acima da bottom nav, grade 2×2 de produtos com foto, chips horizontais de categoria, botões táteis maiores (`h-9 w-9`) e histórico de vendas em cartões mobile sem rolagem horizontal.
   - Redesenhado `resources/views/components/barbershop-header.blade.php` (header limpo e sem compressão no celular, com safe-area iOS, ícone SVG do WhatsApp e modal de instalação em estilo Bottom Sheet) e evoluído o Hero Banner de `resources/views/barbershop-public.blade.php` com atalhos rápidos mobile (*Abrir App*, *Como chegar*, *Instagram*) e abas sem scrollbar visível.
