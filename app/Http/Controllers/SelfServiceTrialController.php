@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Mail\TrialVerificationCodeMail;
+use App\Models\SaasPlan;
 use App\Models\User;
 use App\Rules\Turnstile;
 use App\Rules\ValidBrazilianWhatsApp;
@@ -33,7 +34,7 @@ class SelfServiceTrialController extends Controller
 
     private const RESEND_COOLDOWN_SECONDS = 60;
 
-    public function show(): View|RedirectResponse
+    public function show(Request $request): View|RedirectResponse
     {
         if (Auth::check()) {
             $user = Auth::user();
@@ -43,9 +44,14 @@ class SelfServiceTrialController extends Controller
             }
         }
 
+        $selectedPlan = $request->filled('plan')
+            ? SaasPlan::where('is_active', true)->find($request->integer('plan'))
+            : null;
+
         return view('public.trial-signup', [
             'trialDays' => max(1, (int) config('services.saas_master.trial_days', 14)),
             'turnstileSiteKey' => config('services.turnstile.site_key'),
+            'selectedPlan' => $selectedPlan,
         ]);
     }
 

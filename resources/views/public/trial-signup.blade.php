@@ -90,6 +90,21 @@
                 <form method="POST" action="{{ route('trial.signup.store') }}" class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl">
                     @csrf
 
+                    @if (!empty($selectedPlan))
+                        <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Plano selecionado</p>
+                                <p class="text-sm font-bold text-white">{{ $selectedPlan->name }}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-sm font-black text-amber-400">
+                                    R$ {{ number_format((float) $selectedPlan->monthly_price, 2, ',', '.') }}/mês
+                                </span>
+                                <p class="text-[10px] text-slate-400">{{ $trialDays }} dias grátis</p>
+                            </div>
+                        </div>
+                    @endif
+
                     {{-- Honeypot --}}
                     <div class="hidden" aria-hidden="true">
                         <input type="text" name="website_url" tabindex="-1" autocomplete="off" value="" />
