@@ -99,65 +99,157 @@
         <x-landing-navbar :activeBarbershops="$activeBarbershops" />
     <main id="main-content">
         {{-- HERO SECTION --}}
-        <section class="relative hero-glow pt-14 pb-20 sm:pt-24 sm:pb-32 overflow-hidden border-b border-slate-800/80">
-            <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-gradient-to-tr from-amber-500/20 to-emerald-500/10 blur-[130px] rounded-full pointer-events-none"></div>
-
+        <section class="relative pt-12 pb-16 sm:pt-20 sm:pb-24 overflow-hidden border-b border-slate-800/80 bg-slate-950">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="text-center max-w-4xl mx-auto space-y-7">
-                    {{-- Badge de Inovação --}}
-                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold tracking-wide shadow-inner">
-                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                        <span>O Sistema Operacional Completo para Barbearias de Alto Padrão</span>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+                    {{-- Coluna Esquerda: Headline + Copy + CTAs --}}
+                    <div class="lg:col-span-6 text-left space-y-6">
+                        <h1 class="text-3xl sm:text-5xl lg:text-[3.25rem] font-black text-white tracking-tight leading-[1.1]">
+                            Sistema Completo para <span class="text-amber-400">Barbearia e Agendamento Online</span>
+                        </h1>
+
+                        <p class="text-base sm:text-lg text-slate-300 max-w-xl leading-relaxed">
+                            Imagine seu cliente escolhendo o barbeiro preferido, vendo os horários livres e agendando em segundos — sem baixar nada. Enquanto isso, você acompanha comandas, comissões e caixa em tempo real.
+                        </p>
+
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
+                            <button
+                                type="button"
+                                @click="leadModalOpen = true"
+                                class="px-7 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm tracking-wide transition shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+                            >
+                                <span>Quero Implantar Agora</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </button>
+
+                            <a
+                                href="#recursos"
+                                class="px-7 py-3.5 rounded-xl border border-slate-700 hover:border-amber-400/60 bg-slate-900/80 hover:bg-slate-800 text-slate-100 hover:text-amber-300 font-bold text-sm tracking-wide transition flex items-center justify-center active:scale-95"
+                            >
+                                Conhecer os recursos
+                            </a>
+                        </div>
                     </div>
 
-                    {{-- Headline Principal --}}
-                    <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.12]">
-                        Sistema Completo para <span class="text-gradient-gold">Barbearia e Agendamento Online</span>
-                    </h1>
+                    {{-- Coluna Direita: Mockup Composto (Desktop + Mobile) --}}
+                    <div class="lg:col-span-6 relative">
+                        {{-- Desktop Frame --}}
+                        <div class="rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl overflow-hidden ml-6 sm:ml-12">
+                            <div class="flex items-center justify-between px-4 py-2.5 bg-slate-950 border-b border-slate-800">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+                                </div>
+                                <span class="text-[11px] font-mono text-slate-500">aurobarber.com.br/sua-barbearia</span>
+                                <span class="text-[10px] font-bold text-emerald-400">Online</span>
+                            </div>
+                            <div class="p-4 sm:p-5 space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-[11px] text-slate-400">Agenda de Hoje</p>
+                                        <p class="text-sm font-bold text-white">Barbearia Matriz &middot; 14 atendimentos</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 text-xs font-bold">Caixa: R$ 1.280,00</span>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-950/80 border border-slate-800/80 text-xs">
+                                        <div class="flex items-center gap-2.5">
+                                            <span class="font-mono text-amber-400 font-bold">09:30</span>
+                                            <span class="text-slate-200 font-semibold">Carlos Silva</span>
+                                            <span class="text-slate-500 hidden sm:inline">&middot; Corte + Barba</span>
+                                        </div>
+                                        <span class="text-emerald-400 font-semibold">Confirmado</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-950/80 border border-slate-800/80 text-xs">
+                                        <div class="flex items-center gap-2.5">
+                                            <span class="font-mono text-amber-400 font-bold">10:30</span>
+                                            <span class="text-slate-200 font-semibold">Rafael Costa</span>
+                                            <span class="text-slate-500 hidden sm:inline">&middot; Degradê Navalhado</span>
+                                        </div>
+                                        <span class="text-amber-300 font-semibold">Em atendimento</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-950/80 border border-slate-800/80 text-xs">
+                                        <div class="flex items-center gap-2.5">
+                                            <span class="font-mono text-slate-400 font-bold">11:30</span>
+                                            <span class="text-slate-300 font-semibold">Lucas Mendes</span>
+                                            <span class="text-slate-500 hidden sm:inline">&middot; Corte Social</span>
+                                        </div>
+                                        <span class="text-slate-400 font-semibold">Aguardando</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
-                    {{-- Subheadline --}}
-                    <p class="text-base sm:text-lg lg:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed font-normal">
-                        Link exclusivo <strong>White-Label</strong> para seu cliente agendar em 30 segundos sem baixar nada, <strong>comanda com estoque de bar e cosméticos</strong>, <strong>cartão fidelidade automático</strong> e <strong>visão restrita individual</strong> no celular de cada barbeiro.
-                    </p>
+                        {{-- Mobile Frame Sobreposto --}}
+                        <div class="w-48 sm:w-56 rounded-2xl border-2 border-slate-700 bg-slate-950 shadow-2xl overflow-hidden -mt-28 sm:-mt-32 relative z-10">
+                            <div class="px-3 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                                <span class="text-[10px] font-bold text-white">Agendar Horário</span>
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            </div>
+                            <div class="p-3 space-y-2.5">
+                                <div class="text-[11px] font-bold text-amber-400">1. Escolha o serviço</div>
+                                <div class="p-2 rounded-lg bg-slate-900 border border-amber-500/40 flex items-center justify-between text-[11px]">
+                                    <span class="text-white font-semibold">Corte + Barba</span>
+                                    <span class="text-amber-400 font-bold">R$ 75</span>
+                                </div>
+                                <div class="text-[11px] font-bold text-slate-400">2. Horário disponível</div>
+                                <div class="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
+                                    <span class="py-1 text-center rounded bg-slate-900 text-slate-400 border border-slate-800">14:00</span>
+                                    <span class="py-1 text-center rounded bg-amber-500 text-slate-950 font-bold">14:30</span>
+                                    <span class="py-1 text-center rounded bg-slate-900 text-slate-400 border border-slate-800">15:00</span>
+                                </div>
+                                <div class="pt-1">
+                                    <div class="w-full py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] font-black text-center">
+                                        Confirmar em 30s
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-                    {{-- CTAs Principais --}}
-                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-                        <button
-                            type="button"
-                            @click="leadModalOpen = true"
-                            class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm tracking-wide transition shadow-xl shadow-amber-500/25 flex items-center justify-center gap-2.5 active:scale-95 group cursor-pointer"
-                        >
-                            <span>✂️</span>
-                            <span>Quero Implantar na Minha Barbearia</span>
-                            <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
-                        </button>
-
-                        <a
-                            href="#recursos"
-                            class="w-full sm:w-auto px-8 py-4 rounded-2xl border border-slate-600 hover:border-amber-400/80 bg-slate-800/90 hover:bg-slate-700/90 text-white hover:text-amber-300 font-bold text-sm tracking-wide transition shadow-lg flex items-center justify-center gap-2.5 active:scale-95"
-                        >
-                            <span>🖥️</span>
-                            <span>Ver Demonstração Interativa</span>
-                        </a>
+                {{-- Prova Social: 3 Cards Limpos --}}
+                <div class="mt-14 sm:mt-16 grid grid-cols-1 md:grid-cols-3 gap-5 relative">
+                    <div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-0.5 text-amber-400 text-xs mb-2.5" aria-label="5 de 5 estrelas">
+                                <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span>
+                            </div>
+                            <p class="text-sm text-slate-300 leading-relaxed">
+                                "Antes eu perdia tempo respondendo WhatsApp o dia inteiro. Hoje o cliente agenda sozinho e a comissão fecha sem erro."
+                            </p>
+                        </div>
+                        <div class="text-xs font-bold text-white border-t border-slate-800/80 pt-3">
+                            Barbearia Dom Pedro &middot; <span class="text-slate-400 font-normal">Fortaleza, CE</span>
+                        </div>
                     </div>
 
-                    {{-- Selos de Confiança / Badges de Autoridade --}}
-                    <div class="pt-8 border-t border-slate-800/60 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto text-left">
-                        <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 metric-box-stable">
-                            <div class="text-base sm:text-lg font-black text-amber-400 font-mono">30 seg</div>
-                            <div class="text-[11px] text-slate-400 font-medium mt-0.5">Agendamento Online s/ Senha</div>
+                    <div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-0.5 text-amber-400 text-xs mb-2.5" aria-label="5 de 5 estrelas">
+                                <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span>
+                            </div>
+                            <p class="text-sm text-slate-300 leading-relaxed">
+                                "A comanda com cerveja e pomada integrada no caixa mudou o jogo. Sei exatamente quanto entrou no Pix e no cartão."
+                            </p>
                         </div>
-                        <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 metric-box-stable">
-                            <div class="text-base sm:text-lg font-black text-emerald-400 font-mono">0% Taxa</div>
-                            <div class="text-[11px] text-slate-400 font-medium mt-0.5">100% do Pix e Caixa é Seu</div>
+                        <div class="text-xs font-bold text-white border-t border-slate-800/80 pt-3">
+                            Navalha &amp; Estilo &middot; <span class="text-slate-400 font-normal">São Paulo, SP</span>
                         </div>
-                        <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 metric-box-stable">
-                            <div class="text-base sm:text-lg font-black text-sky-400 font-mono">App PWA</div>
-                            <div class="text-[11px] text-slate-400 font-medium mt-0.5">Instalável no Android & iPhone</div>
+                    </div>
+
+                    <div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-0.5 text-amber-400 text-xs mb-2.5" aria-label="5 de 5 estrelas">
+                                <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span>
+                            </div>
+                            <p class="text-sm text-slate-300 leading-relaxed">
+                                "Cada barbeiro acompanha só a própria agenda no celular. Prático, rápido e com a cara da nossa barbearia."
+                            </p>
                         </div>
-                        <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 metric-box-stable">
-                            <div class="text-base sm:text-lg font-black text-purple-400 font-mono">2FA + 30d</div>
-                            <div class="text-[11px] text-slate-400 font-medium mt-0.5">Segurança & Visão por Barbeiro</div>
+                        <div class="text-xs font-bold text-white border-t border-slate-800/80 pt-3">
+                            Studio Barber Club &middot; <span class="text-slate-400 font-normal">Belo Horizonte, MG</span>
                         </div>
                     </div>
                 </div>
@@ -897,86 +989,80 @@
         {{-- PLANOS DINÂMICOS DO BANCO / CMS --}}
         <x-blocks.pricing-plans :plans="$activeSaasPlans" />
 
-        {{-- FAQ ACORDEÃO --}}
-        <section id="faq" class="py-20 sm:py-28 bg-slate-950 border-b border-slate-800/80">
-            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        {{-- FAQ EM 2 COLUNAS --}}
+        <section id="faq" class="py-16 sm:py-24 bg-slate-950 border-b border-slate-800/80">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center max-w-2xl mx-auto mb-12">
-                    <span class="text-xs font-bold text-amber-400 uppercase tracking-widest">Tire suas dúvidas</span>
-                    <h2 class="text-2xl sm:text-4xl font-black text-white mt-1.5 tracking-tight">Perguntas Frequentes</h2>
+                    <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Perguntas Frequentes</h2>
                 </div>
 
-                <div class="space-y-3">
-                    <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 cursor-pointer" @click="faqOpen = (faqOpen === 1 ? null : 1)">
-                        <div class="flex items-center justify-between font-bold text-sm text-white">
-                            <span>O meu cliente precisa baixar aplicativo na loja ou criar senha para agendar?</span>
-                            <span class="text-amber-400 font-mono text-base" x-text="faqOpen === 1 ? '−' : '+'"></span>
-                        </div>
-                        <div x-show="faqOpen === 1" x-cloak class="mt-3 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-3">
-                            Não! O cliente clica no seu link exclusivo (no Instagram ou WhatsApp), escolhe o serviço, o barbeiro e o horário livre e confirma apenas com Nome e WhatsApp em 30 segundos. E se quiser, ele ainda pode clicar em <strong>"📲 Instalar App"</strong> para deixar o ícone da sua barbearia direto na tela inicial do celular.
-                        </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
+                    <div class="space-y-2">
+                        <h3 class="font-bold text-sm sm:text-base text-white">
+                            O cliente precisa baixar aplicativo ou criar senha para agendar?
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                            Não. O cliente acessa seu link exclusivo pelo Instagram ou WhatsApp, escolhe o serviço, o barbeiro e o horário livre e confirma em 30 segundos. Se quiser, pode instalar como app na tela inicial do celular.
+                        </p>
                     </div>
 
-                    <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 cursor-pointer" @click="faqOpen = (faqOpen === 2 ? null : 2)">
-                        <div class="flex items-center justify-between font-bold text-sm text-white">
-                            <span>Meus barbeiros conseguem ver o faturamento total da minha barbearia?</span>
-                            <span class="text-amber-400 font-mono text-base" x-text="faqOpen === 2 ? '−' : '+'"></span>
-                        </div>
-                        <div x-show="faqOpen === 2" x-cloak class="mt-3 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-3">
-                            Não! Quando você cria um login de colaborador para o barbeiro, o sistema ativa automaticamente a <strong>Visão Restrita do Barbeiro</strong>: ele vê apenas a própria cadeira/agenda e o próprio extrato de comissões, sem ter acesso ao caixa geral, lucro da casa, estoque ou configurações.
-                        </div>
+                    <div class="space-y-2">
+                        <h3 class="font-bold text-sm sm:text-base text-white">
+                            Meus barbeiros conseguem ver o faturamento total da barbearia?
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                            Não. Cada colaborador acessa apenas a própria agenda e o próprio extrato de comissões, sem acesso ao caixa geral, lucro da casa, estoque ou configurações.
+                        </p>
                     </div>
 
-                    <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 cursor-pointer" @click="faqOpen = (faqOpen === 3 ? null : 3)">
-                        <div class="flex items-center justify-between font-bold text-sm text-white">
-                            <span>O sistema cobra alguma taxa ou porcentagem sobre os meus agendamentos ou Pix?</span>
-                            <span class="text-amber-400 font-mono text-base" x-text="faqOpen === 3 ? '−' : '+'"></span>
-                        </div>
-                        <div x-show="faqOpen === 3" x-cloak class="mt-3 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-3">
-                            Zero taxa! 100% do dinheiro pago pelos seus clientes (seja em Pix, cartão ou espécie) vai direto para o seu bolso. Você paga apenas a assinatura fixa mensal do software.
-                        </div>
+                    <div class="space-y-2">
+                        <h3 class="font-bold text-sm sm:text-base text-white">
+                            O sistema cobra porcentagem sobre agendamentos ou Pix?
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                            Zero taxa. 100% do valor pago pelos seus clientes (Pix, cartão ou dinheiro) fica com você. Você paga apenas a assinatura fixa mensal do plano escolhido.
+                        </p>
                     </div>
 
-                    <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 cursor-pointer" @click="faqOpen = (faqOpen === 4 ? null : 4)">
-                        <div class="flex items-center justify-between font-bold text-sm text-white">
-                            <span>Eu mesmo consigo alterar a logo, cor, serviços e horários da minha barbearia?</span>
-                            <span class="text-amber-400 font-mono text-base" x-text="faqOpen === 4 ? '−' : '+'"></span>
-                        </div>
-                        <div x-show="faqOpen === 4" x-cloak class="mt-3 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-3">
-                            Sim! Pelo menu <strong>Configurações da Barbearia</strong>, o proprietário altera a qualquer momento o nome, link, cor principal da marca, logotipo, foto de capa, horários de funcionamento, intervalos de almoço dos barbeiros e regras do Cartão Fidelidade.
-                        </div>
+                    <div class="space-y-2">
+                        <h3 class="font-bold text-sm sm:text-base text-white">
+                            Consigo personalizar logo, cores, serviços e horários?
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                            Sim. Pelo painel de configurações você altera a qualquer momento o nome, link, cor da marca, logotipo, foto de capa, horários de funcionamento e regras do Cartão Fidelidade.
+                        </p>
                     </div>
                 </div>
             </div>
         </section>
 
-        {{-- CTA FINAL --}}
-        <section class="py-16 sm:py-24 bg-gradient-to-b from-slate-950 to-slate-900 border-b border-slate-800/80 relative overflow-hidden">
-            <div class="max-w-4xl mx-auto px-4 text-center space-y-6 relative z-10">
-                <span class="text-xs font-bold text-amber-400 uppercase tracking-widest">Pronto para profissionalizar sua barbearia?</span>
-                <h2 class="text-3xl sm:text-5xl font-black text-white tracking-tight">
-                    Coloque sua agenda, comanda e comissões no padrão ouro hoje mesmo
-                </h2>
-                <p class="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                    Implantação rápida em minutos: cadastre seus barbeiros, compartilhe seu link exclusivo no Instagram e veja os agendamentos entrarem sozinhos.
-                </p>
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
-                    <button
-                        type="button"
-                        @click="leadModalOpen = true"
-                        class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-amber-500 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm transition shadow-xl shadow-amber-500/25 active:scale-95 cursor-pointer"
-                    >
-                        <span>🚀</span>
-                        <span>Solicitar Liberação da Minha Barbearia</span>
-                    </button>
+        {{-- CTA FINAL DE ALTO CONTRASTE --}}
+        <section class="py-16 sm:py-24 bg-slate-950 border-b border-slate-800/80">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="rounded-2xl bg-amber-500 text-slate-950 px-6 py-12 sm:px-12 sm:py-16 text-center space-y-5 shadow-2xl">
+                    <h2 class="text-2xl sm:text-4xl font-black tracking-tight">
+                        Garanta sua vantagem competitiva hoje mesmo
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-900/90 max-w-xl mx-auto font-medium leading-relaxed">
+                        Cadastre seus barbeiros, compartilhe seu link exclusivo no Instagram e veja os agendamentos entrarem no automático.
+                    </p>
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                        <button
+                            type="button"
+                            @click="leadModalOpen = true"
+                            class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-slate-950 hover:bg-slate-900 text-white font-black text-sm transition shadow-lg active:scale-95 cursor-pointer"
+                        >
+                            Solicitar Liberação Agora
+                        </button>
 
-                    <button
-                        type="button"
-                        @click="tenantModalOpen = true"
-                        class="w-full sm:w-auto px-8 py-4 rounded-2xl border border-slate-600 hover:border-amber-400/80 bg-slate-800/90 hover:bg-slate-700/90 text-white hover:text-amber-300 font-bold text-sm transition shadow-xl active:scale-95 cursor-pointer"
-                    >
-                        <span>💈</span>
-                        <span>Já Sou Cliente • Acessar Painel</span>
-                    </button>
+                        <button
+                            type="button"
+                            @click="tenantModalOpen = true"
+                            class="w-full sm:w-auto px-8 py-3.5 rounded-xl border border-slate-950/30 hover:border-slate-950 bg-transparent hover:bg-slate-950/10 text-slate-950 font-bold text-sm transition active:scale-95 cursor-pointer"
+                        >
+                            Já Sou Cliente &middot; Acessar Painel
+                        </button>
+                    </div>
                 </div>
             </div>
         </section>
