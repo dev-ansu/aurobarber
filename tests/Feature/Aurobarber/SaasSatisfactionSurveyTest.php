@@ -135,3 +135,62 @@ it('restricts SaasSatisfactionSurveyResource access strictly to master_admin', f
     $this->actingAs($master);
     expect(SaasSatisfactionSurveyResource::canViewAny())->toBeTrue();
 });
+
+it('shows discreet pending survey banner in tenant panel for owner only and hides once answered', function (): void {
+    $shop = Barbershop::create([
+        'name' => 'Barbearia Banner',
+        'slug' => 'barbearia-banner',
+        'is_active' => true,
+        'license_status' => 'active',
+        'license_expires_at' => now()->addMonths(3),
+    ]);
+
+    $owner = User::factory()->create([
+        'name' => 'Dono Banner',
+        'role' => 'owner',
+        'barbershop_id' => $shop->id,
+        'is_active' => true,
+    ]);
+    $owner->barbershops()->attach($shop->id, ['role' => 'owner', 'is_primary' => true]);
+
+    $barber = User::factory()->create([
+        'name' => 'Barbeiro Banner',
+        'role' => 'barber',
+        'barbershop_id' => $shop->id,
+        'is_active' => true,
+    ]);
+    $barber->barbershops()->attach($shop->id, ['role' => 'barber']);
+
+    $survey = SaasSatisfactionSurvey::create([
+        'barbershop_id' => $shop->id,
+        'barbershop_name' => $shop->name,
+        'title' => 'Conte sua experiência com o AuroBarber!',
+    ]);
+
+    // Dono vê o banner discreto no painel
+    $this->actingAs($owner)
+        ->get($shop->panelUrl())
+        ->assertOk()
+        ->assertSee('Conte sua experiência com o AuroBarber!')
+        ->assertSee('Avaliar agora');
+
+    // Barbeiro restrito NÃO vê o banner
+    $this->flushSession();
+    $this->actingAs($barber)
+        ->get($shop->panelUrl('daily-schedule'))
+        ->assertOk()
+        ->assertDontSee('Conte sua experiência com o AuroBarber!');
+
+    // Após respondida, some automaticamente para o dono
+    $survey->update([
+        'status' => SaasSatisfactionSurvey::STATUS_ANSWERED,
+        'rating' => 5,
+        'answered_at' => now(),
+    ]);
+
+    $this->flushSession();
+    $this->actingAs($owner)
+        ->get($shop->panelUrl())
+        ->assertOk()
+        ->assertDontSee('Conte sua experiência com o AuroBarber!');
+});
