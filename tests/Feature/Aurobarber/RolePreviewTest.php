@@ -51,6 +51,12 @@ test('owner e master_admin podem testar um cargo via RolePreviewService e sair r
         ->and($owner->can('ViewAny:Appointment'))->toBeTrue()
         ->and($owner->can('ViewAny:Payable'))->toBeFalse();
 
+    // Banner renderiza o botão "Sair do Preview"
+    $bannerHtml = view('filament.partials.role-preview-banner')->render();
+    expect($bannerHtml)
+        ->toContain('Sair do Preview')
+        ->toContain(route('admin.role-preview.stop'));
+
     // Sai do preview: restaura acesso total
     $service->stop();
     expect($service->activeRole($owner, $shop))->toBeNull()

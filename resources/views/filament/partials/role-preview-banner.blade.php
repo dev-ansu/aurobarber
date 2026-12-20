@@ -11,7 +11,7 @@
             <x-slot name="description">
                 Você está navegando no sistema exatamente como um usuário com este cargo ({{ $previewRole->permissions->count() }} {{ $previewRole->permissions->count() === 1 ? 'permissão ativa' : 'permissões ativas' }}). Seu usuário real não foi alterado.
             </x-slot>
-            <x-slot name="headerEnd">
+            <x-slot name="afterHeader">
                 <form method="POST" action="{{ route('admin.role-preview.stop') }}">
                     @csrf
                     <x-filament::button type="submit" color="warning" size="sm" icon="heroicon-o-arrow-uturn-left">

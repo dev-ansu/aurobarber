@@ -16,7 +16,7 @@
                 <x-slot name="description">
                     {{ $role->getDescriptionForHumans() }}
                 </x-slot>
-                <x-slot name="headerEnd">
+                <x-slot name="afterHeader">
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
                         <x-filament::badge color="warning">
                             {{ $role->getAccessLevelBadge() }}
