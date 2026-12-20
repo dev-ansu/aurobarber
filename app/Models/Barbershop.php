@@ -747,13 +747,13 @@ class Barbershop extends Model
     }
 
     /**
-     * Retorna a URL canônica do painel administrativo desta unidade (/painel/{id}),
+     * Retorna a URL canônica do painel administrativo desta unidade (/{id}),
      * respeitando subdomínio da barbearia quando TENANT_SUBDOMAINS_ENABLED=true.
      */
     public function panelUrl(string $path = ''): string
     {
         $normalizedPath = $path !== '' ? '/'.ltrim($path, '/') : '';
-        $panelPath = '/painel/'.$this->getKey().$normalizedPath;
+        $panelPath = '/'.$this->getKey().$normalizedPath;
         $scheme = parse_url((string) config('app.url', 'https://aurobarber.com.br'), PHP_URL_SCHEME) ?: 'https';
 
         if (! empty($this->custom_domain)) {
@@ -777,7 +777,7 @@ class Barbershop extends Model
             return $this->publicUrl('/login');
         }
 
-        return url('/painel/login');
+        return url('/login');
     }
 
     /**

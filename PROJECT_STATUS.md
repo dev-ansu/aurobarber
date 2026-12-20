@@ -11,8 +11,8 @@
 
 ## Entregas Recentes Concluídas
 
-- **Painel por Subdomínio com ID da Unidade (`{slug}.aurobarber.com.br/painel/{id}` + `/login`), 301, Anti-IDOR e SSO Assinado:**
-  - Migrado `AdminPanelProvider` para `/painel/{id}` (padrão multi-unidades Aurosoft) com atalho `/login`, redirecionamentos `301` das URLs antigas `/admin/{slug}/*`, helpers `Barbershop::panelUrl()`/`loginUrl()`, proteção estrita anti-IDOR no `ResolveTenantSchema` (`403` imediato em tentativas de troca manual de `{id}` sem permissão) e SSO assinado de uso único (`TenantSsoService` + `TenantSwitchSsoController`, TTL 30s) para troca instantânea pelo SaaS Master ou entre filiais.
+- **Painel por Subdomínio direto com ID da Unidade (`{slug}.aurobarber.com.br/{id}` + `/login`), 301, Anti-IDOR e SSO Assinado:**
+  - Migrado `AdminPanelProvider` para `->path('')->tenant(Barbershop::class)` (ID numérico direto na raiz `/{id}`, padrão Aurosoft, com `Route::pattern('tenant', '[0-9]+')` preservando `/` para vitrine/landing e `/login` direto no Filament), redirecionamentos `301` das URLs antigas `/admin/*` e `/painel/*`, helpers `Barbershop::panelUrl()`/`loginUrl()`, proteção estrita anti-IDOR no `ResolveTenantSchema` (`403` imediato em tentativas de troca manual de `{id}` sem permissão) e SSO assinado de uso único (`TenantSsoService` + `TenantSwitchSsoController`, TTL 30s) para troca instantânea pelo SaaS Master ou entre filiais.
 
 - **PWA Nível App Nativo, Ícones White-Label (`public/brand/icon.svg`) & Redesign Mobile-First (Dashboard, Agenda e Caixa):**
   - Atualizado `SyncBrandIconsCommand` para rasterizar todos os ícones PNG/ICO (`192`, `512`, `maskable`, `apple-touch-icon`, `favicon.ico`) diretamente de `public/brand/icon.svg` e criado `App\Services\PwaManifestService` centralizando todos os manifests com prioridade para o logo da barbearia (`logo_url`), fallback `brand/icon.svg`, `launch_handler`, `screenshots` e `shortcuts`.

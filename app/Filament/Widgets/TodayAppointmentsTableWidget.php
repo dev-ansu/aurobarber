@@ -90,7 +90,7 @@ class TodayAppointmentsTableWidget extends BaseWidget
             ])
             ->recordUrl(fn (): string => filament()->getTenant()
                 ? filament()->getTenant()->panelUrl('daily-schedule')
-                : url('/painel'))
+                : url('/login'))
             ->emptyStateHeading('Nenhum agendamento para hoje')
             ->emptyStateDescription('Quando novos clientes agendarem, os horários aparecerão aqui em tempo real.')
             ->emptyStateIcon('heroicon-o-calendar-days')
@@ -101,7 +101,7 @@ class TodayAppointmentsTableWidget extends BaseWidget
                         : 'Abrir Agenda Diária')
                     ->icon('heroicon-m-arrow-right')
                     ->iconPosition('after')
-                    ->url(fn (): string => filament()->getTenant() ? filament()->getTenant()->panelUrl('daily-schedule') : url('/painel'))
+                    ->url(fn (): string => filament()->getTenant() ? filament()->getTenant()->panelUrl('daily-schedule') : url('/login'))
                     ->color('primary')
                     ->size('sm'),
             ])

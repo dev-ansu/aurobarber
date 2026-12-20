@@ -26,7 +26,7 @@ it('renderiza a tag do Google exatamente uma vez logo apos head nas paginas do s
     'cadastro trial' => ['/comecar'],
     'termos de uso' => ['/termos'],
     'privacidade' => ['/privacidade'],
-    'login admin' => ['/painel/login'],
+    'login admin' => ['/login'],
 ]);
 
 it('renderiza a tag do Google na vitrine publica da barbearia e na entrada da demo', function () {

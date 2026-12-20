@@ -31,14 +31,25 @@ class ResolveTenantSchema
         app(PermissionRegistrar::class)->setPermissionsTeamId(0);
         app()->instance('tenant_resolved_from_host', false);
 
-        $isPanelPath = $request->is('painel') || $request->is('painel/*') || $request->is('admin') || $request->is('admin/*');
+        $firstSegment = (string) ($request->segment(1) ?? '');
+        $saasGatePath = trim((string) config('app.saas_gate_path', ''), '/');
+        $isSaasGateNumericPort = ctype_digit($firstSegment)
+            && (strlen($firstSegment) >= 4 || ($saasGatePath !== '' && $firstSegment === $saasGatePath));
+
+        $isNumericTenantPath = ctype_digit($firstSegment) && ! $isSaasGateNumericPort;
+        $isLegacyPanelPath = $request->is('painel') || $request->is('painel/*') || $request->is('admin') || $request->is('admin/*');
+        $isPanelPath = $isNumericTenantPath || $isLegacyPanelPath;
+
         $isLivewireRequest = $request->is('livewire*') || $request->hasHeader('X-Livewire');
         $refererPath = $request->headers->has('referer')
             ? (string) parse_url((string) $request->headers->get('referer'), PHP_URL_PATH)
             : '';
-        $isLivewireFromPanel = $isLivewireRequest && preg_match('#^/(?:painel|admin)(?:/|$)#', $refererPath) === 1;
+        $isLivewireFromPanel = $isLivewireRequest && (
+            preg_match('#^/[0-9]+(?:/|$)#', $refererPath) === 1
+            || preg_match('#^/(?:painel|admin)(?:/|$)#', $refererPath) === 1
+        );
 
-        // 1. Painel SaaS Master ou rotas globais (mantém resolução normal quando o master abre /painel/{id} ou /admin/{slug})
+        // 1. Painel SaaS Master ou rotas globais (mantém resolução normal quando o master abre /{id}, /painel/* ou /admin/*)
         if ($request->is('saas*') || ($this->tenantService->isSaasPanelHost($host) && ! $isPanelPath && ! $isLivewireFromPanel)) {
             return $next($request);
         }
@@ -55,14 +66,14 @@ class ResolveTenantSchema
 
             app()->instance('tenant_resolved_from_host', true);
 
-            // Redirecionamento 301 de URLs legadas /admin* no subdomínio para /painel/{id}* (ou /login)
-            if ($request->is('admin') || $request->is('admin/*')) {
-                $subPath = ltrim(substr($request->getPathInfo(), strlen('/admin')), '/');
+            // Redirecionamento 301 de URLs legadas /admin* e /painel* no subdomínio para /{id}* (ou /login)
+            if ($isLegacyPanelPath) {
+                $prefix = $request->is('admin') || $request->is('admin/*') ? '/admin' : '/painel';
+                $subPath = ltrim(substr($request->getPathInfo(), strlen($prefix)), '/');
                 if ($subPath === 'login') {
                     return redirect()->to($tenantBarbershop->loginUrl(), 301);
                 }
 
-                // Remove prefixo redundante do slug ou id caso presente
                 if ($subPath === $tenantBarbershop->slug || $subPath === (string) $tenantBarbershop->getKey()) {
                     $subPath = '';
                 } elseif (str_starts_with($subPath, $tenantBarbershop->slug.'/')) {
@@ -76,71 +87,64 @@ class ResolveTenantSchema
                 return redirect()->to($tenantBarbershop->panelUrl($subPath).($query ? '?'.$query : ''), 301);
             }
 
-            // Proteção estrita anti-IDOR: no subdomínio da unidade, /painel/{id} deve corresponder à unidade do host
-            if ($request->segment(1) === 'painel' && filled($request->segment(2))) {
-                $requestedSegment = (string) $request->segment(2);
-                $reservedPanelSegments = ['login', 'logout', 'password-reset', 'sso', 'trocar-unidade', 'force-password-change', 'role-preview', 'new'];
+            // Proteção estrita anti-IDOR: no subdomínio da unidade, /{id} deve corresponder à unidade do host
+            if ($isNumericTenantPath) {
+                $resolvedFromAdminContext = true;
 
-                if (! in_array($requestedSegment, $reservedPanelSegments, true)) {
-                    $resolvedFromAdminContext = true;
+                if ((int) $firstSegment !== (int) $tenantBarbershop->getKey()) {
+                    $user = $request->user();
+                    $otherUnit = Barbershop::query()
+                        ->whereKey((int) $firstSegment)
+                        ->where('is_active', true)
+                        ->first();
 
-                    if (ctype_digit($requestedSegment) && (int) $requestedSegment !== (int) $tenantBarbershop->getKey()) {
-                        $user = $request->user();
-                        $otherUnit = Barbershop::query()
-                            ->whereKey((int) $requestedSegment)
-                            ->where('is_active', true)
-                            ->first();
+                    // Se o usuário autenticado tem acesso legítimo à outra unidade, encaminha via SSO seguro
+                    if ($user && $otherUnit && method_exists($user, 'canAccessTenant') && $user->canAccessTenant($otherUnit)) {
+                        $remainingPath = ltrim(substr($request->getPathInfo(), strlen('/'.$firstSegment)), '/');
 
-                        // Se o usuário autenticado tem acesso legítimo à outra unidade, encaminha via SSO seguro
-                        if ($user && $otherUnit && method_exists($user, 'canAccessTenant') && $user->canAccessTenant($otherUnit)) {
-                            $remainingPath = ltrim(substr($request->getPathInfo(), strlen('/painel/'.$requestedSegment)), '/');
-
-                            return redirect()->route('tenant.sso.issue', [
-                                'barbershopId' => $otherUnit->getKey(),
-                                'path' => $remainingPath,
-                            ]);
-                        }
-
-                        // Bloqueio anti-IDOR: não troca schema e não revela existência de outra unidade
-                        abort(403, 'Acesso não autorizado para esta unidade.');
+                        return redirect()->route('tenant.sso.issue', [
+                            'barbershopId' => $otherUnit->getKey(),
+                            'path' => $remainingPath,
+                        ]);
                     }
 
-                    // Se acessou /painel/{slug} no subdomínio, faz 301 para /painel/{id}
-                    if (! ctype_digit($requestedSegment) && $requestedSegment === $tenantBarbershop->slug) {
-                        $remainingPath = ltrim(substr($request->getPathInfo(), strlen('/painel/'.$requestedSegment)), '/');
-                        $query = $request->getQueryString();
-
-                        return redirect()->to($tenantBarbershop->panelUrl($remainingPath).($query ? '?'.$query : ''), 301);
-                    }
+                    // Bloqueio anti-IDOR: não troca schema e não revela existência de outra unidade
+                    abort(403, 'Acesso não autorizado para esta unidade.');
                 }
             }
         } elseif ($this->tenantService->isUnknownTenantSubdomain($host)) {
             abort(404);
         }
 
-        // 3. Resolução por Rota de Tenant do Filament (/painel/{id}/...) ou Rota Pública (/{slug}/...)
+        // 3. Resolução por Rota de Tenant do Filament (/{id}/...) ou Rota Pública (/{slug}/...)
         if (! $tenantBarbershop) {
             $routeTenant = $request->route('tenant');
             $routeSlug = $request->route('slug');
             $routeIdentifier = $routeTenant ?? $routeSlug;
 
-            $reservedPanelSegments = ['login', 'logout', 'password-reset', 'sso', 'trocar-unidade', 'force-password-change', 'role-preview', 'new'];
+            $reservedRootSegments = [
+                'painel', 'admin', 'login', 'logout', 'password-reset', 'new', 'sso', 'trocar-unidade',
+                'force-password-change', 'role-preview', 'saas', 'up', 'api', 'manifest.json', 'storage', 'build',
+            ];
 
-            // Fallback imediato via URI Path quando o middleware roda antes da resolução de rotas pelo kernel
             if (! $routeIdentifier) {
-                if (
-                    in_array($request->segment(1), ['painel', 'admin'], true)
+                if ($isNumericTenantPath) {
+                    $routeIdentifier = $firstSegment;
+                    $resolvedFromAdminContext = true;
+                } elseif (
+                    in_array($firstSegment, ['painel', 'admin'], true)
                     && filled($request->segment(2))
-                    && ! in_array($request->segment(2), $reservedPanelSegments, true)
+                    && ! in_array($request->segment(2), $reservedRootSegments, true)
                 ) {
                     $routeIdentifier = $request->segment(2);
                     $resolvedFromAdminContext = true;
                 } elseif (
-                    filled($request->segment(1))
-                    && ! str_starts_with((string) $request->segment(1), 'livewire')
-                    && ! in_array($request->segment(1), ['painel', 'admin', 'login', 'saas', 'up', 'api', 'manifest.json', 'storage', 'build'], true)
+                    filled($firstSegment)
+                    && ! $isSaasGateNumericPort
+                    && ! str_starts_with($firstSegment, 'livewire')
+                    && ! in_array($firstSegment, $reservedRootSegments, true)
                 ) {
-                    $routeIdentifier = $request->segment(1);
+                    $routeIdentifier = $firstSegment;
                 }
             }
 
@@ -159,10 +163,17 @@ class ResolveTenantSchema
             $resolvedFromAdminContext = true;
         }
 
-        // 3.2. Resolução via Referer em requisições Livewire (/painel/{id}/... ou /admin/{slug}/...) com autorização verificada
+        // 3.2. Resolução via Referer em requisições Livewire (/{id}/... ou /painel/{id}/... ou /admin/{slug}/...)
         if (! $tenantBarbershop && $refererPath !== '') {
-            if (preg_match('#^/(?:painel|admin)/([^/?\#]+)#', $refererPath, $matches)) {
-                $candidate = $this->findBarbershopByIdentifier($matches[1]);
+            $refererIdentifier = null;
+            if (preg_match('#^/([0-9]+)(?:/|$)#', $refererPath, $matches)) {
+                $refererIdentifier = $matches[1];
+            } elseif (preg_match('#^/(?:painel|admin)/([^/?\#]+)#', $refererPath, $matches)) {
+                $refererIdentifier = $matches[1];
+            }
+
+            if ($refererIdentifier !== null) {
+                $candidate = $this->findBarbershopByIdentifier($refererIdentifier);
                 $user = $request->user();
 
                 if ($candidate && $user && (! method_exists($user, 'canAccessTenant') || $user->canAccessTenant($candidate))) {
@@ -186,8 +197,7 @@ class ResolveTenantSchema
             }
         }
 
-        // Proteção anti-IDOR extra em contexto de painel no domínio central:
-        // nunca troca para o schema de uma unidade que o usuário autenticado não pode acessar
+        // Proteção anti-IDOR extra em contexto de painel no domínio central
         if ($tenantBarbershop && $resolvedFromAdminContext) {
             $user = $request->user();
             if ($user && method_exists($user, 'canAccessTenant') && ! $user->canAccessTenant($tenantBarbershop)) {

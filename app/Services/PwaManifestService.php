@@ -160,7 +160,7 @@ class PwaManifestService
     {
         $name = $shop ? "{$shop->name} • Gestão" : 'AuroBarber • Gestão';
         $shortName = $shop ? Str::limit((string) $shop->name, 14, '') : 'AuroBarber';
-        $startUrl = $shop ? "/painel/{$shop->getKey()}" : '/painel';
+        $startUrl = $shop ? "/{$shop->getKey()}" : '/login';
         $themeColor = $this->safeColor($shop?->brand_color, '#020617');
         $shortcutIcon = $this->shortcutIconFor($shop);
 
@@ -168,19 +168,19 @@ class PwaManifestService
             [
                 'name' => 'Agenda Diária',
                 'short_name' => 'Agenda',
-                'url' => "/painel/{$shop->getKey()}/daily-schedule",
+                'url' => "/{$shop->getKey()}/daily-schedule",
                 'icons' => [$shortcutIcon],
             ],
             [
                 'name' => 'Fechamento de Caixa',
                 'short_name' => 'Caixa',
-                'url' => "/painel/{$shop->getKey()}/cash-register-page",
+                'url' => "/{$shop->getKey()}/cash-register-page",
                 'icons' => [$shortcutIcon],
             ],
             [
                 'name' => 'Clientes',
                 'short_name' => 'Clientes',
-                'url' => "/painel/{$shop->getKey()}/barbershop-clients",
+                'url' => "/{$shop->getKey()}/barbershop-clients",
                 'icons' => [$shortcutIcon],
             ],
         ] : [];
@@ -218,7 +218,7 @@ class PwaManifestService
         $hasDedicatedSaasDomain = filled(config('app.saas_panel_domain'));
         $startUrl = $isSaas
             ? ($hasDedicatedSaasDomain ? '/' : '/saas')
-            : '/painel';
+            : '/login';
 
         return [
             'id' => $startUrl,

@@ -71,7 +71,7 @@ it('serves valid PWA manifests with PNG icons for hub, barbershop and panel', fu
     $this->get('/pwa/manifest.webmanifest?panel=admin')
         ->assertOk()
         ->assertHeader('Content-Type', 'application/manifest+json')
-        ->assertJsonPath('start_url', '/painel');
+        ->assertJsonPath('start_url', '/login');
 });
 
 it('renders white-label barbershop app with services, professionals and public products only', function (): void {
@@ -246,11 +246,11 @@ test('manifest WebAPK do painel administrativo e do painel Master retornam icone
     $this->get('/manifest.json?tenant=barbearia-app')
         ->assertOk()
         ->assertHeader('Content-Type', 'application/manifest+json')
-        ->assertJsonPath('start_url', '/painel/'.$shop->id)
+        ->assertJsonPath('start_url', '/'.$shop->id)
         ->assertJsonPath('display', 'standalone')
         ->assertJsonFragment(['sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'])
         ->assertJsonFragment(['sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'])
-        ->assertJsonFragment(['short_name' => 'Agenda', 'url' => '/painel/'.$shop->id.'/daily-schedule']);
+        ->assertJsonFragment(['short_name' => 'Agenda', 'url' => '/'.$shop->id.'/daily-schedule']);
 
     config(['app.saas_panel_domain' => 'master.aurobarber.com.br']);
     $this->get('/pwa/manifest.webmanifest?panel=saas')
@@ -297,14 +297,14 @@ test('tela de login mobile-first nao exibe barra inferior e painel admin exibe b
     ]);
 
     // Login mobile-first: sem barra inferior
-    $this->get('/painel/login')
+    $this->get('/login')
         ->assertOk()
         ->assertSee('auro-login-card')
         ->assertDontSee('auro-mobile-bottom-nav');
 
     // Dono vê Início, Agenda, Caixa, Clientes e Menu
     $this->actingAs($owner)
-        ->get('/painel/'.$shop->id)
+        ->get('/'.$shop->id)
         ->assertOk()
         ->assertSee('auro-mobile-bottom-nav')
         ->assertSee('Agenda')
@@ -314,7 +314,7 @@ test('tela de login mobile-first nao exibe barra inferior e painel admin exibe b
     // Barbeiro restrito vê Agenda e Comissões, sem Caixa
     $this->flushSession();
     $this->actingAs($barber)
-        ->get('/painel/'.$shop->id.'/daily-schedule')
+        ->get('/'.$shop->id.'/daily-schedule')
         ->assertOk()
         ->assertSee('auro-mobile-bottom-nav')
         ->assertSee('<span class="auro-bottom-nav-label">Comissões</span>', false)

@@ -136,7 +136,7 @@ test('SEC-04: financial report print blocks inactive users, expired licenses, an
 
     $this->actingAs($owner)
         ->get(route('reports.monthly-dre.print', ['slug' => $shop->slug]))
-        ->assertRedirect('/painel/login');
+        ->assertRedirect('/login');
 });
 
 test('SEC-05: EnsurePasswordIsChanged rejects spoofed Referer substring on non-livewire or cross-host requests', function () {

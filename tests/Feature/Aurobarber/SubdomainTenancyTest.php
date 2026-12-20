@@ -88,19 +88,23 @@ test('subdomínio da barbearia abre diretamente a vitrine pública e rotas limpa
     ]))->assertOk()->assertJsonStructure(['slots']);
 });
 
-test('acesso a /admin no subdomínio da barbearia redireciona com 301 para /painel/{id} no próprio subdomínio', function () {
+test('acesso a /admin e /painel no subdomínio da barbearia redireciona com 301 para /{id} no próprio subdomínio', function () {
     $shop = createActiveBarbershop('marinho', 'Barbearia Marinho');
 
     $this->get('https://marinho.aurobarber.com.br/admin')
         ->assertStatus(301)
-        ->assertRedirect("https://marinho.aurobarber.com.br/painel/{$shop->id}");
+        ->assertRedirect("https://marinho.aurobarber.com.br/{$shop->id}");
 
     $this->get('https://marinho.aurobarber.com.br/admin/daily-schedule')
         ->assertStatus(301)
-        ->assertRedirect("https://marinho.aurobarber.com.br/painel/{$shop->id}/daily-schedule");
+        ->assertRedirect("https://marinho.aurobarber.com.br/{$shop->id}/daily-schedule");
+
+    $this->get('https://marinho.aurobarber.com.br/painel')
+        ->assertStatus(301)
+        ->assertRedirect("https://marinho.aurobarber.com.br/{$shop->id}");
 
     $this->get('https://marinho.aurobarber.com.br/login')
-        ->assertRedirect('/painel/login');
+        ->assertOk();
 });
 
 test('domínio legado barber.aurosoft.com.br/marinho continua 100% funcional em paralelo', function () {
@@ -217,7 +221,7 @@ test('master.aurobarber.com.br/admin/{slug} resolve corretamente o tenant e troc
     expect($switchedSchemas)->toContain('tenant_marinho');
 });
 
-test('proteção anti-IDOR bloqueia acesso a /painel/{outroId} no subdomínio e SSO assinado é de uso único', function () {
+test('proteção anti-IDOR bloqueia acesso a /{outroId} no subdomínio e SSO assinado é de uso único', function () {
     $marinho = createActiveBarbershop('marinho', 'Barbearia Marinho');
     $outra = createActiveBarbershop('outra', 'Outra Barbearia');
 
@@ -229,9 +233,9 @@ test('proteção anti-IDOR bloqueia acesso a /painel/{outroId} no subdomínio e 
     ]);
     $ownerMarinho->barbershops()->attach($marinho->id, ['role' => 'owner', 'is_primary' => true]);
 
-    // Tentativa de IDOR: usuário da Marinho tentando /painel/{id_da_outra} no subdomínio -> 403
+    // Tentativa de IDOR: usuário da Marinho tentando /{id_da_outra} no subdomínio -> 403
     $this->actingAs($ownerMarinho)
-        ->get("https://marinho.aurobarber.com.br/painel/{$outra->id}")
+        ->get("https://marinho.aurobarber.com.br/{$outra->id}")
         ->assertForbidden();
 
     // Emissão de SSO assinado para unidade autorizada funciona 1 vez e bloqueia reuso (replay)
@@ -242,11 +246,11 @@ test('proteção anti-IDOR bloqueia acesso a /painel/{outroId} no subdomínio e 
     ]);
 
     $ssoUrl = app(TenantSsoService::class)->createSignedUrl($master, $marinho, 'daily-schedule');
-    expect($ssoUrl)->toStartWith('https://marinho.aurobarber.com.br/painel/sso/');
+    expect($ssoUrl)->toStartWith('https://marinho.aurobarber.com.br/sso/');
 
-    // Primeira utilização: autentica no subdomínio e redireciona para /painel/{id}/daily-schedule
+    // Primeira utilização: autentica no subdomínio e redireciona para /{id}/daily-schedule
     $this->get($ssoUrl)
-        ->assertRedirect("https://marinho.aurobarber.com.br/painel/{$marinho->id}/daily-schedule");
+        ->assertRedirect("https://marinho.aurobarber.com.br/{$marinho->id}/daily-schedule");
     expect(auth()->id())->toBe($master->id);
 
     // Segunda utilização (replay): bloqueada com 403

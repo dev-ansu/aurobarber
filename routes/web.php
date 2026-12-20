@@ -25,16 +25,13 @@ use App\Services\TenantService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-// Atalho amigável de login (ex: https://marinho.aurobarber.com.br/login)
-Route::get('/login', fn () => redirect('/painel/login'))->name('login');
-
 // SSO assinado de uso único (30s) para troca segura entre unidades/subdomínios
-Route::get('/painel/trocar-unidade/{barbershopId}', [TenantSwitchSsoController::class, 'issue'])
+Route::get('/trocar-unidade/{barbershopId}', [TenantSwitchSsoController::class, 'issue'])
     ->whereNumber('barbershopId')
     ->middleware(['auth', 'throttle:30,1'])
     ->name('tenant.sso.issue');
 
-Route::get('/painel/sso/{token}', [TenantSwitchSsoController::class, 'consume'])
+Route::get('/sso/{token}', [TenantSwitchSsoController::class, 'consume'])
     ->middleware('throttle:30,1')
     ->name('tenant.sso.consume');
 
@@ -47,13 +44,13 @@ Route::get('/admin/saas', function (Request $request) {
     return redirect(SaasPanelProvider::panelUrl());
 });
 
-// Redirecionamento 301 permanente das rotas legadas /admin* para /painel/{id}* (com subdomínio quando ativo)
+// Redirecionamento 301 permanente das rotas legadas /admin* e /painel* para /{id}* (ou /login)
 Route::get('/admin', function () {
     if (app()->bound('current_tenant_barbershop') && app('current_tenant_barbershop') instanceof Barbershop) {
         return redirect()->to(app('current_tenant_barbershop')->panelUrl(), 301);
     }
 
-    return redirect('/painel', 301);
+    return redirect('/login', 301);
 });
 
 Route::get('/admin/login', function () {
@@ -61,7 +58,23 @@ Route::get('/admin/login', function () {
         return redirect()->to(app('current_tenant_barbershop')->loginUrl(), 301);
     }
 
-    return redirect('/painel/login', 301);
+    return redirect('/login', 301);
+});
+
+Route::get('/painel', function () {
+    if (app()->bound('current_tenant_barbershop') && app('current_tenant_barbershop') instanceof Barbershop) {
+        return redirect()->to(app('current_tenant_barbershop')->panelUrl(), 301);
+    }
+
+    return redirect('/login', 301);
+});
+
+Route::get('/painel/login', function () {
+    if (app()->bound('current_tenant_barbershop') && app('current_tenant_barbershop') instanceof Barbershop) {
+        return redirect()->to(app('current_tenant_barbershop')->loginUrl(), 301);
+    }
+
+    return redirect('/login', 301);
 });
 
 if (filled(config('app.saas_gate_path'))) {
@@ -70,14 +83,15 @@ if (filled(config('app.saas_gate_path'))) {
         ->name('saas.gate');
 }
 
-// Suporte dinâmico em runtime para porta numérica do Gate SaaS (ex: /2929?k=TOKEN)
+// Suporte dinâmico em runtime para porta numérica do Gate SaaS (4+ dígitos, ex: /2929?k=TOKEN)
 Route::get('/{gatePort}', [SaasGateController::class, 'enterByPort'])
-    ->where('gatePort', '^[0-9]+$')
+    ->where('gatePort', '^[0-9]{4,}$')
     ->middleware('throttle:saas-gate')
     ->name('saas.gate.port');
 
 Route::middleware('auth')->group(function () {
-    Route::post('/painel/{tenant}/assinatura/comprovante', [TenantSaasPaymentController::class, 'store'])
+    Route::post('/{tenant}/assinatura/comprovante', [TenantSaasPaymentController::class, 'store'])
+        ->where('tenant', '[A-Za-z0-9\-]+')
         ->name('tenant.billing.payments.store');
 
     Route::get('/saas/cobranca/comprovantes/{submission}', [SaasPaymentProofController::class, 'show'])
@@ -85,9 +99,9 @@ Route::middleware('auth')->group(function () {
         ->name('saas.billing.proofs.show');
 });
 
-Route::get('/painel/force-password-change', function () {
+Route::get('/force-password-change', function () {
     if (! auth()->check()) {
-        return redirect('/painel/login');
+        return redirect('/login');
     }
     if (auth()->user()->role === 'master_admin') {
         return redirect(SaasPanelProvider::panelUrl('/force-password-change'));
@@ -97,10 +111,11 @@ Route::get('/painel/force-password-change', function () {
         return redirect()->to($tenant->panelUrl('force-password-change'));
     }
 
-    return redirect('/painel/login');
+    return redirect('/login');
 });
 
-Route::get('/admin/force-password-change', fn () => redirect('/painel/force-password-change', 301));
+Route::get('/admin/force-password-change', fn () => redirect('/force-password-change', 301));
+Route::get('/painel/force-password-change', fn () => redirect('/force-password-change', 301));
 
 // 1. Landing Page Principal Dinâmica (CMS AuroBarber SaaS)
 Route::get('/', [DynamicPageController::class, 'show'])->name('home');
@@ -122,7 +137,7 @@ Route::get('/pwa/manifest.webmanifest', [MobileAppController::class, 'panelManif
     ->name('pwa.manifest.panel');
 
 // 1.1 Captura de Leads Comerciais da Landing Page (Blindada com Turnstile + Honeypot + Rate Limit)
-Route::post('/painel/role-preview/stop', function (Request $request, RolePreviewService $rolePreview) {
+Route::post('/role-preview/stop', function (Request $request, RolePreviewService $rolePreview) {
     $tenantId = (int) session()->get(RolePreviewService::SESSION_TENANT_KEY, 0);
     $rolePreview->stop();
 
@@ -131,17 +146,31 @@ Route::post('/painel/role-preview/stop', function (Request $request, RolePreview
         return redirect()->to($tenant->panelUrl());
     }
 
-    return redirect()->to('/painel');
+    return redirect()->to('/login');
 })->middleware('auth')->name('admin.role-preview.stop');
 
-// Redirecionamento 301 legado de /admin/{slug}/{any?} -> /painel/{id}/{any?}
+// Redirecionamento 301 legado de /admin/{slug}/{any?} e /painel/{id|slug}/{any?} -> /{id}/{any?}
 Route::get('/admin/{tenantIdentifier}/{any?}', function (Request $request, string $tenantIdentifier, string $any = '') {
     $shop = ctype_digit($tenantIdentifier)
         ? Barbershop::query()->whereKey((int) $tenantIdentifier)->first()
         : Barbershop::query()->where('slug', $tenantIdentifier)->orderByDesc('is_active')->orderByDesc('id')->first();
 
     if (! $shop) {
-        return redirect('/painel/login', 301);
+        return redirect('/login', 301);
+    }
+
+    $query = $request->getQueryString();
+
+    return redirect()->to($shop->panelUrl($any).($query ? '?'.$query : ''), 301);
+})->where('any', '.*');
+
+Route::get('/painel/{tenantIdentifier}/{any?}', function (Request $request, string $tenantIdentifier, string $any = '') {
+    $shop = ctype_digit($tenantIdentifier)
+        ? Barbershop::query()->whereKey((int) $tenantIdentifier)->first()
+        : Barbershop::query()->where('slug', $tenantIdentifier)->orderByDesc('is_active')->orderByDesc('id')->first();
+
+    if (! $shop) {
+        return redirect('/login', 301);
     }
 
     $query = $request->getQueryString();
@@ -313,10 +342,10 @@ Route::post('/{slug}/lista-espera', [BookingController::class, 'joinWaitlist'])
 
 // 3.1.2 Relatórios Financeiros Imprimíveis (Páginas A4 dedicadas sem sidebar/header)
 Route::middleware(['auth'])->group(function () {
-    Route::get('/painel/{slug}/relatorios/contas-recebidas/imprimir', [FinancialReportPrintController::class, 'receivedPayments'])
+    Route::get('/{slug}/relatorios/contas-recebidas/imprimir', [FinancialReportPrintController::class, 'receivedPayments'])
         ->name('reports.received-payments.print');
 
-    Route::get('/painel/{slug}/relatorios/dre-mensal/imprimir', [FinancialReportPrintController::class, 'monthlyDre'])
+    Route::get('/{slug}/relatorios/dre-mensal/imprimir', [FinancialReportPrintController::class, 'monthlyDre'])
         ->name('reports.monthly-dre.print');
 });
 
@@ -475,5 +504,5 @@ Route::post('/avaliar/{token}', function (Request $request, string $token) use (
 
 // Rota de Agendamento / Página Dinâmica CMS (sempre por último para não engolir /{slug}/slots ou /{slug}/agendamento/...)
 Route::get('/{slug}', [DynamicPageController::class, 'show'])
-    ->where('slug', '^(?!(painel|admin|api|app|baixar-app|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias|slots|book|lista-espera|meus-agendamentos|agendamento|avaliar)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
+    ->where('slug', '^(?!(painel|admin|sso|trocar-unidade|force-password-change|role-preview|api|app|baixar-app|login|logout|password-reset|new|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias|slots|book|lista-espera|meus-agendamentos|agendamento|avaliar)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
     ->name('barbershop.show');

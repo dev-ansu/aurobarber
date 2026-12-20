@@ -33,6 +33,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
@@ -40,10 +41,12 @@ class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
+        Route::pattern('tenant', '[0-9]+');
+
         return $panel
             ->default()
             ->id('admin')
-            ->path('painel')
+            ->path('')
             ->login(Login::class)
             ->passwordReset()
             ->profile(EditOwnProfile::class, isSimple: false)
@@ -69,6 +72,7 @@ class AdminPanelProvider extends PanelProvider
                 return asset((string) config('brand.assets.icon_svg', 'brand/icon.svg')).'?v='.config('brand.asset_version', '1');
             })
             ->brandLogoHeight('2.25rem')
+            ->homeUrl(fn (): string => filament()->getTenant() ? filament()->getTenant()->panelUrl() : url('/login'))
             ->favicon(fn (): string => PwaManifestService::resolveBarbershopFavicon(filament()->getTenant()))
             ->colors([
                 'primary' => Color::Amber,
@@ -194,12 +198,12 @@ class AdminPanelProvider extends PanelProvider
                     ->pluralModelLabel('Cargos & Permissões'),
             ])
             ->middleware([
-                ResolveTenantSchema::class,
-                CheckSecurityAccessRules::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 AuthenticateSession::class,
+                ResolveTenantSchema::class,
+                CheckSecurityAccessRules::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 SubstituteBindings::class,

@@ -490,6 +490,15 @@
                         showUpdateToast(reg.waiting);
                     }
 
+                    // Verifica atualizações ao voltar para o app (throttled a cada 5 min)
+                    var lastCheck = Date.now();
+                    document.addEventListener('visibilitychange', function () {
+                        if (document.visibilityState === 'visible' && Date.now() - lastCheck > 5 * 60 * 1000) {
+                            lastCheck = Date.now();
+                            reg.update().catch(function () {});
+                        }
+                    });
+
                     reg.addEventListener('updatefound', function () {
                         var newWorker = reg.installing;
                         if (!newWorker) {

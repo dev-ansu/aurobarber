@@ -185,7 +185,7 @@ it('aplica travas anti-abuso para conta demo, filiais, usuarios e comprovantes S
         ->and(UserResource::canDelete($barber))->toBeFalse();
 
     // Nao pode enviar comprovante PIX para a barbearia demo
-    $this->post('/painel/'.$demo->id.'/assinatura/comprovante')
+    $this->post('/'.$demo->id.'/assinatura/comprovante')
         ->assertForbidden();
 });
 

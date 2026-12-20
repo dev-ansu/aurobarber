@@ -386,7 +386,10 @@ class TenantService
                 $parts = explode('.', $cleanHost);
                 $slug = $parts[0] ?? null;
                 if ($slug && ! in_array($slug, self::RESERVED_SUBDOMAINS, true)) {
-                    return Barbershop::where('slug', $slug)->first();
+                    return Barbershop::where('slug', $slug)
+                        ->orderByDesc('is_active')
+                        ->orderByDesc('id')
+                        ->first();
                 }
 
                 return null;
@@ -399,7 +402,10 @@ class TenantService
                 $parts = explode('.', $subdomain);
                 $slug = end($parts);
                 if ($slug && ! in_array($slug, self::RESERVED_SUBDOMAINS, true)) {
-                    return Barbershop::where('slug', $slug)->first();
+                    return Barbershop::where('slug', $slug)
+                        ->orderByDesc('is_active')
+                        ->orderByDesc('id')
+                        ->first();
                 }
 
                 return null;
@@ -410,7 +416,10 @@ class TenantService
             if (count($hostParts) >= 3) {
                 $candidateSlug = $hostParts[0];
                 if (! in_array($candidateSlug, self::RESERVED_SUBDOMAINS, true)) {
-                    return Barbershop::where('slug', $candidateSlug)->first();
+                    return Barbershop::where('slug', $candidateSlug)
+                        ->orderByDesc('is_active')
+                        ->orderByDesc('id')
+                        ->first();
                 }
             }
         } catch (\Throwable) {

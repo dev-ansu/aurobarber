@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aurobarber-pwa-v3';
+const CACHE_NAME = 'aurobarber-pwa-v4';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_ASSETS = [
     OFFLINE_URL,
@@ -50,7 +50,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Navegações de página (incluindo /admin e /saas): Network-First SEM gravar HTML em cache,
+    // Navegações de página (incluindo /{id}, /login e /saas): Network-First SEM gravar HTML em cache,
     // exibindo a tela offline bonita caso não haja conexão.
     if (event.request.mode === 'navigate') {
         event.respondWith(
@@ -59,8 +59,12 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Nunca fazer cache de rotas administrativas ou autenticadas
+    // Nunca fazer cache de rotas administrativas, de autenticação ou de unidade (/{id})
     if (
+        /^\/\d+(\/|$)/.test(url.pathname) ||
+        url.pathname === '/login' ||
+        url.pathname.startsWith('/sso/') ||
+        url.pathname.startsWith('/trocar-unidade/') ||
         url.pathname.startsWith('/painel') ||
         url.pathname.startsWith('/admin') ||
         url.pathname.startsWith('/saas')

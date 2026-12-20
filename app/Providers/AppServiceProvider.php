@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -39,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Route::pattern('tenant', '[0-9]+');
         Blade::anonymousComponentPath(resource_path('views'), '');
 
         Gate::before(function ($user, string $ability, array $arguments = []): ?bool {

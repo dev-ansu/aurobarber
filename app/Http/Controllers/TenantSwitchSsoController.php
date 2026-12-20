@@ -24,7 +24,7 @@ class TenantSwitchSsoController extends Controller
 
         $user = $request->user();
         if (! $user instanceof User || ! $user->is_active) {
-            return redirect('/painel/login');
+            return redirect('/login');
         }
 
         $target = Barbershop::query()->whereKey($barbershopId)->where('is_active', true)->first();

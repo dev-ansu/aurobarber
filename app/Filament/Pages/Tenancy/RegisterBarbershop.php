@@ -170,7 +170,7 @@ class RegisterBarbershop extends RegisterTenant
                 ->label('Cancelar / Voltar')
                 ->color('gray')
                 ->outlined()
-                ->url(fn () => filament()->getUrl() ?? url('/painel')),
+                ->url(fn () => filament()->getUrl() ?? url('/login')),
         ];
     }
 

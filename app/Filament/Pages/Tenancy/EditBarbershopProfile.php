@@ -268,7 +268,7 @@ class EditBarbershopProfile extends EditTenantProfile
                 ->label('Voltar ao Painel')
                 ->color('gray')
                 ->outlined()
-                ->url(fn () => filament()->getUrl() ?? url('/painel')),
+                ->url(fn () => filament()->getUrl() ?? url('/login')),
         ];
     }
 }

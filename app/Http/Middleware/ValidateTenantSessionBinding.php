@@ -60,9 +60,16 @@ class ValidateTenantSessionBinding
             || str_starts_with((string) $request->segment(1), 'livewire')
             || $request->hasHeader('X-Livewire');
 
+        $firstSegment = (string) ($request->segment(1) ?? '');
+        $isPanelRequest = ctype_digit($firstSegment)
+            || $request->is('*/relatorios/*')
+            || $request->is('painel/*')
+            || $request->is('admin/*')
+            || $isLivewireRequest;
+
         if (
             $currentTenant instanceof Barbershop
-            && ($request->is('painel/*') || $request->is('admin/*') || $isLivewireRequest)
+            && $isPanelRequest
             && method_exists($user, 'canAccessTenant')
             && ! $user->canAccessTenant($currentTenant)
         ) {
@@ -85,6 +92,6 @@ class ValidateTenantSessionBinding
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/painel/login')->with('warning', $message);
+        return redirect('/login')->with('warning', $message);
     }
 }

@@ -34,7 +34,7 @@
             }
         },
         copyUrl() {
-            navigator.clipboard.writeText(window.location.origin + '/painel').then(() => {
+            navigator.clipboard.writeText(window.location.origin + '/login').then(() => {
                 this.copied = true;
                 setTimeout(() => this.copied = false, 2500);
             });
@@ -144,7 +144,7 @@
 
                 <!-- Atalho de Copiar URL do Servidor -->
                 <div class="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60">
-                    <span class="text-[11px] text-gray-600 dark:text-gray-400 truncate mr-2" x-text="window.location.origin + '/painel'"></span>
+                    <span class="text-[11px] text-gray-600 dark:text-gray-400 truncate mr-2" x-text="window.location.origin + '/login'"></span>
                     <button 
                         type="button"
                         @click="copyUrl()"
