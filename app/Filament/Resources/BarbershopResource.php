@@ -546,6 +546,8 @@ class BarbershopResource extends Resource
             ->actions([
                 Action::make('open_panel')
                     ->label('Acessar Painel ↗')
+                    ->tooltip('Acessar Painel')
+                    ->iconButton()
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->color('info')
                     ->visible(fn (Barbershop $record): bool => ! $record->trashed())
@@ -554,6 +556,8 @@ class BarbershopResource extends Resource
 
                 Action::make('reset_demo')
                     ->label('Resetar Demo')
+                    ->tooltip('Resetar Ambiente Demo')
+                    ->iconButton()
                     ->icon('heroicon-m-arrow-path')
                     ->color('warning')
                     ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
@@ -573,6 +577,8 @@ class BarbershopResource extends Resource
 
                 Action::make('demo_autologin_link')
                     ->label('Link Auto-Login')
+                    ->tooltip('Link de Auto-Login Demo')
+                    ->iconButton()
                     ->icon('heroicon-m-link')
                     ->color('success')
                     ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
@@ -600,6 +606,8 @@ class BarbershopResource extends Resource
 
                 Action::make('change_due_date')
                     ->label('Vencimento')
+                    ->tooltip('Definir Vencimento')
+                    ->iconButton()
                     ->icon('heroicon-m-calendar')
                     ->color('warning')
                     ->visible(fn (Barbershop $record): bool => ! $record->trashed())

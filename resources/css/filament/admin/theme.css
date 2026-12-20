@@ -341,7 +341,7 @@
             flex-shrink: 0;
         }
 
-        /* Tabelas Filament com padding compacto no celular */
+        /* Tabelas Filament com padding compacto e cards limpos no celular */
         .fi-ta-header {
             padding: 0.85rem 1rem !important;
         }
@@ -349,6 +349,21 @@
         .fi-ta-cell {
             padding-top: 0.65rem !important;
             padding-bottom: 0.65rem !important;
+        }
+
+        .fi-ta-actions {
+            flex-wrap: nowrap;
+            gap: 0.35rem;
+        }
+
+        .fi-ta-actions .fi-icon-btn {
+            min-width: 2.25rem;
+            min-height: 2.25rem;
+            border-radius: 0.65rem;
+        }
+
+        .fi-ta-record-content-ctn {
+            padding: 0.85rem 0.95rem !important;
         }
 
         /* Feedback visual tátil imediato ao tocar botões nativos Filament */
@@ -482,6 +497,27 @@
         font-size: 0.72rem;
         font-weight: 800;
         cursor: pointer;
+    }
+
+    /* Coluna de ações fixa (sticky à direita) nas tabelas Filament (padrão Aurosoft) */
+    .fi-ta-table > tbody > tr > .fi-ta-cell:has(.fi-ta-actions) {
+        position: sticky;
+        right: 0;
+        z-index: 10;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        box-shadow: -8px 0 16px -10px rgba(2, 6, 23, 0.14);
+    }
+
+    .dark .fi-ta-table > tbody > tr > .fi-ta-cell:has(.fi-ta-actions) {
+        background: rgba(15, 23, 42, 0.96);
+        box-shadow: -8px 0 18px -10px rgba(0, 0, 0, 0.65);
+    }
+
+    .fi-ta-table > tbody > tr > .fi-ta-cell:has(.fi-ta-actions) .fi-ta-actions {
+        flex-wrap: nowrap;
+        gap: 0.3rem;
     }
 
     /* Abolir barras de rolagem visuais nas telas de Login (desktop e mobile) */

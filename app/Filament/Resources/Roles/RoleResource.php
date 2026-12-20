@@ -32,6 +32,9 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
+use Filament\Tables\Columns\Layout\Panel as TablePanel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -145,82 +148,88 @@ class RoleResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')
-                    ->label('Cargo / Função')
-                    ->weight(FontWeight::Bold)
-                    ->formatStateUsing(function (string $state, ?Model $record): string {
-                        if ($record && method_exists($record, 'getFriendlyName')) {
-                            return $record->getFriendlyName();
-                        }
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('name')
+                            ->label('Cargo / Função')
+                            ->weight(FontWeight::Bold)
+                            ->formatStateUsing(function (string $state, ?Model $record): string {
+                                if ($record && method_exists($record, 'getFriendlyName')) {
+                                    return $record->getFriendlyName();
+                                }
 
-                        return match ($state) {
-                            'super_admin' => 'Super Administrador (SaaS Master)',
-                            'barbershop_owner' => 'Proprietário (Dono da Barbearia)',
-                            'barbershop_manager' => 'Gerente da Barbearia',
-                            'receptionist' => 'Recepcionista / Atendente',
-                            'barber' => 'Barbeiro / Profissional Parceiro',
-                            'panel_user' => 'Usuário Básico do Painel',
-                            default => Str::headline($state),
-                        };
-                    })
-                    ->description(fn (Model $record): string => "Identificador: {$record->name}")
-                    ->searchable(),
+                                return match ($state) {
+                                    'super_admin' => 'Super Administrador (SaaS Master)',
+                                    'barbershop_owner' => 'Proprietário (Dono da Barbearia)',
+                                    'barbershop_manager' => 'Gerente da Barbearia',
+                                    'receptionist' => 'Recepcionista / Atendente',
+                                    'barber' => 'Barbeiro / Profissional Parceiro',
+                                    'panel_user' => 'Usuário Básico do Painel',
+                                    default => Str::headline($state),
+                                };
+                            })
+                            ->description(fn (Model $record): string => "Identificador: {$record->name}")
+                            ->searchable(),
+                    ]),
 
-                TextColumn::make('access_level')
-                    ->label('Nível de Acesso')
-                    ->badge()
-                    ->color(function (Model $record): string {
-                        return match ($record->name) {
-                            'super_admin' => 'gray',
-                            'barbershop_owner' => 'danger',
-                            'barbershop_manager' => 'warning',
-                            'receptionist' => 'info',
-                            'barber' => 'success',
-                            default => 'primary',
-                        };
-                    })
-                    ->state(function (Model $record): string {
-                        return match ($record->name) {
-                            'super_admin' => 'Infraestrutura / TI',
-                            'barbershop_owner' => 'Acesso Total',
-                            'barbershop_manager' => 'Gestão Operacional',
-                            'receptionist' => 'Balcão & Caixa',
-                            'barber' => 'Atendimento & Comissões',
-                            'panel_user' => 'Consulta Básica',
-                            default => 'Personalizado',
-                        };
-                    }),
+                    Stack::make([
+                        TextColumn::make('access_level')
+                            ->label('Nível de Acesso')
+                            ->badge()
+                            ->alignEnd()
+                            ->color(function (Model $record): string {
+                                return match ($record->name) {
+                                    'super_admin' => 'gray',
+                                    'barbershop_owner' => 'danger',
+                                    'barbershop_manager' => 'warning',
+                                    'receptionist' => 'info',
+                                    'barber' => 'success',
+                                    default => 'primary',
+                                };
+                            })
+                            ->state(function (Model $record): string {
+                                return match ($record->name) {
+                                    'super_admin' => 'Infraestrutura / TI',
+                                    'barbershop_owner' => 'Acesso Total',
+                                    'barbershop_manager' => 'Gestão Operacional',
+                                    'receptionist' => 'Balcão & Caixa',
+                                    'barber' => 'Atendimento & Comissões',
+                                    'panel_user' => 'Consulta Básica',
+                                    default => 'Personalizado',
+                                };
+                            }),
 
-                TextColumn::make('description')
-                    ->label('Descrição da Função (Para Leigos)')
-                    ->state(function (Model $record): string {
-                        if (filled($record->description)) {
-                            return $record->description;
-                        }
+                        TextColumn::make('permissions_count')
+                            ->badge()
+                            ->alignEnd()
+                            ->label('Permissões Ativas')
+                            ->counts('permissions')
+                            ->suffix(' perm.')
+                            ->color('primary'),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
 
-                        return match ($record->name) {
-                            'super_admin' => 'Administração técnica global. Acesso irrestrito a toda a plataforma Aurobarber, múltiplos estabelecimentos e suporte do sistema.',
-                            'barbershop_owner' => 'Acesso total e irrestrito. Gerencia financeiro da barbearia (faturamento e despesas), relatórios de lucro, fechamento de comissões da equipe, catálogo de serviços, controle de estoque e configurações do estabelecimento.',
-                            'barbershop_manager' => 'Gestão operacional do dia a dia. Controla a grade da agenda, abre e fecha o caixa diário, dá baixa em comandas, cadastra clientes e repõe produtos. Não possui permissão para exclusões irreversíveis nem configurações estruturais.',
-                            'receptionist' => 'Operação de balcão e atendimento ao cliente. Realiza agendamentos de clientes, encaixes na agenda dos profissionais, cadastro de fichas de clientes e recebimento de pagamentos no caixa da recepção.',
-                            'barber' => 'Acesso restrito ao profissional. Visualiza exclusivamente sua própria agenda de cortes e horários marcados, lança produtos vendidos durante o atendimento e consulta o extrato das suas comissões de serviços e vendas.',
-                            'panel_user' => 'Acesso básico de leitura para novos colaboradores ou aprendizes em fase de treinamento.',
-                            default => 'Cargo personalizado com permissões customizadas definidas pela barbearia.',
-                        };
-                    })
-                    ->wrap()
-                    ->searchable(),
+                TablePanel::make([
+                    TextColumn::make('description')
+                        ->label('Descrição da Função')
+                        ->state(function (Model $record): string {
+                            if (filled($record->description)) {
+                                return $record->description;
+                            }
 
-                TextColumn::make('permissions_count')
-                    ->badge()
-                    ->label('Permissões Ativas')
-                    ->counts('permissions')
-                    ->color('primary'),
-
-                TextColumn::make('updated_at')
-                    ->label('Alterado em')
-                    ->dateTime('d/m/Y H:i')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                            return match ($record->name) {
+                                'super_admin' => 'Administração técnica global. Acesso irrestrito a toda a plataforma Aurobarber, múltiplos estabelecimentos e suporte do sistema.',
+                                'barbershop_owner' => 'Acesso total e irrestrito. Gerencia financeiro da barbearia (faturamento e despesas), relatórios de lucro, fechamento de comissões da equipe, catálogo de serviços, controle de estoque e configurações do estabelecimento.',
+                                'barbershop_manager' => 'Gestão operacional do dia a dia. Controla a grade da agenda, abre e fecha o caixa diário, dá baixa em comandas, cadastra clientes e repõe produtos. Não possui permissão para exclusões irreversíveis nem configurações estruturais.',
+                                'receptionist' => 'Operação de balcão e atendimento ao cliente. Realiza agendamentos de clientes, encaixes na agenda dos profissionais, cadastro de fichas de clientes e recebimento de pagamentos no caixa da recepção.',
+                                'barber' => 'Acesso restrito ao profissional. Visualiza exclusivamente sua própria agenda de cortes e horários marcados, lança produtos vendidos durante o atendimento e consulta o extrato das suas comissões de serviços e vendas.',
+                                'panel_user' => 'Acesso básico de leitura para novos colaboradores ou aprendizes em fase de treinamento.',
+                                default => 'Cargo personalizado com permissões customizadas definidas pela barbearia.',
+                            };
+                        })
+                        ->wrap()
+                        ->searchable(),
+                ])->collapsible(),
             ])
             ->filters([
                 //
@@ -228,6 +237,8 @@ class RoleResource extends Resource
             ->recordActions([
                 Action::make('preview_role')
                     ->label('Testar Cargo')
+                    ->tooltip('Testar visão deste cargo')
+                    ->iconButton()
                     ->icon('heroicon-o-eye')
                     ->color('warning')
                     ->visible(function (Model $record): bool {
@@ -253,9 +264,13 @@ class RoleResource extends Resource
                         }
                     }),
                 EditAction::make()
-                    ->label('Editar Permissões'),
+                    ->label('Editar Permissões')
+                    ->tooltip('Editar Permissões')
+                    ->iconButton(),
                 DeleteAction::make()
                     ->label('Excluir Cargo')
+                    ->tooltip('Excluir Cargo')
+                    ->iconButton()
                     ->hidden(fn (Model $record): bool => in_array($record->name, ['super_admin', 'barbershop_owner', 'barber', 'receptionist', 'barbershop_manager'], true)),
             ])
             ->toolbarActions([

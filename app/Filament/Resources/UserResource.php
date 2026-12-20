@@ -21,6 +21,9 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -254,46 +257,65 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')
-                    ->label('Nome')
-                    ->weight('bold')
-                    ->searchable()
-                    ->sortable(),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('name')
+                            ->label('Nome')
+                            ->weight('bold')
+                            ->searchable()
+                            ->sortable(),
 
-                TextColumn::make('email')
-                    ->label('E-mail')
-                    ->searchable()
-                    ->copyable(),
+                        TextColumn::make('email')
+                            ->label('E-mail')
+                            ->size('xs')
+                            ->color('gray')
+                            ->searchable()
+                            ->copyable(),
+                    ])->space(1),
 
-                TextColumn::make('phone')
-                    ->label('WhatsApp')
-                    ->searchable(),
+                    Stack::make([
+                        TextColumn::make('roles.name')
+                            ->label('Cargo(s)')
+                            ->badge()
+                            ->alignEnd()
+                            ->separator(', ')
+                            ->colors([
+                                'primary' => 'super_admin',
+                                'warning' => 'barbershop_owner',
+                                'info' => 'barbershop_manager',
+                                'success' => 'barber',
+                                'gray' => 'receptionist',
+                            ]),
+                    ])->grow(false),
+                ])->from('xs'),
 
-                TextColumn::make('roles.name')
-                    ->label('Cargo(s)')
-                    ->badge()
-                    ->separator(', ')
-                    ->colors([
-                        'primary' => 'super_admin',
-                        'warning' => 'barbershop_owner',
-                        'info' => 'barbershop_manager',
-                        'success' => 'barber',
-                        'gray' => 'receptionist',
-                    ]),
+                Panel::make([
+                    Split::make([
+                        TextColumn::make('phone')
+                            ->label('WhatsApp')
+                            ->prefix('WhatsApp: ')
+                            ->searchable()
+                            ->placeholder('—'),
 
-                IconColumn::make('is_active')
-                    ->label('Ativo')
-                    ->boolean(),
+                        IconColumn::make('is_active')
+                            ->label('Ativo')
+                            ->boolean(),
 
-                TextColumn::make('created_at')
-                    ->label('Cadastrado em')
-                    ->dateTime('d/m/Y H:i')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                        TextColumn::make('created_at')
+                            ->label('Cadastrado em')
+                            ->prefix('Criado: ')
+                            ->dateTime('d/m/Y H:i')
+                            ->sortable(),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->actions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Excluir'),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

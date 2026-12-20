@@ -23,6 +23,9 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\Indicator;
@@ -179,111 +182,117 @@ class PayableResource extends Resource
         return $table
             ->defaultSort('due_date', 'asc')
             ->columns([
-                TextColumn::make('description')
-                    ->label('Despesa')
-                    ->searchable()
-                    ->sortable()
-                    ->weight('bold')
-                    ->description(fn (Payable $record): string => collect([
-                        $record->due_date?->format('d/m/Y'),
-                        $record->supplier,
-                    ])->filter()->implode(' · ')),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('description')
+                            ->label('Despesa')
+                            ->searchable()
+                            ->sortable()
+                            ->weight('bold'),
 
-                TextColumn::make('supplier')
-                    ->label('Fornecedor')
-                    ->searchable()
-                    ->sortable()
-                    ->placeholder('—')
-                    ->visibleFrom('md'),
+                        TextColumn::make('due_date')
+                            ->label('Vencimento')
+                            ->date('d/m/Y')
+                            ->size('xs')
+                            ->sortable()
+                            ->color(fn (Payable $record): string => $record->dueWindowColor()),
+                    ])->space(1),
 
-                TextColumn::make('financialType.name')
-                    ->label('Categoria Contábil')
-                    ->placeholder('—')
-                    ->badge()
-                    ->color('gray')
-                    ->visibleFrom('lg'),
+                    Stack::make([
+                        TextColumn::make('amount')
+                            ->label('Valor')
+                            ->money('BRL')
+                            ->weight('bold')
+                            ->alignEnd()
+                            ->sortable(),
 
-                TextColumn::make('amount')
-                    ->label('Valor')
-                    ->money('BRL')
-                    ->weight('bold')
-                    ->sortable(),
+                        TextColumn::make('status')
+                            ->label('Situação')
+                            ->badge()
+                            ->alignEnd()
+                            ->formatStateUsing(function (string $state, Payable $record): string {
+                                if ($state === 'pending' && $record->isOverdue()) {
+                                    return 'Vencida';
+                                }
 
-                TextColumn::make('due_date')
-                    ->label('Vencimento')
-                    ->date('d/m/Y')
-                    ->sortable()
-                    ->color(fn (Payable $record): string => $record->dueWindowColor())
-                    ->visibleFrom('md'),
+                                return match ($state) {
+                                    'paid' => 'Paga',
+                                    'cancelled' => 'Cancelada',
+                                    default => 'Pendente',
+                                };
+                            })
+                            ->color(function (string $state, Payable $record): string {
+                                if ($state === 'pending' && $record->isOverdue()) {
+                                    return 'danger';
+                                }
 
-                TextColumn::make('due_window')
-                    ->label('Prazo')
-                    ->state(fn (Payable $record): ?string => $record->dueWindowLabel())
-                    ->badge()
-                    ->color(fn (Payable $record): string => $record->dueWindowColor())
-                    ->placeholder('—'),
+                                return match ($state) {
+                                    'paid' => 'success',
+                                    'cancelled' => 'gray',
+                                    default => 'warning',
+                                };
+                            }),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
 
-                TextColumn::make('status')
-                    ->label('Situação')
-                    ->badge()
-                    ->formatStateUsing(function (string $state, Payable $record): string {
-                        if ($state === 'pending' && $record->isOverdue()) {
-                            return 'Vencida';
-                        }
+                Panel::make([
+                    Split::make([
+                        TextColumn::make('supplier')
+                            ->label('Fornecedor')
+                            ->prefix('Fornecedor: ')
+                            ->searchable()
+                            ->sortable()
+                            ->placeholder('—'),
 
-                        return match ($state) {
-                            'paid' => 'Paga',
-                            'cancelled' => 'Cancelada',
-                            default => 'Pendente',
-                        };
-                    })
-                    ->color(function (string $state, Payable $record): string {
-                        if ($state === 'pending' && $record->isOverdue()) {
-                            return 'danger';
-                        }
+                        TextColumn::make('financialType.name')
+                            ->label('Categoria Contábil')
+                            ->placeholder('Sem categoria')
+                            ->badge()
+                            ->color('gray'),
 
-                        return match ($state) {
-                            'paid' => 'success',
-                            'cancelled' => 'gray',
-                            default => 'warning',
-                        };
-                    }),
+                        TextColumn::make('due_window')
+                            ->label('Prazo')
+                            ->state(fn (Payable $record): ?string => $record->dueWindowLabel())
+                            ->badge()
+                            ->color(fn (Payable $record): string => $record->dueWindowColor())
+                            ->placeholder('—'),
 
-                TextColumn::make('payment_date')
-                    ->label('Data Pagto')
-                    ->date('d/m/Y')
-                    ->placeholder('—')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                        TextColumn::make('is_recurring')
+                            ->label('Recorrência')
+                            ->badge()
+                            ->formatStateUsing(function (bool $state, Payable $record): string {
+                                if (! $state) {
+                                    return 'Única';
+                                }
 
-                TextColumn::make('amount_paid')
-                    ->label('Valor Pago')
-                    ->money('BRL')
-                    ->placeholder('—')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                                $periodLabel = match ($record->recurrence_period) {
+                                    'weekly' => 'Semanal',
+                                    'bimonthly' => 'Bimestral',
+                                    'yearly' => 'Anual',
+                                    default => 'Mensal',
+                                };
 
-                TextColumn::make('is_recurring')
-                    ->label('Recorrência')
-                    ->badge()
-                    ->formatStateUsing(function (bool $state, Payable $record): string {
-                        if (! $state) {
-                            return 'Única';
-                        }
+                                if (preg_match('/\((\d+\/\d+)\)/', $record->description, $matches)) {
+                                    return "{$periodLabel} ({$matches[1]})";
+                                }
 
-                        $periodLabel = match ($record->recurrence_period) {
-                            'weekly' => 'Semanal',
-                            'bimonthly' => 'Bimestral',
-                            'yearly' => 'Anual',
-                            default => 'Mensal',
-                        };
+                                return $periodLabel;
+                            })
+                            ->color(fn (bool $state): string => $state ? 'info' : 'gray'),
 
-                        if (preg_match('/\((\d+\/\d+)\)/', $record->description, $matches)) {
-                            return "{$periodLabel} ({$matches[1]})";
-                        }
+                        TextColumn::make('payment_date')
+                            ->label('Data Pagto')
+                            ->prefix('Pago em: ')
+                            ->date('d/m/Y')
+                            ->placeholder('—'),
 
-                        return $periodLabel;
-                    })
-                    ->color(fn (bool $state): string => $state ? 'info' : 'gray')
-                    ->visibleFrom('lg'),
+                        TextColumn::make('amount_paid')
+                            ->label('Valor Pago')
+                            ->prefix('Pago: ')
+                            ->money('BRL')
+                            ->placeholder('—'),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->filters([
                 SelectFilter::make('due_period')
@@ -385,6 +394,8 @@ class PayableResource extends Resource
             ->recordActions([
                 Action::make('markPaid')
                     ->label('Baixar Pagamento')
+                    ->tooltip('Baixar Pagamento')
+                    ->iconButton()
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->visible(fn (Payable $record): bool => $record->status === 'pending')
@@ -447,6 +458,8 @@ class PayableResource extends Resource
 
                 Action::make('viewReceipt')
                     ->label('Comprovante')
+                    ->tooltip('Ver comprovante')
+                    ->iconButton()
                     ->icon('heroicon-o-paper-clip')
                     ->color('gray')
                     ->visible(fn (Payable $record): bool => ! empty($record->receipt_path))
@@ -454,9 +467,13 @@ class PayableResource extends Resource
                     ->openUrlInNewTab(),
 
                 EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar')
                     ->visible(fn (Payable $record): bool => $record->status === 'pending'),
 
                 DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Excluir')
                     ->visible(fn (Payable $record): bool => $record->status === 'pending'),
             ]);
     }

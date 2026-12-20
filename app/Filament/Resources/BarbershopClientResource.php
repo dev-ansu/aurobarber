@@ -19,11 +19,13 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 
 class BarbershopClientResource extends Resource
 {
@@ -122,90 +124,94 @@ class BarbershopClientResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')
-                    ->label('Cliente')
-                    ->weight('bold')
-                    ->searchable()
-                    ->sortable()
-                    ->description(fn (BarbershopClient $record): string => collect([
-                        SensitiveClientData::maskPhone($record->phone),
-                        $record->total_visits > 0 ? "{$record->total_visits} corte(s)" : null,
-                        $record->notes ? Str::limit($record->notes, 35) : null,
-                    ])->filter()->implode(' · ')),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('name')
+                            ->label('Cliente')
+                            ->weight('bold')
+                            ->searchable()
+                            ->sortable(),
 
-                TextColumn::make('phone')
-                    ->label('WhatsApp')
-                    ->searchable(query: fn (Builder $query, string $search): Builder => app(SensitiveClientDataAccess::class)->canView()
-                        ? $query->where('phone_hash', SensitiveClientData::phoneHash($search))
-                        : $query->whereRaw('1 = 0'))
-                    ->formatStateUsing(fn (?string $state): string => SensitiveClientData::maskPhone($state))
-                    ->visibleFrom('md'),
+                        TextColumn::make('phone')
+                            ->label('WhatsApp')
+                            ->size('xs')
+                            ->color('gray')
+                            ->searchable(query: fn (Builder $query, string $search): Builder => app(SensitiveClientDataAccess::class)->canView()
+                                ? $query->where('phone_hash', SensitiveClientData::phoneHash($search))
+                                : $query->whereRaw('1 = 0'))
+                            ->formatStateUsing(fn (?string $state): string => SensitiveClientData::maskPhone($state)),
+                    ])->space(1),
 
-                TextColumn::make('total_visits')
-                    ->label('Visitas')
-                    ->badge()
-                    ->color('info')
-                    ->formatStateUsing(fn (int $state): string => "{$state} cortes")
-                    ->sortable()
-                    ->visibleFrom('md'),
+                    Stack::make([
+                        TextColumn::make('loyalty_stamps')
+                            ->label('Cartão Fidelidade')
+                            ->badge()
+                            ->alignEnd()
+                            ->color(function (BarbershopClient $record): string {
+                                $target = (int) ($record->barbershop?->loyalty_target_cuts ?: 10);
 
-                TextColumn::make('loyalty_stamps')
-                    ->label('Cartão Fidelidade')
-                    ->badge()
-                    ->color(function (BarbershopClient $record): string {
-                        $target = (int) ($record->barbershop?->loyalty_target_cuts ?: 10);
+                                return $record->loyalty_stamps >= $target ? 'success' : 'warning';
+                            })
+                            ->formatStateUsing(function (int $state, BarbershopClient $record): string {
+                                $target = (int) ($record->barbershop?->loyalty_target_cuts ?: 10);
+                                if ($state >= $target) {
+                                    return "🎁 PRÊMIO ({$state}/{$target})";
+                                }
 
-                        return $record->loyalty_stamps >= $target ? 'success' : 'warning';
-                    })
-                    ->formatStateUsing(function (int $state, BarbershopClient $record): string {
-                        $target = (int) ($record->barbershop?->loyalty_target_cuts ?: 10);
-                        if ($state >= $target) {
-                            return "🎁 PRÊMIO LIBERADO ({$state}/{$target})";
-                        }
+                                return "⭐ {$state}/{$target}";
+                            })
+                            ->sortable(),
+                    ])->grow(false),
+                ])->from('xs'),
 
-                        return "⭐ {$state} / {$target} selos";
-                    })
-                    ->sortable(),
+                Panel::make([
+                    Split::make([
+                        TextColumn::make('total_visits')
+                            ->label('Visitas')
+                            ->badge()
+                            ->color('info')
+                            ->formatStateUsing(fn (int $state): string => "{$state} cortes")
+                            ->sortable(),
 
-                TextColumn::make('last_visit_at')
-                    ->label('Último Corte / Retorno')
-                    ->badge()
-                    ->color(function (BarbershopClient $record): string {
-                        $days = $record->daysSinceLastVisit();
-                        $limit = (int) ($record->barbershop?->return_reminder_days ?: 20);
-                        if ($days === null) {
-                            return 'gray';
-                        }
+                        TextColumn::make('last_visit_at')
+                            ->label('Último Corte / Retorno')
+                            ->badge()
+                            ->color(function (BarbershopClient $record): string {
+                                $days = $record->daysSinceLastVisit();
+                                $limit = (int) ($record->barbershop?->return_reminder_days ?: 20);
+                                if ($days === null) {
+                                    return 'gray';
+                                }
 
-                        return $days >= $limit ? 'danger' : 'success';
-                    })
-                    ->formatStateUsing(function (BarbershopClient $record): string {
-                        $days = $record->daysSinceLastVisit();
-                        if ($days === null) {
-                            return 'Sem registro';
-                        }
-                        if ($days === 0) {
-                            return 'Hoje';
-                        }
-                        $limit = (int) ($record->barbershop?->return_reminder_days ?: 20);
+                                return $days >= $limit ? 'danger' : 'success';
+                            })
+                            ->formatStateUsing(function (BarbershopClient $record): string {
+                                $days = $record->daysSinceLastVisit();
+                                if ($days === null) {
+                                    return 'Sem registro';
+                                }
+                                if ($days === 0) {
+                                    return 'Hoje';
+                                }
+                                $limit = (int) ($record->barbershop?->return_reminder_days ?: 20);
 
-                        return $days >= $limit ? "⏰ Há {$days} dias (Chamar!)" : "Há {$days} dia(s)";
-                    })
-                    ->sortable()
-                    ->visibleFrom('lg'),
+                                return $days >= $limit ? "⏰ Há {$days} dias (Chamar!)" : "Há {$days} dia(s)";
+                            })
+                            ->sortable(),
 
-                TextColumn::make('total_spent')
-                    ->label('Total Investido')
-                    ->money('BRL')
-                    ->sortable()
-                    ->visibleFrom('lg'),
+                        TextColumn::make('total_spent')
+                            ->label('Total Investido')
+                            ->prefix('Investido: ')
+                            ->money('BRL')
+                            ->sortable(),
 
-                TextColumn::make('birth_date')
-                    ->label('Aniversário')
-                    ->date('d/m')
-                    ->placeholder('—')
-                    ->toggleable()
-                    ->visibleFrom('xl'),
+                        TextColumn::make('birth_date')
+                            ->label('Aniversário')
+                            ->prefix('Aniv.: ')
+                            ->date('d/m')
+                            ->placeholder('—'),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->filters([
                 Filter::make('needs_return')
@@ -232,6 +238,8 @@ class BarbershopClientResource extends Resource
             ->actions([
                 Action::make('viewSensitiveData')
                     ->label('Ver telefone')
+                    ->tooltip('Ver telefone')
+                    ->iconButton()
                     ->icon('heroicon-o-eye')
                     ->visible(fn (): bool => app(SensitiveClientDataAccess::class)->canView())
                     ->action(function (BarbershopClient $record): void {
@@ -246,6 +254,8 @@ class BarbershopClientResource extends Resource
                     }),
                 Action::make('whatsapp_retorno')
                     ->label('Chamar WhatsApp')
+                    ->tooltip('Chamar no WhatsApp')
+                    ->iconButton()
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
                     ->visible(fn (): bool => app(SensitiveClientDataAccess::class)->canView())
@@ -275,6 +285,8 @@ class BarbershopClientResource extends Resource
 
                 Action::make('resgatar_fidelidade')
                     ->label('Resgatar Prêmio 🎁')
+                    ->tooltip('Resgatar Prêmio Fidelidade')
+                    ->iconButton()
                     ->icon('heroicon-o-gift')
                     ->color('warning')
                     ->requiresConfirmation()
@@ -298,8 +310,12 @@ class BarbershopClientResource extends Resource
                             ->send();
                     }),
 
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Excluir'),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

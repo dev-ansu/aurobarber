@@ -22,6 +22,9 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -192,66 +195,80 @@ class AppointmentResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('scheduled_at')
-                    ->label('Data / Hora')
-                    ->dateTime('d/m/Y H:i')
-                    ->sortable(),
+                Split::make([
+                    Stack::make([
+                        Tables\Columns\TextColumn::make('client_name')
+                            ->label('Cliente')
+                            ->searchable()
+                            ->weight('bold'),
 
-                Tables\Columns\TextColumn::make('client_name')
-                    ->label('Cliente')
-                    ->searchable()
-                    ->weight('bold'),
+                        Tables\Columns\TextColumn::make('scheduled_at')
+                            ->label('Data / Hora')
+                            ->dateTime('d/m/Y H:i')
+                            ->size('xs')
+                            ->color('gray')
+                            ->sortable(),
+                    ])->space(1),
 
-                Tables\Columns\TextColumn::make('client_phone')
-                    ->label('WhatsApp')
-                    ->searchable(query: fn (Builder $query, string $search): Builder => app(SensitiveClientDataAccess::class)->canView()
-                        ? $query->where('client_phone_hash', SensitiveClientData::phoneHash($search))
-                        : $query->whereRaw('1 = 0'))
-                    ->formatStateUsing(fn (?string $state): string => SensitiveClientData::maskPhone($state)),
+                    Stack::make([
+                        Tables\Columns\TextColumn::make('service_price')
+                            ->label('Total')
+                            ->getStateUsing(fn (Appointment $record): float => (float) $record->service_price + (float) $record->products_total)
+                            ->money('BRL')
+                            ->weight('bold')
+                            ->alignEnd()
+                            ->sortable(),
 
-                Tables\Columns\TextColumn::make('professional.name')
-                    ->label('Barbeiro')
-                    ->sortable(),
+                        Tables\Columns\TextColumn::make('status')
+                            ->label('Status')
+                            ->badge()
+                            ->alignEnd()
+                            ->color(fn (string $state): string => match ($state) {
+                                'scheduled' => 'warning',
+                                'confirmed' => 'info',
+                                'in_progress' => 'primary',
+                                'completed' => 'success',
+                                'cancelled', 'no_show' => 'danger',
+                                default => 'gray',
+                            })
+                            ->formatStateUsing(fn (string $state): string => match ($state) {
+                                'scheduled' => 'Agendado',
+                                'confirmed' => 'Confirmado',
+                                'in_progress' => 'Em Atendimento',
+                                'completed' => 'Concluído',
+                                'cancelled' => 'Cancelado',
+                                'no_show' => 'Não Compareceu',
+                                default => ucfirst($state),
+                            }),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
 
-                Tables\Columns\TextColumn::make('services_summary')
-                    ->label('Serviço(s)')
-                    ->getStateUsing(fn (Appointment $record) => $record->services_summary)
-                    ->wrap(),
+                Panel::make([
+                    Split::make([
+                        Tables\Columns\TextColumn::make('professional.name')
+                            ->label('Barbeiro')
+                            ->prefix('Barbeiro: ')
+                            ->sortable(),
 
-                Tables\Columns\TextColumn::make('service_price')
-                    ->label('Total')
-                    ->getStateUsing(fn (Appointment $record): float => (float) $record->service_price + (float) $record->products_total)
-                    ->money('BRL')
-                    ->description(fn (Appointment $record): ?string => $record->products_total > 0 ? '+ R$ '.number_format((float) $record->products_total, 2, ',', '.').' em produtos' : null)
-                    ->sortable(),
+                        Tables\Columns\TextColumn::make('services_summary')
+                            ->label('Serviço(s)')
+                            ->getStateUsing(fn (Appointment $record) => $record->services_summary)
+                            ->wrap(),
 
-                Tables\Columns\TextColumn::make('rating')
-                    ->label('Avaliação')
-                    ->badge()
-                    ->color('warning')
-                    ->formatStateUsing(fn (?int $state): string => $state ? str_repeat('⭐', $state) : '—')
-                    ->toggleable(),
+                        Tables\Columns\TextColumn::make('client_phone')
+                            ->label('WhatsApp')
+                            ->searchable(query: fn (Builder $query, string $search): Builder => app(SensitiveClientDataAccess::class)->canView()
+                                ? $query->where('client_phone_hash', SensitiveClientData::phoneHash($search))
+                                : $query->whereRaw('1 = 0'))
+                            ->formatStateUsing(fn (?string $state): string => SensitiveClientData::maskPhone($state)),
 
-                Tables\Columns\TextColumn::make('status')
-                    ->label('Status')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'scheduled' => 'warning',
-                        'confirmed' => 'info',
-                        'in_progress' => 'primary',
-                        'completed' => 'success',
-                        'cancelled', 'no_show' => 'danger',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'scheduled' => 'Agendado',
-                        'confirmed' => 'Confirmado',
-                        'in_progress' => 'Em Atendimento',
-                        'completed' => 'Concluído',
-                        'cancelled' => 'Cancelado',
-                        'no_show' => 'Não Compareceu',
-                        default => ucfirst($state),
-                    }),
+                        Tables\Columns\TextColumn::make('rating')
+                            ->label('Avaliação')
+                            ->badge()
+                            ->color('warning')
+                            ->formatStateUsing(fn (?int $state): string => $state ? str_repeat('⭐', $state) : '—'),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->defaultSort('scheduled_at', 'desc')
             ->filters([
@@ -271,6 +288,8 @@ class AppointmentResource extends Resource
             ->actions([
                 Action::make('viewSensitiveData')
                     ->label('Ver contato')
+                    ->tooltip('Ver contato')
+                    ->iconButton()
                     ->icon('heroicon-o-eye')
                     ->visible(fn (): bool => app(SensitiveClientDataAccess::class)->canView())
                     ->action(function (Appointment $record): void {
@@ -285,6 +304,8 @@ class AppointmentResource extends Resource
                     }),
                 Action::make('whatsapp')
                     ->label('WhatsApp')
+                    ->tooltip('Chamar no WhatsApp')
+                    ->iconButton()
                     ->icon('heroicon-o-chat-bubble-left-ellipsis')
                     ->color('success')
                     ->visible(fn (): bool => app(SensitiveClientDataAccess::class)->canView())
@@ -308,6 +329,8 @@ class AppointmentResource extends Resource
 
                 Action::make('concluir')
                     ->label('Concluir & Comanda')
+                    ->tooltip('Concluir & Comanda')
+                    ->iconButton()
                     ->icon('heroicon-o-check-circle')
                     ->color('primary')
                     ->visible(fn (Appointment $record) => ! in_array($record->status, ['completed', 'cancelled', 'no_show'], true) && ! $record->is_blocked_slot)
@@ -395,7 +418,9 @@ class AppointmentResource extends Resource
                             ->send();
                     }),
 
-                EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar'),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

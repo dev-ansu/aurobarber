@@ -13,6 +13,9 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -170,29 +173,48 @@ class ProfessionalResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name')
-                    ->label('Nome')
-                    ->searchable()
-                    ->weight('bold'),
+                Split::make([
+                    Stack::make([
+                        Tables\Columns\TextColumn::make('name')
+                            ->label('Nome')
+                            ->searchable()
+                            ->weight('bold'),
 
-                Tables\Columns\TextColumn::make('nickname')
-                    ->label('Apelido')
-                    ->searchable(),
+                        Tables\Columns\TextColumn::make('nickname')
+                            ->label('Apelido')
+                            ->size('xs')
+                            ->color('gray')
+                            ->searchable(),
+                    ])->space(1),
 
-                Tables\Columns\TextColumn::make('phone')
-                    ->label('Telefone'),
+                    Stack::make([
+                        Tables\Columns\TextColumn::make('commission_rate')
+                            ->label('Comissão')
+                            ->badge()
+                            ->color('primary')
+                            ->suffix('%')
+                            ->alignEnd()
+                            ->sortable(),
+                    ])->grow(false),
+                ])->from('xs'),
 
-                Tables\Columns\TextColumn::make('commission_rate')
-                    ->label('Comissão')
-                    ->suffix('%')
-                    ->sortable(),
+                Panel::make([
+                    Split::make([
+                        Tables\Columns\TextColumn::make('phone')
+                            ->label('Telefone')
+                            ->prefix('Tel.: ')
+                            ->placeholder('—'),
 
-                Tables\Columns\IconColumn::make('is_active')
-                    ->label('Ativo')
-                    ->boolean(),
+                        Tables\Columns\IconColumn::make('is_active')
+                            ->label('Ativo')
+                            ->boolean(),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->actions([
-                EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar'),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

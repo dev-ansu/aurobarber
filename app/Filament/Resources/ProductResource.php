@@ -33,6 +33,9 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -359,68 +362,73 @@ class ProductResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('image_url')
-                    ->label('Foto')
-                    ->disk('public')
-                    ->circular()
-                    ->defaultImageUrl(null),
+                Split::make([
+                    ImageColumn::make('image_url')
+                        ->label('Foto')
+                        ->disk('public')
+                        ->circular()
+                        ->defaultImageUrl(null)
+                        ->grow(false),
 
-                TextColumn::make('name')
-                    ->label('Produto')
-                    ->weight('bold')
-                    ->searchable()
-                    ->sortable()
-                    ->description(fn (Product $record): string => match ($record->category) {
-                        'bar' => '🍺 Bar & Bebidas',
-                        'cosmetico' => '💈 Cosméticos',
-                        'insumo' => '🪒 Insumo Interno',
-                        default => '📦 Outros',
-                    }),
+                    Stack::make([
+                        TextColumn::make('name')
+                            ->label('Produto')
+                            ->weight('bold')
+                            ->searchable()
+                            ->sortable(),
 
-                TextColumn::make('category')
-                    ->label('Categoria')
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'bar' => '🍺 Bar & Bebidas',
-                        'cosmetico' => '💈 Cosméticos',
-                        'insumo' => '🪒 Insumo Interno',
-                        default => '📦 Outros',
-                    })
-                    ->color(fn (string $state): string => match ($state) {
-                        'bar' => 'warning',
-                        'cosmetico' => 'info',
-                        'insumo' => 'gray',
-                        default => 'primary',
-                    })
-                    ->visibleFrom('md'),
+                        TextColumn::make('price')
+                            ->label('Preço de Venda')
+                            ->money('BRL')
+                            ->weight('bold')
+                            ->color('primary')
+                            ->sortable(),
+                    ])->space(1),
 
-                TextColumn::make('price')
-                    ->label('Preço de Venda')
-                    ->money('BRL')
-                    ->weight('bold')
-                    ->sortable(),
+                    Stack::make([
+                        TextColumn::make('stock_quantity')
+                            ->label('Estoque Atual')
+                            ->badge()
+                            ->alignEnd()
+                            ->color(fn (Product $record): string => $record->stock_quantity <= 0 ? 'danger' : ($record->isLowStock() ? 'warning' : 'success'))
+                            ->formatStateUsing(fn (int $state, Product $record): string => $state <= 0 ? 'ESGOTADO (0)' : ($record->isLowStock() ? "{$state} un. (Baixo)" : "{$state} un."))
+                            ->sortable(),
+                    ])->grow(false),
+                ])->from('xs'),
 
-                TextColumn::make('stock_quantity')
-                    ->label('Estoque Atual')
-                    ->badge()
-                    ->color(fn (Product $record): string => $record->stock_quantity <= 0 ? 'danger' : ($record->isLowStock() ? 'warning' : 'success'))
-                    ->formatStateUsing(fn (int $state, Product $record): string => $state <= 0 ? 'ESGOTADO (0)' : ($record->isLowStock() ? "{$state} un. (Baixo)" : "{$state} un."))
-                    ->sortable(),
+                Panel::make([
+                    Split::make([
+                        TextColumn::make('category')
+                            ->label('Categoria')
+                            ->badge()
+                            ->formatStateUsing(fn (string $state): string => match ($state) {
+                                'bar' => '🍺 Bar & Bebidas',
+                                'cosmetico' => '💈 Cosméticos',
+                                'insumo' => '🪒 Insumo Interno',
+                                default => '📦 Outros',
+                            })
+                            ->color(fn (string $state): string => match ($state) {
+                                'bar' => 'warning',
+                                'cosmetico' => 'info',
+                                'insumo' => 'gray',
+                                default => 'primary',
+                            }),
 
-                IconColumn::make('is_active')
-                    ->label('Ativo')
-                    ->boolean()
-                    ->visibleFrom('md'),
+                        IconColumn::make('is_active')
+                            ->label('Ativo')
+                            ->boolean(),
 
-                IconColumn::make('show_on_public_page')
-                    ->label('Vitrine')
-                    ->boolean()
-                    ->toggleable()
-                    ->visibleFrom('lg'),
+                        IconColumn::make('show_on_public_page')
+                            ->label('Vitrine')
+                            ->boolean(),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->actions([
                 Action::make('vender_avulso')
                     ->label('Venda Rápida')
+                    ->tooltip('Venda Rápida')
+                    ->iconButton()
                     ->icon('heroicon-o-currency-dollar')
                     ->color('success')
                     ->visible(fn (Product $record): bool => $record->is_active && $record->stock_quantity > 0 && (auth()->user()?->can('Sell:Product') ?? false))
@@ -568,6 +576,8 @@ class ProductResource extends Resource
 
                 Action::make('repor_estoque')
                     ->label('+ Estoque')
+                    ->tooltip('Repor Estoque')
+                    ->iconButton()
                     ->icon('heroicon-o-plus-circle')
                     ->color('info')
                     ->visible(fn (Product $record): bool => auth()->user()?->can('update', $record) ?? false)
@@ -599,8 +609,12 @@ class ProductResource extends Resource
                             ->send();
                     }),
 
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Excluir'),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

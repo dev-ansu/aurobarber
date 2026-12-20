@@ -2,6 +2,9 @@
 
 ## 2026-12-20 — PWA Nível App Nativo, Ícones White-Label (`brand/icon.svg`) & Redesign Mobile-First (Dashboard, Agenda e Caixa)
 
+- **Tabelas Padrão Aurosoft (Botões Icon-Only Fixos + Cards Expansíveis no Mobile):**
+  - Adicionada coluna de ações fixa (`position: sticky; right: 0`) nas tabelas Filament e estilo tátil de botões somente-ícone em `resources/css/filament/admin/theme.css`.
+  - Migrados `PayableResource`, `BarbershopClientResource`, `ProductResource`, `AppointmentResource`, `ServiceResource`, `ProfessionalResource`, `UserResource`, `RoleResource` e `FinancialTypeResource` para cards compactos expansíveis (`Split` + `Stack` + `Panel::make()->collapsible()` exibindo apenas 2–3 informações essenciais por padrão) e ações `->iconButton()->tooltip(...)`, além das ações de `BarbershopResource` (SaaS Master).
 - **Prioridade 1 Mobile-First (Comissões, Lista de Espera, Contas Recebidas, Contas a Pagar, Clientes, Serviços e Produtos):**
   - Convertidas para cartões mobile-first sem rolagem horizontal (`sm:hidden`, preservando tabelas completas no desktop) as 3 abas de `commissions-page.blade.php`, a fila de `waitlist-page.blade.php` e o extrato de `received-payments-page.blade.php`.
   - Adaptados `PayableResource`, `BarbershopClientResource` (atualizando também o link WhatsApp para `Barbershop::publicUrl()`), `ServiceResource` e `ProductResource` com colunas responsivas (`visibleFrom`) e subtítulos condensados para leitura confortável no celular.

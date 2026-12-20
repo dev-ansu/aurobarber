@@ -14,6 +14,9 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -129,42 +132,55 @@ class ServiceResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\ImageColumn::make('image_url')
-                    ->label('Foto')
-                    ->disk('public')
-                    ->circular()
-                    ->defaultImageUrl(null),
+                Split::make([
+                    Tables\Columns\ImageColumn::make('image_url')
+                        ->label('Foto')
+                        ->disk('public')
+                        ->circular()
+                        ->defaultImageUrl(null)
+                        ->grow(false),
 
-                Tables\Columns\TextColumn::make('name')
-                    ->label('Serviço')
-                    ->searchable()
-                    ->weight('bold')
-                    ->description(fn (Service $record): string => "{$record->duration_minutes} min · ".ucfirst((string) ($record->category ?: 'Geral'))),
+                    Stack::make([
+                        Tables\Columns\TextColumn::make('name')
+                            ->label('Serviço')
+                            ->searchable()
+                            ->weight('bold'),
 
-                Tables\Columns\TextColumn::make('category')
-                    ->label('Categoria')
-                    ->badge()
-                    ->visibleFrom('md'),
+                        Tables\Columns\TextColumn::make('duration_minutes')
+                            ->label('Duração')
+                            ->size('xs')
+                            ->color('gray')
+                            ->suffix(' min')
+                            ->sortable(),
+                    ])->space(1),
 
-                Tables\Columns\TextColumn::make('price')
-                    ->label('Preço')
-                    ->money('BRL')
-                    ->weight('bold')
-                    ->sortable(),
+                    Stack::make([
+                        Tables\Columns\TextColumn::make('price')
+                            ->label('Preço')
+                            ->money('BRL')
+                            ->weight('bold')
+                            ->color('primary')
+                            ->alignEnd()
+                            ->sortable(),
+                    ])->grow(false),
+                ])->from('xs'),
 
-                Tables\Columns\TextColumn::make('duration_minutes')
-                    ->label('Duração')
-                    ->suffix(' min')
-                    ->sortable()
-                    ->visibleFrom('md'),
+                Panel::make([
+                    Split::make([
+                        Tables\Columns\TextColumn::make('category')
+                            ->label('Categoria')
+                            ->badge(),
 
-                Tables\Columns\IconColumn::make('is_active')
-                    ->label('Ativo')
-                    ->boolean()
-                    ->visibleFrom('md'),
+                        Tables\Columns\IconColumn::make('is_active')
+                            ->label('Ativo')
+                            ->boolean(),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->actions([
-                EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar'),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

@@ -19,6 +19,9 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -147,43 +150,55 @@ class FinancialTypeResource extends Resource
         return $table
             ->defaultSort('code')
             ->columns([
-                TextColumn::make('code')
-                    ->label('Código')
-                    ->sortable()
-                    ->searchable()
-                    ->fontFamily('mono')
-                    ->weight('bold'),
+                Split::make([
+                    TextColumn::make('code')
+                        ->label('Código')
+                        ->sortable()
+                        ->searchable()
+                        ->fontFamily('mono')
+                        ->weight('bold')
+                        ->grow(false),
 
-                TextColumn::make('name')
-                    ->label('Nome da Conta')
-                    ->searchable()
-                    ->sortable()
-                    ->description(fn (FinancialType $record): ?string => $record->description),
+                    Stack::make([
+                        TextColumn::make('name')
+                            ->label('Nome da Conta')
+                            ->weight('bold')
+                            ->searchable()
+                            ->sortable(),
+                    ]),
 
-                TextColumn::make('type')
-                    ->label('Natureza')
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => FinancialType::getTypeOptions()[$state] ?? ucfirst($state))
-                    ->color(fn (string $state): string => FinancialType::getTypeColors()[$state] ?? 'gray'),
+                    Stack::make([
+                        TextColumn::make('type')
+                            ->label('Natureza')
+                            ->badge()
+                            ->alignEnd()
+                            ->formatStateUsing(fn (string $state): string => FinancialType::getTypeOptions()[$state] ?? ucfirst($state))
+                            ->color(fn (string $state): string => FinancialType::getTypeColors()[$state] ?? 'gray'),
+                    ])->grow(false),
+                ])->from('xs'),
 
-                TextColumn::make('parent.name')
-                    ->label('Grupo Superior')
-                    ->placeholder('Nível Principal')
-                    ->badge()
-                    ->color('gray'),
+                Panel::make([
+                    Split::make([
+                        TextColumn::make('parent.name')
+                            ->label('Grupo Superior')
+                            ->placeholder('Nível Principal')
+                            ->badge()
+                            ->color('gray'),
 
-                IconColumn::make('is_synthetic')
-                    ->label('Tipo')
-                    ->boolean()
-                    ->trueIcon('heroicon-o-folder')
-                    ->falseIcon('heroicon-o-document-text')
-                    ->trueColor('warning')
-                    ->falseColor('success')
-                    ->tooltip(fn (FinancialType $record): string => $record->is_synthetic ? 'Grupo Sintético (Agrupador)' : 'Conta Analítica (Recebe Lançamentos)'),
+                        IconColumn::make('is_synthetic')
+                            ->label('Tipo')
+                            ->boolean()
+                            ->trueIcon('heroicon-o-folder')
+                            ->falseIcon('heroicon-o-document-text')
+                            ->trueColor('warning')
+                            ->falseColor('success')
+                            ->tooltip(fn (FinancialType $record): string => $record->is_synthetic ? 'Grupo Sintético (Agrupador)' : 'Conta Analítica (Recebe Lançamentos)'),
 
-                IconColumn::make('is_active')
-                    ->label('Ativa')
-                    ->boolean(),
+                        IconColumn::make('is_active')
+                            ->label('Ativa')
+                            ->boolean(),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->filters([
                 SelectFilter::make('type')
@@ -203,8 +218,12 @@ class FinancialTypeResource extends Resource
                     ->falseLabel('Inativas'),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Excluir'),
             ]);
     }
 
