@@ -277,14 +277,21 @@
             margin: 0.65rem auto 0.25rem;
         }
 
-        /* KPIs em grade 2x2 compacta no celular (Filament 5 StatsOverviewWidget) */
-        .fi-wi-stats-overview .fi-grid,
+        /* KPIs em grade 2x2 compacta no celular (somente o grid interno dos stats no Filament 5) */
+        .fi-wi-stats-overview .fi-grid .fi-grid,
         .fi-wi-stats-overview-stats-ctn {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 0.65rem !important;
         }
 
+        /* Quando houver quantidade ímpar de cards (ex: 5 em Contas a Pagar), o último ocupa 2 colunas */
+        .fi-wi-stats-overview .fi-grid .fi-grid > .fi-grid-col:last-child:nth-child(odd) {
+            grid-column: span 2 / span 2 !important;
+        }
+
         .fi-wi-stats-overview-stat {
+            min-width: 0;
+            overflow: hidden;
             padding: 0.875rem !important;
             border-radius: 1.125rem !important;
         }
