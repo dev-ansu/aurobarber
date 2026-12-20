@@ -51,6 +51,31 @@
         <meta name="twitter:title" content="AuroBarber | Sistema para Barbearia e Agendamento Online">
         <meta name="twitter:description" content="Organize a agenda, comissões de barbeiros e fluxo de caixa da sua barbearia em um só sistema. Conheça o AuroBarber online.">
         <meta name="twitter:image" content="{{ asset(config('brand.assets.og_image', 'brand/google-brand-logo.png')) }}">
+
+        <!-- Dados Estruturados (JSON-LD) -->
+        <script type="application/ld+json">
+        {
+            "@@context": "https://schema.org",
+            "@@type": "SoftwareApplication",
+            "name": "AuroBarber",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "url": "{{ url('/') }}",
+            "description": "Sistema para barbearia com agendamento online, comissões de barbeiros, PDV e controle financeiro.",
+            "publisher": {
+                "@@type": "Organization",
+                "name": "Aurosoft Tecnologia",
+                "url": "{{ url('/') }}",
+                "logo": "{{ asset(config('brand.assets.og_image', 'brand/google-brand-logo.png')) }}"
+            },
+            "offers": {
+                "@@type": "Offer",
+                "price": "0",
+                "priceCurrency": "BRL",
+                "description": "Teste grátis disponível"
+            }
+        }
+        </script>
     </x-slot:head>
 
     <div x-data="{
