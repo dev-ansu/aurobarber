@@ -79,11 +79,7 @@ class AdminPanelProvider extends PanelProvider
                 MenuItem::make()
                     ->label('Voltar ao SaaS Master ⚡')
                     ->icon('heroicon-o-arrow-left-on-rectangle')
-                    ->url(function (): string {
-                        $saasDomain = trim((string) config('app.saas_panel_domain', ''));
-
-                        return $saasDomain !== '' ? 'https://'.$saasDomain.'/saas' : '/saas';
-                    })
+                    ->url(fn (): string => SaasPanelProvider::panelUrl())
                     ->visible(fn (): bool => auth()->user()?->role === 'master_admin'),
             ])
             ->renderHook(

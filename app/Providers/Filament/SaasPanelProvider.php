@@ -58,16 +58,35 @@ class SaasPanelProvider extends PanelProvider
         parent::register();
     }
 
+    /**
+     * Retorna a URL canônica do Painel SaaS Master (raiz do SAAS_PANEL_DOMAIN ou /saas).
+     */
+    public static function panelUrl(string $path = ''): string
+    {
+        $normalizedPath = $path !== '' ? '/'.ltrim($path, '/') : '';
+        $saasDomain = strtolower(trim((string) config('app.saas_panel_domain', '')));
+
+        if ($saasDomain !== '') {
+            $scheme = parse_url((string) config('app.url', 'https://aurobarber.com.br'), PHP_URL_SCHEME) ?: 'https';
+
+            return $scheme.'://'.$saasDomain.$normalizedPath;
+        }
+
+        return url('/saas'.$normalizedPath);
+    }
+
     public function panel(Panel $panel): Panel
     {
-        $saasDomain = config('app.saas_panel_domain');
+        $saasDomain = strtolower(trim((string) config('app.saas_panel_domain', '')));
 
-        $panel = $panel
-            ->id('saas')
-            ->path('saas');
+        $panel = $panel->id('saas');
 
-        if (! empty($saasDomain)) {
-            $panel = $panel->domain($saasDomain);
+        if ($saasDomain !== '') {
+            $panel = $panel
+                ->domain($saasDomain)
+                ->path('');
+        } else {
+            $panel = $panel->path('saas');
         }
 
         return $panel

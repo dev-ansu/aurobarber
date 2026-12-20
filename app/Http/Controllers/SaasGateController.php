@@ -58,7 +58,8 @@ class SaasGateController extends Controller
         }
 
         $cookie = RequireSaasAccessGate::makePassCookie($request, $token);
-        $response = redirect('/saas');
+        $targetPath = $saasPanelDomain !== '' ? '/' : '/saas';
+        $response = redirect($targetPath);
 
         return $cookie ? $response->withCookie($cookie) : $response;
     }

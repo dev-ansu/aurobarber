@@ -3,6 +3,7 @@
 namespace App\Filament\Pages\Auth;
 
 use App\Models\UserTrustedDevice;
+use App\Providers\Filament\SaasPanelProvider;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -58,7 +59,7 @@ class ForcePasswordChange extends Page implements HasForms
 
         if (! $user || ! (bool) $user->must_change_password) {
             if ($user && $user->role === 'master_admin') {
-                $this->redirect(url('/saas'));
+                $this->redirect(SaasPanelProvider::panelUrl());
 
                 return;
             }
@@ -167,7 +168,7 @@ class ForcePasswordChange extends Page implements HasForms
             ->send();
 
         if ($user->role === 'master_admin') {
-            $this->redirect(url('/saas'));
+            $this->redirect(SaasPanelProvider::panelUrl());
 
             return;
         }

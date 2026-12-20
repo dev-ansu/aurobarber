@@ -130,6 +130,6 @@ php artisan view:cache
 
 1. Acesse **uma única vez** no seu navegador:
    `https://master.aurobarber.com.br/<SAAS_GATE_PATH>?k=<SAAS_GATE_TOKEN>`
-2. O sistema grava o cookie seguro **`aurobarber_saas_gate`** (`HttpOnly`, `Secure`, `SameSite=Lax`, exclusivo de `master.aurobarber.com.br`, com HMAC-SHA256) válido por **30 dias** (`43200` min) com **renovação automática a cada acesso**, e redireciona para `/saas`.
-3. Nas próximas visitas nesse navegador, basta abrir **`https://master.aurobarber.com.br`** diretamente (sem `404`). Qualquer pessoa sem esse cookie continua recebendo `404`.
+2. O sistema grava o cookie seguro **`aurobarber_saas_gate`** (`HttpOnly`, `Secure`, `SameSite=Lax`, exclusivo de `master.aurobarber.com.br`, com HMAC-SHA256) válido por **30 dias** (`43200` min) com **renovação automática a cada acesso**, e redireciona direto para **`/`** (ou **`/login`**), sem prefixo `/saas`.
+3. Nas próximas visitas nesse navegador, basta abrir **`https://master.aurobarber.com.br`** diretamente (sem `404` e sem `/saas`). Qualquer pessoa sem esse cookie continua recebendo `404`.
 4. Para revogar todos os navegadores de uma vez, altere `SAAS_GATE_TOKEN` no `.env` e rode `php artisan config:cache`.

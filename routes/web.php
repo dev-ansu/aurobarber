@@ -16,6 +16,7 @@ use App\Http\Controllers\TenantSaasPaymentController;
 use App\Http\Middleware\RequireSaasAccessGate;
 use App\Models\Appointment;
 use App\Models\Barbershop;
+use App\Providers\Filament\SaasPanelProvider;
 use App\Rules\Turnstile;
 use App\Services\TenantService;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ Route::get('/admin/saas', function (Request $request) {
         abort(404);
     }
 
-    return redirect('/saas');
+    return redirect(SaasPanelProvider::panelUrl());
 });
 
 if (filled(config('app.saas_gate_path'))) {
@@ -54,17 +55,17 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/admin/force-password-change', function () {
     if (! auth()->check()) {
-        return redirect('/saas/login');
+        return redirect(SaasPanelProvider::panelUrl('/login'));
     }
     if (auth()->user()->role === 'master_admin') {
-        return redirect('/saas/force-password-change');
+        return redirect(SaasPanelProvider::panelUrl('/force-password-change'));
     }
     $tenant = auth()->user()->barbershops()->first() ?? auth()->user()->barbershop;
     if ($tenant) {
         return redirect('/admin/'.$tenant->slug.'/force-password-change');
     }
 
-    return redirect('/saas/login');
+    return redirect(SaasPanelProvider::panelUrl('/login'));
 });
 
 // 1. Landing Page Principal Dinâmica (CMS AuroBarber SaaS)

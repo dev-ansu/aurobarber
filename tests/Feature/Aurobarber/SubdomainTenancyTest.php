@@ -6,6 +6,7 @@ use App\Http\Middleware\RequireSaasAccessGate;
 use App\Models\Barbershop;
 use App\Models\Professional;
 use App\Models\Service;
+use App\Providers\Filament\SaasPanelProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -145,17 +146,24 @@ test('master.aurobarber.com.br bloqueia sem token, salva cookie seguro na porta 
     // Token errado no master retorna 404
     $this->get('https://master.aurobarber.com.br/2929?k=token-errado')->assertNotFound();
 
-    // Token correto no master grava cookie seguro HttpOnly e redireciona para /saas
+    // Token correto no master grava cookie seguro HttpOnly e redireciona para a raiz / (painel master sem /saas)
     $unlockResponse = $this->get('https://master.aurobarber.com.br/2929?k=segredo-master-2026');
-    $unlockResponse->assertRedirect('/saas');
+    $unlockResponse->assertRedirect('/');
     $unlockResponse->assertCookie(RequireSaasAccessGate::COOKIE_NAME);
 
     $expectedFingerprint = RequireSaasAccessGate::expectedFingerprint('segredo-master-2026');
 
-    // Próxima visita direta a https://master.aurobarber.com.br/ com o cookie salvo redireciona para /saas (sem 404) e renova cookie
+    // Próxima visita direta a https://master.aurobarber.com.br/ com o cookie salvo redireciona para o painel (sem 404) e renova cookie
     $revisitResponse = $this->withCookie(RequireSaasAccessGate::COOKIE_NAME, $expectedFingerprint)
         ->get('https://master.aurobarber.com.br/');
 
     $revisitResponse->assertRedirect('/saas');
     $revisitResponse->assertCookie(RequireSaasAccessGate::COOKIE_NAME);
+
+    // Helper SaasPanelProvider::panelUrl remove o prefixo /saas quando SAAS_PANEL_DOMAIN está configurado
+    expect(SaasPanelProvider::panelUrl())->toBe('https://master.aurobarber.com.br')
+        ->and(SaasPanelProvider::panelUrl('/login'))->toBe('https://master.aurobarber.com.br/login');
+
+    config(['app.saas_panel_domain' => '']);
+    expect(SaasPanelProvider::panelUrl('/login'))->toBe(url('/saas/login'));
 });
