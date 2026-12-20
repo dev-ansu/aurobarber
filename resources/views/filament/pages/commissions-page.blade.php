@@ -7,25 +7,39 @@
         $selectedProf = $this->selectedProfessional;
     @endphp
 
-    <div class="space-y-6">
-        {{-- 1. BARRA DE FILTROS & COMANDO --}}
+    <div class="space-y-4 sm:space-y-6">
+        {{-- 1. BARRA DE FILTROS & COMANDO (100% alinhada mobile-first) --}}
         <x-filament::section>
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <select
-                        wire:model.live="selectedProfessionalId"
-                        aria-label="Selecionar profissional"
-                        class="block h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-gray-950 dark:text-white"
-                    >
-                        @foreach ($this->professionals as $pro)
-                            <option value="{{ $pro->id }}">💈 {{ $pro->display_name }} ({{ number_format($pro->commission_rate, 0) }}%)</option>
-                        @endforeach
-                    </select>
+            <div class="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+                <div class="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center">
+                    {{-- Barbeiro + Status --}}
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center">
+                        <select
+                            wire:model.live="selectedProfessionalId"
+                            aria-label="Selecionar profissional"
+                            class="block h-10 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-gray-950 dark:text-white lg:h-9 lg:w-auto lg:rounded-lg"
+                        >
+                            @foreach ($this->professionals as $pro)
+                                <option value="{{ $pro->id }}">💈 {{ $pro->display_name }} ({{ number_format($pro->commission_rate, 0) }}%)</option>
+                            @endforeach
+                        </select>
 
-                    {{-- PRESETS DE PERÍODO --}}
-                    <div class="inline-flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-white/5">
+                        <select
+                            wire:model.live="statusFilter"
+                            aria-label="Filtrar por status"
+                            class="block h-10 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-gray-950 dark:text-white lg:h-9 lg:w-auto lg:rounded-lg"
+                        >
+                            <option value="pending">⏳ Apenas Em Aberto</option>
+                            <option value="paid">✅ Apenas Já Liquidados</option>
+                            <option value="all">Todos os Atendimentos</option>
+                        </select>
+                    </div>
+
+                    {{-- PRESETS DE PERÍODO (Segmented Control full-width no mobile) --}}
+                    <div class="grid w-full grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-white/5 lg:inline-flex lg:w-auto lg:rounded-lg">
                         <x-filament::button
                             size="xs"
+                            class="justify-center"
                             :color="$periodPreset === 'today' ? 'primary' : 'gray'"
                             wire:click="applyPreset('today')"
                         >
@@ -33,13 +47,15 @@
                         </x-filament::button>
                         <x-filament::button
                             size="xs"
+                            class="justify-center"
                             :color="$periodPreset === 'week' ? 'primary' : 'gray'"
                             wire:click="applyPreset('week')"
                         >
-                            Esta Semana
+                            Semana
                         </x-filament::button>
                         <x-filament::button
                             size="xs"
+                            class="justify-center"
                             :color="$periodPreset === 'month' ? 'primary' : 'gray'"
                             wire:click="applyPreset('month')"
                         >
@@ -47,38 +63,36 @@
                         </x-filament::button>
                     </div>
 
-                    {{-- DATAS INÍCIO E FIM --}}
-                    <input
-                        type="date"
-                        wire:model.live="startDate"
-                        title="Data Inicial"
-                        class="block h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                    />
-                    <span class="text-xs text-gray-500 dark:text-gray-400">até</span>
-                    <input
-                        type="date"
-                        wire:model.live="endDate"
-                        title="Data Final"
-                        class="block h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                    />
-
-                    {{-- STATUS --}}
-                    <select
-                        wire:model.live="statusFilter"
-                        aria-label="Filtrar por status"
-                        class="block h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-gray-950 dark:text-white"
-                    >
-                        <option value="pending">⏳ Apenas Em Aberto</option>
-                        <option value="paid">✅ Apenas Já Liquidados</option>
-                        <option value="all">Todos os Atendimentos</option>
-                    </select>
+                    {{-- DATAS INÍCIO E FIM (lado a lado 2 colunas no mobile) --}}
+                    <div class="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:items-center">
+                        <div>
+                            <label class="mb-0.5 block text-[10px] font-bold uppercase tracking-wider text-gray-400 lg:hidden">De</label>
+                            <input
+                                type="date"
+                                wire:model.live="startDate"
+                                title="Data Inicial"
+                                class="block h-10 w-full rounded-xl border border-gray-300 bg-white px-2.5 text-sm font-medium text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white lg:h-9 lg:w-auto lg:rounded-lg lg:px-3"
+                            />
+                        </div>
+                        <span class="hidden text-xs text-gray-500 dark:text-gray-400 lg:inline">até</span>
+                        <div>
+                            <label class="mb-0.5 block text-[10px] font-bold uppercase tracking-wider text-gray-400 lg:hidden">Até</label>
+                            <input
+                                type="date"
+                                wire:model.live="endDate"
+                                title="Data Final"
+                                class="block h-10 w-full rounded-xl border border-gray-300 bg-white px-2.5 text-sm font-medium text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white lg:h-9 lg:w-auto lg:rounded-lg lg:px-3"
+                            />
+                        </div>
+                    </div>
                 </div>
 
                 {{-- BOTÃO LIQUIDAR COMISSÃO (Apenas Dono / Gestor) --}}
-                @if ($selectedProf && !auth()->user()?->isRestrictedBarber())
+                @if ($selectedProf && ! auth()->user()?->isRestrictedBarber())
                     <x-filament::button
                         color="success"
                         icon="heroicon-o-currency-dollar"
+                        class="w-full justify-center lg:w-auto"
                         wire:click="mountAction('payoutCommission')"
                     >
                         Liquidar Comissões
@@ -88,90 +102,93 @@
         </x-filament::section>
 
         {{-- 2. CARDS DE KPI FINANCEIRO --}}
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    {{ auth()->user()?->isRestrictedBarber() ? 'Minha Produção Bruta' : 'Produção Bruta' }}
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+            <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">
+                    {{ auth()->user()?->isRestrictedBarber() ? 'Minha Produção' : 'Produção Bruta' }}
                 </p>
-                <p class="mt-1.5 text-2xl font-bold text-gray-950 dark:text-white">
+                <p class="mt-1 text-lg font-black text-gray-950 dark:text-white sm:mt-1.5 sm:text-2xl">
                     R$ {{ number_format($stats['total_gross'], 2, ',', '.') }}
                 </p>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    {{ $stats['count'] }} corte(s) + {{ $stats['products_count'] }} produto(s)
+                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400 sm:text-xs">
+                    {{ $stats['count'] }} corte(s) · {{ $stats['products_count'] }} prod.
                 </p>
             </div>
 
-            <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    {{ auth()->user()?->isRestrictedBarber() ? 'Minha Comissão Total' : 'Comissão do Barbeiro' }}
+            <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">
+                    {{ auth()->user()?->isRestrictedBarber() ? 'Minha Comissão' : 'Comissão' }}
                 </p>
-                <p class="mt-1.5 text-2xl font-bold text-primary-600 dark:text-primary-400">
+                <p class="mt-1 text-lg font-black text-primary-600 dark:text-primary-400 sm:mt-1.5 sm:text-2xl">
                     R$ {{ number_format($stats['total_commission'], 2, ',', '.') }}
                 </p>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Cortes: R$ {{ number_format($stats['services_commission'], 2, ',', '.') }} | Produtos: R$ {{ number_format($stats['products_commission'], 2, ',', '.') }}
+                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400 sm:text-xs">
+                    Cortes R$ {{ number_format($stats['services_commission'], 2, ',', '.') }} · Prod R$ {{ number_format($stats['products_commission'], 2, ',', '.') }}
                 </p>
             </div>
 
-            @if (!auth()->user()?->isRestrictedBarber())
-                <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Lucro da Barbearia</p>
-                    <p class="mt-1.5 text-2xl font-bold text-success-600 dark:text-success-400">
+            @if (! auth()->user()?->isRestrictedBarber())
+                <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                    <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Lucro da Casa</p>
+                    <p class="mt-1 text-lg font-black text-success-600 dark:text-success-400 sm:mt-1.5 sm:text-2xl">
                         R$ {{ number_format($stats['barbershop_cut'], 2, ',', '.') }}
                     </p>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Retenção líquida da casa</p>
+                    <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400 sm:text-xs">Retenção líquida</p>
                 </div>
             @else
-                <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Recibos Liquidados</p>
-                    <p class="mt-1.5 text-2xl font-bold text-success-600 dark:text-success-400">{{ $payouts->count() }} recibo(s)</p>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Histórico de pagamentos recebidos</p>
+                <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                    <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Recibos Pagos</p>
+                    <p class="mt-1 text-lg font-black text-success-600 dark:text-success-400 sm:mt-1.5 sm:text-2xl">{{ $payouts->count() }} recibo(s)</p>
+                    <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400 sm:text-xs">Pagamentos recebidos</p>
                 </div>
             @endif
 
-            <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Venda de Produtos</p>
-                <p class="mt-1.5 text-2xl font-bold text-gray-950 dark:text-white">
+            <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Produtos</p>
+                <p class="mt-1 text-lg font-black text-gray-950 dark:text-white sm:mt-1.5 sm:text-2xl">
                     R$ {{ number_format($stats['products_gross'], 2, ',', '.') }}
                 </p>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $stats['products_count'] }} item(ns) vendidos</p>
+                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400 sm:text-xs">{{ $stats['products_count'] }} item(ns) vendidos</p>
             </div>
         </div>
 
-        {{-- 3. ABAS DE VISUALIZAÇÃO --}}
-        <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 dark:border-white/10">
+        {{-- 3. ABAS DE VISUALIZAÇÃO (faixa horizontal limpa no mobile) --}}
+        <div class="auro-no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto border-b border-gray-200 px-1 dark:border-white/10 sm:mx-0 sm:gap-2 sm:px-0">
             <button
                 type="button"
+                data-haptic
                 wire:click="$set('activeTab', 'appointments')"
                 @class([
-                    'border-b-2 px-4 py-2.5 text-sm font-semibold transition',
+                    'shrink-0 border-b-2 px-3 py-2.5 text-xs font-bold transition sm:px-4 sm:text-sm',
                     'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400' => $activeTab === 'appointments',
                     'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' => $activeTab !== 'appointments',
                 ])
             >
-                ✂️ Atendimentos do Período ({{ $appts->count() }})
+                ✂️ <span class="sm:hidden">Cortes</span><span class="hidden sm:inline">Atendimentos do Período</span> ({{ $appts->count() }})
             </button>
             <button
                 type="button"
+                data-haptic
                 wire:click="$set('activeTab', 'products')"
                 @class([
-                    'border-b-2 px-4 py-2.5 text-sm font-semibold transition',
+                    'shrink-0 border-b-2 px-3 py-2.5 text-xs font-bold transition sm:px-4 sm:text-sm',
                     'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400' => $activeTab === 'products',
                     'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' => $activeTab !== 'products',
                 ])
             >
-                🧴 Produtos Vendidos ({{ $prodSales->count() }})
+                🧴 <span class="sm:hidden">Produtos</span><span class="hidden sm:inline">Produtos Vendidos</span> ({{ $prodSales->count() }})
             </button>
             <button
                 type="button"
+                data-haptic
                 wire:click="$set('activeTab', 'history')"
                 @class([
-                    'border-b-2 px-4 py-2.5 text-sm font-semibold transition',
+                    'shrink-0 border-b-2 px-3 py-2.5 text-xs font-bold transition sm:px-4 sm:text-sm',
                     'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400' => $activeTab === 'history',
                     'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' => $activeTab !== 'history',
                 ])
             >
-                📜 Histórico de Fechamentos / Recibos ({{ $payouts->count() }})
+                📜 <span class="sm:hidden">Recibos</span><span class="hidden sm:inline">Histórico de Fechamentos / Recibos</span> ({{ $payouts->count() }})
             </button>
         </div>
 

@@ -20,7 +20,7 @@ class LoginPageDesignTest extends TestCase
 
     public function test_admin_login_page_renders_split_screen_design(): void
     {
-        $response = $this->get('/admin/login');
+        $response = $this->get('/login');
 
         $response->assertStatus(200);
         $response->assertSee('auro-login-shell');

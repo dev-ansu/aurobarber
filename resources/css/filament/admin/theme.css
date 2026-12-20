@@ -277,7 +277,8 @@
             margin: 0.65rem auto 0.25rem;
         }
 
-        /* KPIs em grade 2x2 compacta no celular (evita pilha vertical gigante) */
+        /* KPIs em grade 2x2 compacta no celular (Filament 5 StatsOverviewWidget) */
+        .fi-wi-stats-overview .fi-grid,
         .fi-wi-stats-overview-stats-ctn {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 0.65rem !important;
@@ -474,6 +475,13 @@
         font-size: 0.72rem;
         font-weight: 800;
         cursor: pointer;
+    }
+
+    /* Abolir barras de rolagem visuais nas telas de Login (desktop e mobile) */
+    html:has(.auro-login-shell),
+    body:has(.auro-login-shell) {
+        overflow: hidden;
+        height: 100dvh;
     }
 
     /* Helper para ocultar scrollbar mantendo rolagem horizontal */
