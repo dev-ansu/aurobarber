@@ -112,9 +112,84 @@
                 </div>
             @endif
 
-            @if(!empty($previewImage))
-                <div class="mt-12 rounded-2xl border border-slate-800 bg-slate-900/40 p-2 shadow-2xl">
-                    <img src="{{ asset('storage/' . $previewImage) }}" alt="Preview AuroBarber" class="rounded-xl w-full max-h-[500px] object-cover">
+            @php
+                $resolvedHeroImage = null;
+                if (! empty($previewImage)) {
+                    $resolvedHeroImage = str_starts_with($previewImage, 'http') || str_starts_with($previewImage, 'screenshots/')
+                        ? (str_starts_with($previewImage, 'http') ? $previewImage : asset($previewImage))
+                        : asset('storage/'.$previewImage);
+                } elseif (file_exists(public_path('screenshots/daily_schedule.png'))) {
+                    $resolvedHeroImage = asset('screenshots/daily_schedule.png');
+                }
+            @endphp
+
+            @if($resolvedHeroImage)
+                <div
+                    x-data="{ lightboxOpen: false }"
+                    @keydown.escape.window="lightboxOpen = false"
+                    class="mt-12 max-w-5xl mx-auto"
+                >
+                    <div class="rounded-2xl sm:rounded-3xl border border-slate-700/80 bg-slate-900/90 shadow-2xl shadow-black/60 overflow-hidden ring-1 ring-amber-500/15">
+                        {{-- Barra superior estilo navegador --}}
+                        <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-950/90 border-b border-slate-800/90">
+                            <div class="flex items-center gap-1.5">
+                                <span class="h-2.5 w-2.5 rounded-full bg-rose-500/80"></span>
+                                <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80"></span>
+                                <span class="h-2.5 w-2.5 rounded-full bg-emerald-500/80"></span>
+                            </div>
+                            <div class="hidden sm:flex items-center gap-2 rounded-lg bg-slate-900 border border-slate-800 px-3 py-1 text-[11px] font-mono text-slate-400">
+                                <span class="text-emerald-400">🔒</span>
+                                <span>aurobarber.com.br/admin/sua-barbearia</span>
+                            </div>
+                            <button
+                                type="button"
+                                @click="lightboxOpen = true"
+                                class="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:text-amber-300 hover:border-amber-500/40 transition cursor-pointer"
+                            >
+                                <span>🔍</span>
+                                <span>Ampliar</span>
+                            </button>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="lightboxOpen = true"
+                            class="block w-full bg-slate-950 cursor-zoom-in group relative"
+                            aria-label="Ampliar tela real do AuroBarber"
+                        >
+                            <img
+                                src="{{ $resolvedHeroImage }}"
+                                alt="Tela real do sistema AuroBarber — Agenda Diária"
+                                class="w-full h-auto object-contain transition duration-300 group-hover:scale-[1.01]"
+                                loading="eager"
+                            >
+                        </button>
+                    </div>
+
+                    {{-- Lightbox Tela Cheia --}}
+                    <template x-teleport="body">
+                        <div
+                            x-show="lightboxOpen"
+                            x-cloak
+                            @click.self="lightboxOpen = false"
+                            class="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3 sm:p-6 backdrop-blur-sm"
+                        >
+                            <div class="relative max-w-6xl w-full">
+                                <button
+                                    type="button"
+                                    @click="lightboxOpen = false"
+                                    class="absolute -top-11 right-0 inline-flex items-center gap-1.5 rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-amber-500 cursor-pointer"
+                                >
+                                    <span>✕ Fechar</span>
+                                </button>
+                                <img
+                                    src="{{ $resolvedHeroImage }}"
+                                    alt="Tela real do sistema AuroBarber ampliada"
+                                    class="w-full max-h-[85vh] object-contain rounded-2xl border border-slate-700 shadow-2xl bg-slate-950"
+                                >
+                            </div>
+                        </div>
+                    </template>
                 </div>
             @endif
         </div>

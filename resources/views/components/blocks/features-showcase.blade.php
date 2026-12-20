@@ -3,15 +3,147 @@
 ])
 
 @php
-    $badge = $data['section_badge'] ?? 'Tecnologia Desenhada para a Bancada';
-    $title = $data['title'] ?? 'Agendamento online 24h pelo celular';
-    $subtitle = $data['subtitle'] ?? 'Navegue pelas abas abaixo e veja como o AuroBarber resolve desde o agendamento no Instagram até o fechamento das comissões no sábado à noite.';
-    $customFeatures = $data['features'] ?? [];
+    $badge = $data['section_badge'] ?? 'Tour Real por Dentro do Sistema';
+    $title = $data['title'] ?? 'Veja o AuroBarber funcionando na prática';
+    $subtitle = $data['subtitle'] ?? 'Navegue pelas abas abaixo e clique em qualquer tela para ampliar. Prints reais do sistema em operação — do agendamento online ao DRE mensal.';
+
+    $defaultTabs = [
+        [
+            'icon' => '📅',
+            'tab_label' => 'Agenda Diária',
+            'badge' => 'Adeus Furos e Confusão na Recepção',
+            'title' => 'Agenda em Grade Dinâmica por Barbeiro',
+            'description' => 'Controle toda a barbearia em uma tela limpa e rápida. Visualize agendamentos por cadeira, faça encaixes de balcão, abra comandas e conclua atendimentos em segundos.',
+            'benefits' => [
+                'Cores por status em tempo real (Confirmado, Em atendimento, Concluído)',
+                'Encaixe rápido, bloqueio recorrente e lista de espera inteligente',
+                'Checkout integrado com pagamento dividido, produtos e fidelidade',
+            ],
+            'url_preview' => 'aurobarber.com.br/admin/sua-barbearia/daily-schedule',
+            'image' => 'screenshots/daily_schedule.png',
+        ],
+        [
+            'icon' => '📱',
+            'tab_label' => 'Vitrine & Agendamento',
+            'badge' => 'Seu Link Exclusivo na Bio do Instagram',
+            'title' => 'Página White-Label que Agenda Sozinha 24h',
+            'description' => 'Seu cliente acessa suabarbearia.aurobarber.com.br, escolhe serviço, barbeiro e horário em menos de 30 segundos — sem criar senha e com opção de instalar como App no celular.',
+            'benefits' => [
+                'Subdomínio próprio (suabarbearia.aurobarber.com.br) com sua logo e cores',
+                'Vitrine de serviços, produtos, equipe, Clube de Assinatura e avaliações',
+                'Portal Meus Agendamentos para o cliente confirmar ou remarcar sozinho',
+            ],
+            'url_preview' => 'suabarbearia.aurobarber.com.br',
+            'image' => 'screenshots/public_view.png',
+        ],
+        [
+            'icon' => '💰',
+            'tab_label' => 'Comissões da Equipe',
+            'badge' => 'Transparência Total • Lei do Salão Parceiro',
+            'title' => 'Fechamento de Comissões sem Planilhas',
+            'description' => 'Esqueça contas manuais no sábado à noite. O AuroBarber calcula automaticamente a comissão de cada barbeiro por serviço e produto, gera recibo e lança a saída no caixa.',
+            'benefits' => [
+                'Cálculo automático por profissional (serviços + produtos vendidos)',
+                'Liquidação em 1 clique com opção de sangria automática no caixa do dia',
+                'Barbeiro acompanha apenas a própria agenda e suas próprias comissões',
+            ],
+            'url_preview' => 'aurobarber.com.br/admin/sua-barbearia/commissions-page',
+            'image' => 'screenshots/team_payments.png',
+        ],
+        [
+            'icon' => '🧾',
+            'tab_label' => 'Fechamento de Caixa',
+            'badge' => 'Dinheiro, PIX e Cartão Conferidos no Centavo',
+            'title' => 'Caixa Diário & PDV Integrados',
+            'description' => 'Acompanhe entradas, vendas avulsas de produtos, sangrias e suprimentos em tempo real, com quebra automática por forma de pagamento para fechar o dia sem furo.',
+            'benefits' => [
+                'Resumo instantâneo por PIX, Dinheiro, Crédito e Débito',
+                'Registro rápido de sangrias, suprimentos e despesas do balcão',
+                'Integração automática com atendimentos concluídos e vendas do PDV',
+            ],
+            'url_preview' => 'aurobarber.com.br/admin/sua-barbearia/cash-register-page',
+            'image' => 'screenshots/fechamento_caixa.png',
+        ],
+        [
+            'icon' => '📊',
+            'tab_label' => 'DRE Mensal & Lucro',
+            'badge' => 'Visão de Dono em 1 Clique',
+            'title' => 'DRE Mensal Simplificado com Lucro Líquido Real',
+            'description' => 'Saiba exatamente quanto entrou, quanto saiu em comissões, custo de produtos e despesas fixas — com comparativo do mês anterior e impressão em A4/PDF.',
+            'benefits' => [
+                'Receita Bruta − Comissões − CMV − Despesas = Lucro Líquido Real',
+                'Comparativo automático com o mês anterior e margem percentual',
+                'Exportação CSV e relatório A4 pronto para impressão ou PDF',
+            ],
+            'url_preview' => 'aurobarber.com.br/admin/sua-barbearia/dre-mensal',
+            'image' => 'screenshots/mensal_dre.png',
+        ],
+        [
+            'icon' => '💬',
+            'tab_label' => 'WhatsApp Automático',
+            'badge' => 'Reduza Faltas Sem Mandar Mensagem Manual',
+            'title' => 'Confirmações, Lembretes e Alertas no WhatsApp',
+            'description' => 'Conecte o WhatsApp da sua barbearia por QR Code e automatize confirmação na hora do agendamento, lembrete antes do corte, pedido de avaliação e resumo diário do dono.',
+            'benefits' => [
+                'Lembrete automático com botão de confirmação/reagendamento em 1 clique',
+                'Parabéns automático de aniversário e resgate de clientes sumidos',
+                'Resumo noturno de faturamento e alerta matinal financeiro/estoque',
+            ],
+            'url_preview' => 'aurobarber.com.br/admin/sua-barbearia/whatsapp-automacoes',
+            'image' => 'screenshots/whatsapp.png',
+        ],
+    ];
+
+    $rawFeatures = ! empty($data['features']) && is_array($data['features']) ? $data['features'] : $defaultTabs;
+
+    $tabs = collect($rawFeatures)->values()->map(function (array $item, int $index): array {
+        $rawImage = (string) ($item['image'] ?? '');
+        $resolvedImage = null;
+
+        if ($rawImage !== '') {
+            if (str_starts_with($rawImage, 'http://') || str_starts_with($rawImage, 'https://')) {
+                $resolvedImage = $rawImage;
+            } elseif (str_starts_with($rawImage, 'screenshots/') || str_starts_with($rawImage, 'brand/') || str_starts_with($rawImage, 'images/')) {
+                $resolvedImage = asset($rawImage);
+            } else {
+                $resolvedImage = asset('storage/'.ltrim($rawImage, '/'));
+            }
+        }
+
+        return [
+            'id' => 'tab_'.$index,
+            'icon' => (string) ($item['icon'] ?? '✨'),
+            'tab_label' => (string) ($item['tab_label'] ?? \Illuminate\Support\Str::limit((string) ($item['title'] ?? 'Tela '.($index + 1)), 24)),
+            'badge' => (string) ($item['badge'] ?? ''),
+            'title' => (string) ($item['title'] ?? ''),
+            'description' => (string) ($item['description'] ?? ''),
+            'benefits' => is_array($item['benefits'] ?? null) ? $item['benefits'] : [],
+            'url_preview' => (string) ($item['url_preview'] ?? 'aurobarber.com.br'),
+            'image_url' => $resolvedImage,
+        ];
+    })->all();
 @endphp
 
-<section id="recursos" class="py-20 sm:py-28 bg-slate-950 border-b border-slate-800/80 relative" x-data="{ activeShowcaseTab: 'agenda' }">
+<section
+    id="recursos"
+    class="py-20 sm:py-28 bg-slate-950 border-b border-slate-800/80 relative"
+    x-data="{
+        activeTab: 'tab_0',
+        lightboxSrc: null,
+        lightboxTitle: '',
+        openLightbox(src, title) {
+            this.lightboxSrc = src;
+            this.lightboxTitle = title || '';
+        },
+        closeLightbox() {
+            this.lightboxSrc = null;
+            this.lightboxTitle = '';
+        }
+    }"
+    @keydown.escape.window="closeLightbox()"
+>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
+        <div class="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
             <span class="text-xs font-bold text-amber-400 uppercase tracking-widest">{{ $badge }}</span>
             <h2 class="text-2xl sm:text-4xl font-black text-white mt-1.5 tracking-tight">
                 {{ $title }}
@@ -21,390 +153,128 @@
             </p>
         </div>
 
-        @if(!empty($customFeatures))
-            {{-- Se configurado no CMS com itens personalizados --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                @foreach($customFeatures as $item)
-                    <div class="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 space-y-4 hover:border-amber-500/40 transition">
-                        @if(!empty($item['badge']))
-                            <span class="inline-block px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-[10px] font-black uppercase tracking-wider">
-                                {{ $item['badge'] }}
-                            </span>
+        {{-- Seletor de Abas do Tour Real --}}
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-8">
+            @foreach ($tabs as $tab)
+                <button
+                    type="button"
+                    @click="activeTab = '{{ $tab['id'] }}'"
+                    :class="activeTab === '{{ $tab['id'] }}' ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 border-amber-400' : 'bg-slate-900/90 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white'"
+                    class="px-4 py-2.5 rounded-xl border font-bold text-xs transition cursor-pointer flex items-center gap-2 active:scale-95"
+                >
+                    <span>{{ $tab['icon'] }}</span>
+                    <span>{{ $tab['tab_label'] }}</span>
+                </button>
+            @endforeach
+        </div>
+
+        {{-- Painel Interativo com Print Real + Moldura + Zoom --}}
+        <div class="rounded-3xl border border-slate-800 bg-slate-900/60 p-5 sm:p-8 lg:p-10 shadow-2xl">
+            @foreach ($tabs as $tab)
+                <div
+                    x-show="activeTab === '{{ $tab['id'] }}'"
+                    x-cloak
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0 translate-y-1"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+                >
+                    <div class="lg:col-span-5 space-y-4">
+                        @if ($tab['badge'] !== '')
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold">
+                                <span>{{ $tab['icon'] }}</span>
+                                <span>{{ $tab['badge'] }}</span>
+                            </div>
                         @endif
-                        <h3 class="text-xl font-black text-white">{{ $item['title'] ?? '' }}</h3>
-                        <p class="text-xs text-slate-300 leading-relaxed">{{ $item['description'] ?? '' }}</p>
-                        @if(!empty($item['benefits']) && is_array($item['benefits']))
-                            <ul class="space-y-2 text-xs text-slate-300 pt-2 border-t border-slate-800">
-                                @foreach($item['benefits'] as $b)
-                                    <li class="flex items-center gap-2">
-                                        <span class="text-emerald-400 font-bold">✓</span>
-                                        <span>{{ $b }}</span>
+
+                        <h3 class="text-2xl sm:text-3xl font-black text-white leading-tight">
+                            {{ $tab['title'] }}
+                        </h3>
+
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            {{ $tab['description'] }}
+                        </p>
+
+                        @if (! empty($tab['benefits']))
+                            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300 pt-2">
+                                @foreach ($tab['benefits'] as $benefit)
+                                    <li class="flex items-start gap-2.5">
+                                        <span class="text-emerald-400 font-bold mt-0.5 shrink-0">✓</span>
+                                        <span>{{ $benefit }}</span>
                                     </li>
                                 @endforeach
                             </ul>
                         @endif
-                        @if(!empty($item['image']))
-                            <div class="mt-4 rounded-xl overflow-hidden border border-slate-800">
-                                <img src="{{ asset('storage/' . $item['image']) }}" alt="{{ $item['title'] ?? '' }}" class="w-full object-cover">
+                    </div>
+
+                    <div class="lg:col-span-7">
+                        @if ($tab['image_url'])
+                            <div class="rounded-2xl border border-slate-700/80 bg-slate-950 shadow-2xl shadow-black/60 overflow-hidden ring-1 ring-white/5">
+                                <div class="flex items-center justify-between gap-2 px-3.5 py-2 bg-slate-900/95 border-b border-slate-800">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="h-2.5 w-2.5 rounded-full bg-rose-500/80"></span>
+                                        <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80"></span>
+                                        <span class="h-2.5 w-2.5 rounded-full bg-emerald-500/80"></span>
+                                    </div>
+                                    <span class="hidden sm:inline-block truncate max-w-[320px] rounded-md bg-slate-950 border border-slate-800 px-2.5 py-0.5 text-[10px] font-mono text-slate-400">
+                                        {{ $tab['url_preview'] }}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        @click="openLightbox(@js($tab['image_url']), @js($tab['title']))"
+                                        class="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:text-amber-300 hover:border-amber-500/40 transition cursor-pointer"
+                                    >
+                                        <span>🔍</span>
+                                        <span>Ampliar</span>
+                                    </button>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    @click="openLightbox(@js($tab['image_url']), @js($tab['title']))"
+                                    class="block w-full bg-slate-950 cursor-zoom-in group overflow-hidden"
+                                    aria-label="Ampliar imagem: {{ $tab['title'] }}"
+                                >
+                                    <img
+                                        src="{{ $tab['image_url'] }}"
+                                        alt="{{ $tab['title'] }} — Print real do AuroBarber"
+                                        class="w-full h-auto object-contain transition duration-300 group-hover:scale-[1.015]"
+                                        loading="lazy"
+                                    >
+                                </button>
                             </div>
                         @endif
                     </div>
-                @endforeach
-            </div>
-        @else
-            {{-- Tour Interativo em Abas Padrão AuroBarber --}}
-            <div class="flex flex-wrap items-center justify-center gap-2 mb-8">
-                <button
-                    type="button"
-                    @click="activeShowcaseTab = 'agenda'"
-                    :class="activeShowcaseTab === 'agenda' ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'"
-                    class="px-4 py-2.5 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-2"
-                >
-                    <span>📅</span>
-                    <span>Agenda Diária & Encaixes</span>
-                </button>
-
-                <button
-                    type="button"
-                    @click="activeShowcaseTab = 'vitrine'"
-                    :class="activeShowcaseTab === 'vitrine' ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'"
-                    class="px-4 py-2.5 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-2"
-                >
-                    <span>📱</span>
-                    <span>Site White-Label & App PWA</span>
-                </button>
-
-                <button
-                    type="button"
-                    @click="activeShowcaseTab = 'comissoes'"
-                    :class="activeShowcaseTab === 'comissoes' ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'"
-                    class="px-4 py-2.5 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-2"
-                >
-                    <span>💰</span>
-                    <span>Comissões & Recibo Jurídico</span>
-                </button>
-
-                <button
-                    type="button"
-                    @click="activeShowcaseTab = 'comanda'"
-                    :class="activeShowcaseTab === 'comanda' ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'"
-                    class="px-4 py-2.5 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-2"
-                >
-                    <span>🍺</span>
-                    <span>Comanda de Bar & Estoque</span>
-                </button>
-
-                <button
-                    type="button"
-                    @click="activeShowcaseTab = 'fidelidade'"
-                    :class="activeShowcaseTab === 'fidelidade' ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'"
-                    class="px-4 py-2.5 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-2"
-                >
-                    <span>🎁</span>
-                    <span>Cartão Fidelidade & CRM</span>
-                </button>
-
-                <button
-                    type="button"
-                    @click="activeShowcaseTab = 'barbeiro'"
-                    :class="activeShowcaseTab === 'barbeiro' ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'"
-                    class="px-4 py-2.5 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-2"
-                >
-                    <span>💈</span>
-                    <span>Visão do Barbeiro</span>
-                </button>
-            </div>
-
-            {{-- Painel de Conteúdo das Abas --}}
-            <div class="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 sm:p-10 shadow-2xl">
-                {{-- ABA 1: AGENDA --}}
-                <div x-show="activeShowcaseTab === 'agenda'" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                    <div class="lg:col-span-5 space-y-4">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-xs font-bold">
-                            <span>⚡</span>
-                            <span>Adeus Furos e Confusão na Recepção</span>
-                        </div>
-                        <h3 class="text-2xl sm:text-3xl font-black text-white leading-tight">
-                            Agenda em Grade Dinâmica com Visão de Todas as Cadeiras
-                        </h3>
-                        <p class="text-sm text-slate-300 leading-relaxed">
-                            Controle toda a barbearia em uma tela intuitiva. Visualize agendamentos por barbeiro, encaixes rápidos de balcão e intervalos de almoço sem sobreposição de horários.
-                        </p>
-                        <ul class="space-y-2.5 text-xs text-slate-300 pt-2">
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Cores por Status:</strong> Pendente, Confirmado, Concluído e Cancelado em tempo real</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Bloqueio Inteligente:</strong> Horários de almoço e folgas respeitados automaticamente</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Histórico Completo:</strong> Veja serviços anteriores e preferências de cada cliente</li>
-                        </ul>
-                    </div>
-                    <div class="lg:col-span-7">
-                        <div class="rounded-2xl border border-slate-800 bg-slate-950 p-5 shadow-2xl space-y-3 font-mono text-xs">
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-800 text-slate-400">
-                                <span class="font-bold text-white font-sans">Sábado, 15:30 — Agenda em Tempo Real</span>
-                                <span class="text-amber-400 font-sans font-bold">4 Barbeiros em Atendimento</span>
-                            </div>
-                            <div class="space-y-2 font-sans">
-                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-8 h-8 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-xs">C1</div>
-                                        <div>
-                                            <div class="font-bold text-white text-xs">Lucas Almeida • Corte + Barboterapia</div>
-                                            <div class="text-[11px] text-slate-400">Barbeiro: Marcos Vinícius • R$ 85,00</div>
-                                        </div>
-                                    </div>
-                                    <span class="px-2 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">EM ANDAMENTO</span>
-                                </div>
-                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-8 h-8 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold text-xs">C2</div>
-                                        <div>
-                                            <div class="font-bold text-white text-xs">Rafael Santos • Degradê Navalhado</div>
-                                            <div class="text-[11px] text-slate-400">Barbeiro: Gabriel Costa • R$ 45,00</div>
-                                        </div>
-                                    </div>
-                                    <span class="px-2 py-1 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-bold">PRÓXIMO (15:45)</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
-
-                {{-- ABA 2: SITE E APP --}}
-                <div x-show="activeShowcaseTab === 'vitrine'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                    <div class="lg:col-span-5 space-y-4">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold">
-                            <span>✨</span>
-                            <span>Sua Marca em Primeiro Lugar</span>
-                        </div>
-                        <h3 class="text-2xl sm:text-3xl font-black text-white leading-tight">
-                            Link Próprio White-Label e App PWA Instalável no Celular
-                        </h3>
-                        <p class="text-sm text-slate-300 leading-relaxed">
-                            Coloque o link da sua barbearia na bio do Instagram (ex: <code>suabarbearia.aurobarber.com.br</code>). O cliente escolhe barbeiro, serviço e horário em menos de 30 segundos, sem precisar baixar apps pesados.
-                        </p>
-                        <ul class="space-y-2.5 text-xs text-slate-300 pt-2">
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Sua Logomarca e Cores:</strong> Experiência 100% personalizada com a identidade da sua marca</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>App PWA no Celular:</strong> O cliente adiciona à tela inicial com 1 clique</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Confirmação Instantânea:</strong> Agendamento no banco sem duplicidade de horários</li>
-                        </ul>
-                    </div>
-                    <div class="lg:col-span-7">
-                        <div class="max-w-md mx-auto rounded-3xl border-2 border-slate-700 bg-slate-950 p-6 shadow-2xl space-y-4">
-                            <div class="text-center space-y-2">
-                                <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-3xl font-black shadow-lg">💈</div>
-                                <h4 class="text-base font-black text-white">Barbearia Navalha de Ouro</h4>
-                                <p class="text-xs text-slate-400">Escolha o serviço e agende seu horário online em segundos</p>
-                            </div>
-                            <div class="space-y-2 pt-2">
-                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
-                                    <div>
-                                        <div class="text-xs font-bold text-white">Corte Social / Degradê</div>
-                                        <div class="text-[11px] text-slate-400">40 minutos</div>
-                                    </div>
-                                    <div class="text-right">
-                                        <div class="text-xs font-black text-amber-400">R$ 45,00</div>
-                                        <span class="text-[10px] text-emerald-400 font-bold">Selecionar</span>
-                                    </div>
-                                </div>
-                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
-                                    <div>
-                                        <div class="text-xs font-bold text-white">Barboterapia Completa</div>
-                                        <div class="text-[11px] text-slate-400">Toalha quente + massagem</div>
-                                    </div>
-                                    <div class="text-right">
-                                        <div class="text-xs font-black text-amber-400">R$ 40,00</div>
-                                        <span class="text-[10px] text-emerald-400 font-bold">Selecionar</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- ABA 3: COMISSÕES --}}
-                <div x-show="activeShowcaseTab === 'comissoes'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                    <div class="lg:col-span-5 space-y-4">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold">
-                            <span>⚖️</span>
-                            <span>Segurança Jurídica Total</span>
-                        </div>
-                        <h3 class="text-2xl sm:text-3xl font-black text-white leading-tight">
-                            Comissões por Barbeiro com Emissão de Recibo Jurídico
-                        </h3>
-                        <p class="text-sm text-slate-300 leading-relaxed">
-                            Defina a porcentagem de comissão individual de cada profissional (ex: 50% serviços, 10% produtos). O sistema calcula tudo no fechamento e gera o recibo discriminado para assinatura do barbeiro parceiro.
-                        </p>
-                        <ul class="space-y-2.5 text-xs text-slate-300 pt-2">
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Lei Salão Parceiro:</strong> Total conformidade para proteção do estabelecimento</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Desconto de Taxas e Adiantamentos:</strong> Abatimento automático de vales e sangrias</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Baixa em Lote:</strong> Feche a folha do sábado em 2 minutos sem erros de calculadora</li>
-                        </ul>
-                    </div>
-                    <div class="lg:col-span-7">
-                        <div class="rounded-2xl border border-slate-800 bg-slate-950 p-6 shadow-2xl space-y-4">
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                                <div>
-                                    <div class="text-xs text-slate-400 font-bold uppercase tracking-wider">Extrato Semanal de Parceria</div>
-                                    <div class="text-sm font-black text-white">Barbeiro: Marcos Vinícius</div>
-                                </div>
-                                <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black">Pronto p/ Liquidação</span>
-                            </div>
-                            <div class="grid grid-cols-3 gap-3 text-center">
-                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                                    <div class="text-[11px] text-slate-400">Total Faturado</div>
-                                    <div class="text-base font-black text-white font-mono mt-0.5">R$ 2.450,00</div>
-                                </div>
-                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                                    <div class="text-[11px] text-slate-400">Taxa Parceria (50%)</div>
-                                    <div class="text-base font-black text-amber-400 font-mono mt-0.5">R$ 1.225,00</div>
-                                </div>
-                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                                    <div class="text-[11px] text-slate-400">Líquido a Pagar</div>
-                                    <div class="text-base font-black text-emerald-400 font-mono mt-0.5">R$ 1.175,00</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- ABA 4: COMANDA & BAR --}}
-                <div x-show="activeShowcaseTab === 'comanda'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                    <div class="lg:col-span-5 space-y-4">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 text-sky-400 text-xs font-bold">
-                            <span>🍺</span>
-                            <span>Mais Lucro no Balcão</span>
-                        </div>
-                        <h3 class="text-2xl sm:text-3xl font-black text-white leading-tight">
-                            Comanda de Bar, Cervejas, Pomadas e Cosméticos
-                        </h3>
-                        <p class="text-sm text-slate-300 leading-relaxed">
-                            Aumente o ticket médio da sua barbearia. Lance cervejas, refrigerantes, pomadas e shampoos diretamente na comanda do cliente enquanto ele corta o cabelo, com baixa automática no estoque.
-                        </p>
-                        <ul class="space-y-2.5 text-xs text-slate-300 pt-2">
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Comissão de Venda de Produto:</strong> Estimule sua equipe a vender produtos de balcão</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Alerta de Estoque Mínimo:</strong> Nunca mais deixe faltar cerveja gelada no sábado</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Fechamento Unificado:</strong> Pague corte + consumo em um único PIX ou cartão</li>
-                        </ul>
-                    </div>
-                    <div class="lg:col-span-7">
-                        <div class="rounded-2xl border border-slate-800 bg-slate-950 p-6 shadow-2xl space-y-3">
-                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
-                                <div class="flex items-center gap-3">
-                                    <span class="text-2xl">🍺</span>
-                                    <div>
-                                        <div class="text-xs font-black text-white">Heineken Long Neck 330ml</div>
-                                        <div class="text-[11px] text-slate-400">Estoque atual: 42 un • Custo: R$ 5,50</div>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <div class="text-xs font-black text-white">R$ 12,00</div>
-                                    <span class="text-[10px] text-emerald-400 font-bold">+ Adicionar à Comanda</span>
-                                </div>
-                            </div>
-                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
-                                <div class="flex items-center gap-3">
-                                    <span class="text-2xl">✨</span>
-                                    <div>
-                                        <div class="text-xs font-black text-white">Pomada Modeladora Efeito Matte</div>
-                                        <div class="text-[11px] text-slate-400">Estoque atual: 18 un • Comissão: 10%</div>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <div class="text-xs font-black text-white">R$ 45,00</div>
-                                    <span class="text-[10px] text-emerald-400 font-bold">+ Adicionar à Comanda</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- ABA 5: CARTÃO FIDELIDADE --}}
-                <div x-show="activeShowcaseTab === 'fidelidade'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                    <div class="lg:col-span-5 space-y-4">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/10 text-pink-400 text-xs font-bold">
-                            <span>🎁</span>
-                            <span>Clientes Que Retornam Sempre</span>
-                        </div>
-                        <h3 class="text-2xl sm:text-3xl font-black text-white leading-tight">
-                            Cartão Fidelidade 100% Digital e Alerta de Clientes Sumidos
-                        </h3>
-                        <p class="text-sm text-slate-300 leading-relaxed">
-                            Substitua o cartão de papel que o cliente sempre perde por selos digitais automáticos. O sistema avisa quando um cliente fiel não corta o cabelo há mais de 20 dias para você enviar mensagem no WhatsApp.
-                        </p>
-                        <ul class="space-y-2.5 text-xs text-slate-300 pt-2">
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Selos Automáticos:</strong> Concluiu o atendimento, o selo entra na hora na conta do cliente</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Resgate Seguro:</strong> O sistema bloqueia resgates duplicados com código de validação</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Aniversariantes do Mês:</strong> Envie parabéns e convite especial pelo WhatsApp</li>
-                        </ul>
-                    </div>
-                    <div class="lg:col-span-7">
-                        <div class="rounded-2xl border border-slate-800 bg-slate-950 p-5 shadow-2xl space-y-3">
-                            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <div class="text-xs font-black text-white">Henrique Soares • (85) 99812-4400</div>
-                                    <div class="text-[11px] text-slate-400">Preferência: Degradê na zero alta, café expresso</div>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black">🎁 PRÊMIO LIBERADO (10/10)</span>
-                                </div>
-                            </div>
-                            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <div class="text-xs font-black text-white">Matheus Lima • (85) 98744-1122</div>
-                                    <div class="text-[11px] text-rose-400 font-semibold">⏰ Último corte há 26 dias • Hora de chamar!</div>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">⭐ 7 / 10 selos</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- ABA 6: VISÃO DO BARBEIRO --}}
-                <div x-show="activeShowcaseTab === 'barbeiro'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                    <div class="lg:col-span-5 space-y-4">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/15 text-purple-300 text-xs font-bold">
-                            <span>💈</span>
-                            <span>Privacidade Financeira Absoluta</span>
-                        </div>
-                        <h3 class="text-2xl sm:text-3xl font-black text-white leading-tight">
-                            Acesso Individual para Cada Barbeiro no Celular
-                        </h3>
-                        <p class="text-sm text-slate-300 leading-relaxed">
-                            Crie um login para cada profissional da equipe. Quando o barbeiro entra pelo celular dele, o AuroBarber ativa a <strong>Visão Restrita</strong>: ele acompanha apenas os próprios agendamentos e comissões, sem ver o faturamento geral nem a agenda dos colegas.
-                        </p>
-                        <ul class="space-y-2.5 text-xs text-slate-300 pt-2">
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Sigilo do Caixa Geral:</strong> O barbeiro não vê o lucro total nem relatórios estratégicos</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Segurança na Liquidação:</strong> Apenas o dono ou gerente pode dar baixa como pago</li>
-                            <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Avaliação 5 Estrelas Pós-Corte:</strong> O cliente avalia o atendimento pelo link de satisfação</li>
-                        </ul>
-                    </div>
-                    <div class="lg:col-span-7">
-                        <div class="max-w-md mx-auto rounded-3xl border border-slate-700 bg-slate-950 p-6 shadow-2xl space-y-4">
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                                <div>
-                                    <div class="text-xs text-purple-400 font-bold uppercase tracking-wider">Visão Restrita do Barbeiro</div>
-                                    <div class="text-sm font-black text-white">Marcos Vinícius • Cadeira 01</div>
-                                </div>
-                                <span class="px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-bold">🔒 Modo Seguro</span>
-                            </div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                                    <div class="text-[11px] text-slate-400">Cortes Hoje</div>
-                                    <div class="text-lg font-black text-white font-mono mt-0.5">8 cortes</div>
-                                </div>
-                                <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                                    <div class="text-[11px] text-slate-400">Minha Comissão Hoje</div>
-                                    <div class="text-lg font-black text-emerald-400 font-mono mt-0.5">R$ 210,00</div>
-                                </div>
-                            </div>
-                            <div class="text-[11px] text-slate-500 text-center">
-                                Relatórios gerenciais e faturamento global da barbearia bloqueados para este perfil.
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @endif
+            @endforeach
+        </div>
     </div>
+
+    {{-- Lightbox Tela Cheia --}}
+    <template x-teleport="body">
+        <div
+            x-show="lightboxSrc"
+            x-cloak
+            @click.self="closeLightbox()"
+            class="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3 sm:p-6 backdrop-blur-sm"
+        >
+            <div class="relative max-w-6xl w-full">
+                <div class="flex items-center justify-between gap-4 mb-3">
+                    <span class="text-xs sm:text-sm font-bold text-white truncate" x-text="lightboxTitle"></span>
+                    <button
+                        type="button"
+                        @click="closeLightbox()"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-1.5 text-xs font-bold text-white hover:border-amber-500 cursor-pointer shrink-0"
+                    >
+                        <span>✕ Fechar</span>
+                    </button>
+                </div>
+                <img
+                    :src="lightboxSrc"
+                    :alt="lightboxTitle"
+                    class="w-full max-h-[84vh] object-contain rounded-2xl border border-slate-700 shadow-2xl bg-slate-950"
+                >
+            </div>
+        </div>
+    </template>
 </section>

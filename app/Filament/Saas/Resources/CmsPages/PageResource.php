@@ -216,6 +216,7 @@ class PageResource extends Resource
                     ->columnSpan(1),
                 FileUpload::make('preview_image')
                     ->label('Mockup / Screenshot da Plataforma')
+                    ->helperText('Opcional: se ficar em branco, exibe automaticamente o print real padrão (screenshots/daily_schedule.png).')
                     ->image()
                     ->disk('public')
                     ->directory('cms/hero')
@@ -251,14 +252,18 @@ class PageResource extends Resource
                 TextInput::make('title')->label('Título da Seção')->default('Tudo o que sua barbearia precisa em um único lugar')->columnSpan(2),
                 Textarea::make('subtitle')->label('Subtítulo')->rows(2)->columnSpanFull(),
                 Repeater::make('features')
-                    ->label('Funcionalidades em Destaque')
+                    ->label('Abas do Tour Interativo com Prints Reais')
+                    ->helperText('Se ficar vazio, a Landing Page exibe automaticamente o Tour Interativo com os 6 prints reais em public/screenshots/. Adicione itens aqui para personalizar ou trocar qualquer tela.')
                     ->schema([
-                        TextInput::make('badge')->label('Etiqueta')->columnSpan(1),
+                        TextInput::make('icon')->label('Ícone / Emoji')->default('✨')->columnSpan(1),
+                        TextInput::make('tab_label')->label('Nome Curto da Aba')->placeholder('Ex: Agenda Diária')->columnSpan(1),
+                        TextInput::make('badge')->label('Etiqueta Superior')->columnSpan(1),
                         TextInput::make('title')->label('Título')->required()->columnSpan(2),
+                        TextInput::make('url_preview')->label('URL na Moldura')->placeholder('suabarbearia.aurobarber.com.br')->columnSpan(1),
                         Textarea::make('description')->label('Descrição')->rows(2)->required()->columnSpanFull(),
                         TagsInput::make('benefits')->label('Pontos Fortes (Checkmarks)')->columnSpanFull(),
                         FileUpload::make('image')
-                            ->label('Imagem / Print')
+                            ->label('Imagem / Print Real')
                             ->image()
                             ->disk('public')
                             ->directory('cms/features')
