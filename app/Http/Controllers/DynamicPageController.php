@@ -8,6 +8,7 @@ use App\Http\Middleware\RequireSaasAccessGate;
 use App\Models\Barbershop;
 use App\Models\Page;
 use App\Models\SaasPlan;
+use App\Models\SaasSatisfactionSurvey;
 use App\Models\User;
 use App\Services\TenantService;
 use Illuminate\Http\Request;
@@ -128,6 +129,17 @@ class DynamicPageController extends Controller
         } catch (\Throwable) {
         }
 
+        // Carrega avaliações publicadas (prova social real)
+        $publishedTestimonials = collect();
+        try {
+            $publishedTestimonials = SaasSatisfactionSurvey::query()
+                ->publishedForLanding()
+                ->with('barbershop')
+                ->limit(12)
+                ->get();
+        } catch (\Throwable) {
+        }
+
         // Carrega WhatsApp comercial
         $commercialWhatsapp = $this->resolveCommercialWhatsapp();
 
@@ -136,6 +148,7 @@ class DynamicPageController extends Controller
             return view('welcome-aurobarber', [
                 'activeSaasPlans' => $activeSaasPlans,
                 'activeBarbershops' => $activeBarbershops,
+                'publishedTestimonials' => $publishedTestimonials,
                 'commercialWhatsapp' => $commercialWhatsapp,
             ]);
         }
@@ -144,6 +157,7 @@ class DynamicPageController extends Controller
             'page' => $page,
             'activeSaasPlans' => $activeSaasPlans,
             'activeBarbershops' => $activeBarbershops,
+            'publishedTestimonials' => $publishedTestimonials,
             'commercialWhatsapp' => $commercialWhatsapp,
         ]);
     }

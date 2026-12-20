@@ -11,6 +11,7 @@ use App\Http\Controllers\LandingLeadController;
 use App\Http\Controllers\MobileAppController;
 use App\Http\Controllers\SaasGateController;
 use App\Http\Controllers\SaasPaymentProofController;
+use App\Http\Controllers\SaasSatisfactionSurveyController;
 use App\Http\Controllers\SelfServiceTrialController;
 use App\Http\Controllers\TenantSaasPaymentController;
 use App\Http\Controllers\TenantSwitchSsoController;
@@ -135,6 +136,15 @@ Route::get('/app/manifest.webmanifest', [MobileAppController::class, 'manifest']
     ->name('app.manifest');
 Route::get('/pwa/manifest.webmanifest', [MobileAppController::class, 'panelManifest'])
     ->name('pwa.manifest.panel');
+
+// 1.1.2 Pesquisa Pública de Satisfação do AuroBarber (Prova Social para a Landing Page)
+Route::get('/avaliar-aurobarber/{token}', [SaasSatisfactionSurveyController::class, 'show'])
+    ->middleware('throttle:public-rating')
+    ->name('saas.survey.show');
+
+Route::post('/avaliar-aurobarber/{token}', [SaasSatisfactionSurveyController::class, 'submit'])
+    ->middleware('throttle:public-rating')
+    ->name('saas.survey.submit');
 
 // 1.1 Captura de Leads Comerciais da Landing Page (Blindada com Turnstile + Honeypot + Rate Limit)
 Route::post('/role-preview/stop', function (Request $request, RolePreviewService $rolePreview) {
@@ -504,5 +514,5 @@ Route::post('/avaliar/{token}', function (Request $request, string $token) use (
 
 // Rota de Agendamento / Página Dinâmica CMS (sempre por último para não engolir /{slug}/slots ou /{slug}/agendamento/...)
 Route::get('/{slug}', [DynamicPageController::class, 'show'])
-    ->where('slug', '^(?!(painel|admin|sso|trocar-unidade|force-password-change|role-preview|api|app|baixar-app|login|logout|password-reset|new|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias|slots|book|lista-espera|meus-agendamentos|agendamento|avaliar)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
+    ->where('slug', '^(?!(painel|admin|sso|trocar-unidade|force-password-change|role-preview|avaliar-aurobarber|api|app|baixar-app|login|logout|password-reset|new|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias|slots|book|lista-espera|meus-agendamentos|agendamento|avaliar)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
     ->name('barbershop.show');

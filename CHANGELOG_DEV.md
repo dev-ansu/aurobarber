@@ -2,6 +2,9 @@
 
 ## 2026-12-20 — PWA Nível App Nativo, Ícones White-Label (`brand/icon.svg`) & Redesign Mobile-First (Dashboard, Agenda e Caixa)
 
+- **Pesquisa de Satisfação & Prova Social na Landing Page (`SaasSatisfactionSurvey`):**
+  - Criada migration global `2026_12_20_160000_create_saas_satisfaction_surveys_table`, model `App\Models\SaasSatisfactionSurvey` (`UsesPublicSchema`), `SaasSatisfactionSurveyController` (`/avaliar-aurobarber/{token}`), `SaasSatisfactionSurveyResource` no SaaS Master (padrão Aurosoft com cards expansíveis, ações icon-only, convite WhatsApp e moderação LGPD) e bloco `resources/views/components/blocks/testimonials.blade.php` integrado em `DynamicPageController`, `dynamic-page.blade.php` (com `AggregateRating` no JSON-LD) e `welcome-aurobarber.blade.php`.
+  - Adicionada suíte `tests/Feature/Aurobarber/SaasSatisfactionSurveyTest.php`.
 - **Tabelas Padrão Aurosoft (Botões Icon-Only Fixos + Cards Expansíveis no Mobile):**
   - Adicionada coluna de ações fixa (`position: sticky; right: 0`) nas tabelas Filament e estilo tátil de botões somente-ícone em `resources/css/filament/admin/theme.css`.
   - Migrados `PayableResource`, `BarbershopClientResource`, `ProductResource`, `AppointmentResource`, `ServiceResource`, `ProfessionalResource`, `UserResource`, `RoleResource` e `FinancialTypeResource` para cards compactos expansíveis (`Split` + `Stack` + `Panel::make()->collapsible()` exibindo apenas 2–3 informações essenciais por padrão) e ações `->iconButton()->tooltip(...)`, além das ações de `BarbershopResource` (SaaS Master).

@@ -5,11 +5,15 @@
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (190 testes Pest, 1.244 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (193 testes Pest, 1.269 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Pesquisa de Satisfação do AuroBarber + Prova Social na Landing Page (`SaasSatisfactionSurvey`):**
+  - Criada tabela global `public.saas_satisfaction_surveys`, model `App\Models\SaasSatisfactionSurvey` (`UsesPublicSchema`), resource `SaasSatisfactionSurveyResource` no Painel SaaS Master (criação por barbearia, envio no WhatsApp, cópia do link, moderação Publicar/Ocultar com consentimento LGPD, cards expansíveis e ações icon-only) e página pública mobile-first `/avaliar-aurobarber/{token}` (`throttle:public-rating`, honeypot e trava contra reenvio).
+  - Criado bloco `resources/views/components/blocks/testimonials.blade.php` exibido automaticamente em `dynamic-page.blade.php` e `welcome-aurobarber.blade.php` quando houver 1+ avaliação publicada + injeção automática de `AggregateRating` no JSON-LD SEO.
 
 - **Painel por Subdomínio direto com ID da Unidade (`{slug}.aurobarber.com.br/{id}` + `/login`), 301, Anti-IDOR e SSO Assinado:**
   - Migrado `AdminPanelProvider` para `->path('')->tenant(Barbershop::class)` (ID numérico direto na raiz `/{id}`, padrão Aurosoft, com `Route::pattern('tenant', '[0-9]+')` preservando `/` para vitrine/landing e `/login` direto no Filament), redirecionamentos `301` das URLs antigas `/admin/*` e `/painel/*`, helpers `Barbershop::panelUrl()`/`loginUrl()`, proteção estrita anti-IDOR no `ResolveTenantSchema` (`403` imediato em tentativas de troca manual de `{id}` sem permissão) e SSO assinado de uso único (`TenantSsoService` + `TenantSwitchSsoController`, TTL 30s) para troca instantânea pelo SaaS Master ou entre filiais.

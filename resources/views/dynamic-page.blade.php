@@ -34,6 +34,15 @@
     }
 
     $lowestPlanPrice = $activeSaasPlans->min('price');
+    $publishedTestimonials = collect($publishedTestimonials ?? []);
+    $aggregateRating = $publishedTestimonials->isNotEmpty() ? [
+        '@type' => 'AggregateRating',
+        'ratingValue' => number_format((float) $publishedTestimonials->avg('rating'), 1, '.', ''),
+        'ratingCount' => $publishedTestimonials->count(),
+        'bestRating' => '5',
+        'worstRating' => '1',
+    ] : null;
+
     $jsonLdGraph = [
         [
             '@type' => 'Organization',
@@ -49,6 +58,7 @@
             'url' => $canonicalUrl,
             'description' => $seoDescription,
             'inLanguage' => 'pt-BR',
+            'aggregateRating' => $aggregateRating,
             'offers' => $lowestPlanPrice !== null ? [
                 '@type' => 'Offer',
                 'priceCurrency' => 'BRL',
@@ -142,6 +152,10 @@
                     </div>
                 </section>
             @endforelse
+
+            @if ($publishedTestimonials->isNotEmpty())
+                <x-blocks.testimonials :testimonials="$publishedTestimonials" />
+            @endif
         </main>
 
         {{-- Footer --}}

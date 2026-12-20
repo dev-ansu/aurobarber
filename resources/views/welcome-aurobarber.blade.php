@@ -1066,6 +1066,8 @@
                 </div>
             </div>
         </section>
+
+        <x-blocks.testimonials :testimonials="$publishedTestimonials ?? collect()" />
     </main>
 
         {{-- Footer Reutilizável com Links Legais e SSL --}}
