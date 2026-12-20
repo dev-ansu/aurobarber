@@ -62,7 +62,7 @@ class ValidateTenantSessionBinding
 
         if (
             $currentTenant instanceof Barbershop
-            && ($request->is('admin/*') || $isLivewireRequest)
+            && ($request->is('painel/*') || $request->is('admin/*') || $isLivewireRequest)
             && method_exists($user, 'canAccessTenant')
             && ! $user->canAccessTenant($currentTenant)
         ) {
@@ -85,6 +85,6 @@ class ValidateTenantSessionBinding
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/admin/login')->with('warning', $message);
+        return redirect('/painel/login')->with('warning', $message);
     }
 }

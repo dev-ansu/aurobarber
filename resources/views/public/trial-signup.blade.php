@@ -73,7 +73,7 @@
                     <h2 class="text-2xl font-bold text-white">Criar conta grátis</h2>
                     <p class="text-sm text-slate-400">
                         Teste completo por {{ $trialDays }} dias sem compromisso. Já tem conta?
-                        <a href="{{ url('/admin/login') }}" class="font-semibold text-amber-400 hover:text-amber-300">Entrar no painel</a>
+                        <a href="{{ url('/login') }}" class="font-semibold text-amber-400 hover:text-amber-300">Entrar no painel</a>
                     </p>
                 </div>
 

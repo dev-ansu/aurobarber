@@ -60,7 +60,7 @@ class EnsureBarbershopLicenseIsValid
 
         // Verifica se a licença está expirada / suspensa (fora do prazo e fora da carência)
         if (! $tenant->isLicenseActive()) {
-            return redirect()->to(url("/admin/{$tenant->slug}/licenca-bloqueada"));
+            return redirect()->to($tenant->panelUrl('licenca-bloqueada'));
         }
 
         return $next($request);

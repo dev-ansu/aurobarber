@@ -1,5 +1,26 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-20 — PWA Nível App Nativo, Ícones White-Label (`brand/icon.svg`) & Redesign Mobile-First (Dashboard, Agenda e Caixa)
+
+- **Migração do Painel para Subdomínio `{slug}.aurobarber.com.br/painel/{id}` + `/login` + 301 + Anti-IDOR + SSO Assinado (30s):**
+  - Migrado `AdminPanelProvider` para `->path('painel')->tenant(Barbershop::class)` (usando ID numérico da unidade no padrão Aurosoft) com atalho `/login` (`routes/web.php`) e redirecionamentos permanentes `301` de `/admin`, `/admin/login` e `/admin/{slug}/*` para `$shop->panelUrl(...)`.
+  - Criados `Barbershop::panelUrl()` / `loginUrl()`, `App\Services\TenantSsoService` e `App\Http\Controllers\TenantSwitchSsoController` (`/painel/trocar-unidade/{barbershopId}` + `/painel/sso/{token}` assinado de uso único com TTL 30s) para troca instantânea entre unidades pelo `master_admin` (`BarbershopResource`) ou donos multi-unidades mantendo cookies `host-only` isolados por subdomínio.
+  - Blindagem estrita anti-IDOR em `ResolveTenantSchema` (bloqueio `403` imediato ao tentar `/painel/{outroId}` sem permissão no subdomínio ou domínio central) e `ValidateTenantSessionBinding`, além de exclusão de `/painel` no cache do `public/sw.js`.
+- **Correção crítica de Multi-Tenancy em `master.aurobarber.com.br/admin/{slug}` (`ResolveTenantSchema`):**
+  - Corrigido o retorno antecipado de `isSaasPanelHost($host)` em `app/Http/Middleware/ResolveTenantSchema.php` que impedia a troca de `search_path` para `tenant_{slug}` quando o `master_admin` abria o painel de uma barbearia pelo host `master.aurobarber.com.br` (fazendo consultas lerem dados antigos do schema `public`). Agora o bypass do host Master só ocorre fora de `/admin/*` e de requisições Livewire originadas de `/admin/*`, com teste de regressão em `tests/Feature/Aurobarber/SubdomainTenancyTest.php`.
+- **Ícones e Favicon 100% alinhados (`SyncBrandIconsCommand` + `PwaManifestService`):**
+  - Reescrito `App\Console\Commands\SyncBrandIconsCommand` para rasterizar `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.png` e `favicon.ico` diretamente a partir de `public/brand/icon.svg` (substituindo `google-brand-logo.png`).
+  - Criado `App\Services\PwaManifestService` centralizando todos os manifests (`/manifest.json`, `/app/manifest.webmanifest`, `/{slug}/app/manifest.webmanifest`, `/pwa/manifest.webmanifest`, `/{slug}/manifest.json`) com prioridade white-label para o `logo_url` da barbearia (fallback `public/brand/icon.svg`), `launch_handler` (`navigate-existing`), `display_override`, `screenshots` e `shortcuts`.
+  - Atualizados `AdminPanelProvider`, `layouts/mobile-app.blade.php`, `mobile/barbershop-app.blade.php`, `public/offline.html` e `components/pwa-install-button.blade.php`.
+- **Service Worker `v3` & Experiência Nativa (`public/sw.js`, `mobile-app-enhancements.blade.php`, `theme.css`):**
+  - Evoluído `public/sw.js` (`aurobarber-pwa-v3`) com cache `Stale-While-Revalidate` para `/build/`, `/brand/`, `/icons/` e `/fonts/`, fallback offline seguro para navegações (sem cachear HTML autenticado de `/admin`, `/saas` ou `/livewire`) e suporte a atualização controlada via mensagem `SKIP_WAITING` + toast *"Nova versão disponível"*.
+  - Adicionados Splash Screen rápida em modo `standalone`, ocultação automática da barra inferior/FAB quando o teclado virtual mobile abre (`visualViewport`), transições suaves (`@view-transition`) e modais Filament em estilo **Bottom Sheet nativo** no mobile (`< 1024px`).
+- **Redesign Mobile-First do Dashboard, Agenda Diária e Caixa:**
+  - Criado `App\Filament\Widgets\DashboardQuickActionsWidget` (`$sort = 0`) com cabeçalho de app (logo da barbearia, saudação e 4 atalhos rápidos respeitando `isRestrictedBarber()` e permissões server-side).
+  - Adaptado `TodayAppointmentsTableWidget` para layout responsivo `Split`/`Stack` (sem rolagem horizontal no celular) e configurada grade `2x2` compacta para `StatsOverviewWidget` no mobile em `resources/css/filament/admin/theme.css`.
+  - Evoluídos `daily-schedule.blade.php` (faixa horizontal deslizável de 7 dias, chips de filtro rápido por barbeiro no mobile e FAB *"Novo encaixe"*) e `cash-register-page.blade.php` (toolbar compacta, auditoria da gaveta em grade e cartões mobile-first sem scroll horizontal).
+  - Expandida a suíte `tests/Feature/Aurobarber/MobileAppPwaTest.php`.
+
 ## 2026-12-19 — Blindagem de Isolamento Demo & Sessão Multi-Tenant
 
 - **Trava absoluta para contas Demo (`User::canAccessTenant()` e `getTenants()`):** contas `isDemoAccount()` agora são restritas exclusivamente a barbearias `isDemo()` no servidor, negando acesso a qualquer barbearia real mesmo em caso de vínculo acidental na tabela `public.barbershop_user`; `SeedDemoBarbershopCommand` passa a usar `sync()` exclusivo na barbearia demo.

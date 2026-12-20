@@ -1,7 +1,8 @@
-const CACHE_NAME = 'aurobarber-pwa-v2';
+const CACHE_NAME = 'aurobarber-pwa-v3';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_ASSETS = [
     OFFLINE_URL,
+    '/brand/icon.svg',
     '/icons/icon-192.png',
     '/icons/icon-512.png',
     '/apple-touch-icon.png',
@@ -13,7 +14,6 @@ self.addEventListener('install', (event) => {
             .then((cache) => cache.addAll(PRECACHE_ASSETS))
             .catch(() => {})
     );
-    self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -29,6 +29,12 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') {
+        self.skipWaiting();
+    }
+});
+
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') {
         return;
@@ -39,16 +45,13 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Nunca fazer cache de rotas administrativas, Livewire ou autenticadas
-    if (
-        url.pathname.startsWith('/admin') ||
-        url.pathname.startsWith('/saas') ||
-        url.pathname.startsWith('/livewire')
-    ) {
+    // Nunca interceptar ou cachear requisições Livewire ou API
+    if (url.pathname.startsWith('/livewire') || url.pathname.startsWith('/api/')) {
         return;
     }
 
-    // Navegação de páginas: Network-First com fallback para tela offline bonita
+    // Navegações de página (incluindo /admin e /saas): Network-First SEM gravar HTML em cache,
+    // exibindo a tela offline bonita caso não haja conexão.
     if (event.request.mode === 'navigate') {
         event.respondWith(
             fetch(event.request).catch(() => caches.match(OFFLINE_URL))
@@ -56,24 +59,37 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Assets estáticos (ícones / build): Cache-First com fallback de rede
+    // Nunca fazer cache de rotas administrativas ou autenticadas
+    if (
+        url.pathname.startsWith('/painel') ||
+        url.pathname.startsWith('/admin') ||
+        url.pathname.startsWith('/saas')
+    ) {
+        return;
+    }
+
+    // Assets estáticos (/build, /icons, /brand, /fonts): Stale-While-Revalidate
     if (
         url.pathname.startsWith('/icons/') ||
-        url.pathname.startsWith('/build/')
+        url.pathname.startsWith('/build/') ||
+        url.pathname.startsWith('/brand/') ||
+        url.pathname.startsWith('/fonts/')
     ) {
         event.respondWith(
-            caches.match(event.request).then((cached) => {
-                if (cached) {
-                    return cached;
-                }
-                return fetch(event.request).then((response) => {
-                    if (response && response.status === 200) {
-                        const clone = response.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-                    }
-                    return response;
-                });
-            })
+            caches.open(CACHE_NAME).then((cache) =>
+                cache.match(event.request).then((cached) => {
+                    const networkFetch = fetch(event.request)
+                        .then((response) => {
+                            if (response && response.status === 200) {
+                                cache.put(event.request, response.clone());
+                            }
+                            return response;
+                        })
+                        .catch(() => cached);
+
+                    return cached || networkFetch;
+                })
+            )
         );
     }
 });

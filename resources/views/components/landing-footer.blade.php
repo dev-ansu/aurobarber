@@ -14,7 +14,7 @@
                 <a href="/#modulos" class="hover:text-amber-400 transition">Módulos</a>
                 <a href="/#planos" class="hover:text-amber-400 transition">Planos</a>
                 <a href="/#faq" class="hover:text-amber-400 transition">FAQ</a>
-                <a href="{{ url('/admin') }}" class="hover:text-amber-400 transition">Login Administrativo</a>
+                <a href="{{ url('/login') }}" class="hover:text-amber-400 transition">Login Administrativo</a>
             </div>
         </div>
 

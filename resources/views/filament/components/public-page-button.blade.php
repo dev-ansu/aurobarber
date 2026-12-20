@@ -96,7 +96,7 @@
                         : 0;
                 @endphp
                 <a
-                    href="{{ url('/admin/'.$tenant->slug.'/planos-de-licenciamento') }}"
+                    href="{{ $tenant->panelUrl('planos-de-licenciamento') }}"
                     title="Você está no período de teste grátis. Clique para ver planos."
                     class="inline-flex items-center gap-1.5 rounded-lg border border-info-500/30 bg-info-50 px-2.5 py-1.5 text-xs font-semibold text-info-700 transition hover:bg-info-100 dark:bg-info-500/15 dark:text-info-300 dark:hover:bg-info-500/25"
                 >

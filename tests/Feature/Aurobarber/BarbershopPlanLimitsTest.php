@@ -233,5 +233,5 @@ test('register barbershop page redirects when unit limit is exceeded', function 
     $this->actingAs($owner);
 
     Livewire::test(RegisterBarbershop::class)
-        ->assertRedirect(url("/admin/{$shop->slug}/planos-de-licenciamento"));
+        ->assertRedirect($shop->panelUrl('planos-de-licenciamento'));
 });

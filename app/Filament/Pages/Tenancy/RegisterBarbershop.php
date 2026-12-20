@@ -75,7 +75,7 @@ class RegisterBarbershop extends RegisterTenant
                 ->persistent()
                 ->send();
 
-            $this->redirect(url("/admin/{$primaryShop->slug}/planos-de-licenciamento"));
+            $this->redirect($primaryShop->panelUrl('planos-de-licenciamento'));
         }
     }
 
@@ -170,7 +170,7 @@ class RegisterBarbershop extends RegisterTenant
                 ->label('Cancelar / Voltar')
                 ->color('gray')
                 ->outlined()
-                ->url(fn () => filament()->getUrl() ?? url('/admin')),
+                ->url(fn () => filament()->getUrl() ?? url('/painel')),
         ];
     }
 

@@ -127,7 +127,7 @@ class CreateBarbershop extends CreateRecord
         // Disparo do e-mail de boas-vindas com a senha temporária
         if ($this->createdOwner && $this->generatedTempPassword && $sendEmail) {
             try {
-                $loginUrl = url('/admin/'.$barbershop->slug);
+                $loginUrl = $barbershop->loginUrl();
                 $this->createdOwner->notify(new NewBarbershopWelcomeNotification(
                     $barbershop,
                     $this->generatedTempPassword,

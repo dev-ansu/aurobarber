@@ -78,7 +78,7 @@
                                         Agendar
                                     </a>
                                     <a
-                                        href="{{ url('/admin/' . $shop->slug) }}"
+                                        href="{{ $shop->panelUrl() }}"
                                         class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[10px] font-bold hover:bg-amber-500 hover:text-slate-950 transition"
                                     >
                                         Painel
@@ -109,7 +109,7 @@
                                                     Agendar
                                                 </a>
                                                 <a
-                                                    href="{{ url('/admin/' . $branch->slug) }}"
+                                                    href="{{ $branch->panelUrl() }}"
                                                     class="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 text-[9px] font-bold hover:bg-amber-500 hover:text-slate-950 transition"
                                                 >
                                                     Painel
@@ -151,7 +151,7 @@
 
         <div class="pt-2 text-center">
             <a
-                href="{{ url('/admin') }}"
+                href="{{ url('/login') }}"
                 class="text-xs text-amber-400 hover:underline font-bold"
             >
                 Acessar Login Central Administrativo &rarr;

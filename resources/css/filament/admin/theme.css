@@ -245,9 +245,98 @@
             font-size: 0.95rem;
         }
 
-        /* Modais confortáveis em telas pequenas */
-        .fi-modal-window {
-            padding-bottom: env(safe-area-inset-bottom, 0px);
+        /* Modais estilo Bottom Sheet nativo em telas pequenas */
+        .fi-modal-window-ctn:not(.fi-modal-slide-over) {
+            align-items: flex-end !important;
+            padding: 0 !important;
+        }
+
+        .fi-modal-window:not(.fi-modal-slide-over-window) {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            border-radius: 1.75rem 1.75rem 0 0 !important;
+            max-height: 92dvh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+            animation: auroBottomSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .fi-modal-window:not(.fi-modal-slide-over-window)::before {
+            content: '';
+            display: block;
+            width: 2.5rem;
+            height: 0.25rem;
+            border-radius: 9999px;
+            background: rgba(148, 163, 184, 0.45);
+            margin: 0.65rem auto 0.25rem;
+        }
+
+        /* KPIs em grade 2x2 compacta no celular (evita pilha vertical gigante) */
+        .fi-wi-stats-overview-stats-ctn {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 0.65rem !important;
+        }
+
+        .fi-wi-stats-overview-stat {
+            padding: 0.875rem !important;
+            border-radius: 1.125rem !important;
+        }
+
+        .fi-wi-stats-overview-stat-value {
+            font-size: 1.125rem !important;
+            line-height: 1.3 !important;
+            letter-spacing: -0.02em;
+        }
+
+        .fi-wi-stats-overview-stat-label {
+            font-size: 0.72rem !important;
+            line-height: 1.25 !important;
+        }
+
+        .fi-wi-stats-overview-stat-description {
+            font-size: 0.68rem !important;
+            line-height: 1.25 !important;
+        }
+
+        /* Seções e cards mais limpos e proporcionais no mobile */
+        .fi-section {
+            border-radius: 1.25rem !important;
+        }
+
+        .fi-section-header {
+            padding: 0.9rem 1rem !important;
+        }
+
+        .fi-section-content {
+            padding: 1rem !important;
+        }
+
+        /* Abas Filament com scroll horizontal suave no celular */
+        .fi-tabs {
+            overflow-x: auto;
+            flex-wrap: nowrap !important;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .fi-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .fi-tabs-item {
+            flex-shrink: 0;
+        }
+
+        /* Tabelas Filament com padding compacto no celular */
+        .fi-ta-header {
+            padding: 0.85rem 1rem !important;
+        }
+
+        .fi-ta-cell {
+            padding-top: 0.65rem !important;
+            padding-bottom: 0.65rem !important;
         }
 
         /* Feedback visual tátil imediato ao tocar botões nativos Filament */
@@ -257,6 +346,139 @@
             transform: scale(0.96);
             transition: transform 90ms ease;
         }
+    }
+
+    @keyframes auroBottomSheetUp {
+        from {
+            opacity: 0.65;
+            transform: translate3d(0, 36px, 0);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
+
+    /* Transição suave entre páginas (View Transitions API progressiva) */
+    @view-transition {
+        navigation: auto;
+    }
+
+    /* Ocultação automática da barra inferior quando o teclado virtual abre */
+    .auro-keyboard-open .auro-mobile-bottom-nav,
+    .auro-keyboard-open .auro-install-floating-banner,
+    .auro-keyboard-open .auro-mobile-fab {
+        transform: translate3d(0, 120%, 0);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .auro-mobile-bottom-nav {
+        transition: transform 180ms ease, opacity 150ms ease;
+    }
+
+    /* Splash Screen rápida em modo standalone */
+    .auro-splash-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at top, rgba(245, 158, 11, 0.16), transparent 52%), #020617;
+        opacity: 1;
+        transition: opacity 240ms ease, transform 240ms ease;
+    }
+
+    .auro-splash-screen.is-visible {
+        display: flex;
+    }
+
+    .auro-splash-screen.is-hiding {
+        opacity: 0;
+        transform: scale(1.03);
+        pointer-events: none;
+    }
+
+    .auro-splash-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.9rem;
+    }
+
+    .auro-splash-logo {
+        width: 4.5rem;
+        height: 4.5rem;
+        border-radius: 1.25rem;
+        object-fit: cover;
+        box-shadow: 0 18px 42px -12px rgba(245, 158, 11, 0.5);
+    }
+
+    .auro-splash-title {
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #f8fafc;
+    }
+
+    .auro-splash-spinner {
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 9999px;
+        border: 2px solid rgba(245, 158, 11, 0.25);
+        border-top-color: #f59e0b;
+        animation: spin 700ms linear infinite;
+    }
+
+    /* Toast de nova versão do PWA */
+    .auro-sw-update-toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
+        transform: translate3d(-50%, 140%, 0);
+        z-index: 70;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.55rem 0.65rem 0.55rem 1rem;
+        border-radius: 9999px;
+        background: rgba(15, 23, 42, 0.96);
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        color: #f8fafc;
+        font-size: 0.75rem;
+        font-weight: 600;
+        box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.7);
+        opacity: 0;
+        pointer-events: none;
+        transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+        white-space: nowrap;
+    }
+
+    .auro-sw-update-toast.is-visible {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translate3d(-50%, 0, 0);
+    }
+
+    .auro-sw-update-toast button {
+        border: 0;
+        border-radius: 9999px;
+        padding: 0.35rem 0.85rem;
+        background: #f59e0b;
+        color: #020617;
+        font-size: 0.72rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    /* Helper para ocultar scrollbar mantendo rolagem horizontal */
+    .auro-no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .auro-no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
     }
 
     /* Barra fina de progresso de navegação no topo (Mobile) */

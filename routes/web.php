@@ -13,16 +13,30 @@ use App\Http\Controllers\SaasGateController;
 use App\Http\Controllers\SaasPaymentProofController;
 use App\Http\Controllers\SelfServiceTrialController;
 use App\Http\Controllers\TenantSaasPaymentController;
+use App\Http\Controllers\TenantSwitchSsoController;
 use App\Http\Middleware\RequireSaasAccessGate;
 use App\Models\Appointment;
 use App\Models\Barbershop;
 use App\Providers\Filament\SaasPanelProvider;
 use App\Rules\Turnstile;
+use App\Services\PwaManifestService;
 use App\Services\RolePreviewService;
 use App\Services\TenantService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
+
+// Atalho amigável de login (ex: https://marinho.aurobarber.com.br/login)
+Route::get('/login', fn () => redirect('/painel/login'))->name('login');
+
+// SSO assinado de uso único (30s) para troca segura entre unidades/subdomínios
+Route::get('/painel/trocar-unidade/{barbershopId}', [TenantSwitchSsoController::class, 'issue'])
+    ->whereNumber('barbershopId')
+    ->middleware(['auth', 'throttle:30,1'])
+    ->name('tenant.sso.issue');
+
+Route::get('/painel/sso/{token}', [TenantSwitchSsoController::class, 'consume'])
+    ->middleware('throttle:30,1')
+    ->name('tenant.sso.consume');
 
 // Redirecionamentos de conveniência e proteção de rotas
 Route::get('/admin/saas', function (Request $request) {
@@ -31,6 +45,23 @@ Route::get('/admin/saas', function (Request $request) {
     }
 
     return redirect(SaasPanelProvider::panelUrl());
+});
+
+// Redirecionamento 301 permanente das rotas legadas /admin* para /painel/{id}* (com subdomínio quando ativo)
+Route::get('/admin', function () {
+    if (app()->bound('current_tenant_barbershop') && app('current_tenant_barbershop') instanceof Barbershop) {
+        return redirect()->to(app('current_tenant_barbershop')->panelUrl(), 301);
+    }
+
+    return redirect('/painel', 301);
+});
+
+Route::get('/admin/login', function () {
+    if (app()->bound('current_tenant_barbershop') && app('current_tenant_barbershop') instanceof Barbershop) {
+        return redirect()->to(app('current_tenant_barbershop')->loginUrl(), 301);
+    }
+
+    return redirect('/painel/login', 301);
 });
 
 if (filled(config('app.saas_gate_path'))) {
@@ -46,7 +77,7 @@ Route::get('/{gatePort}', [SaasGateController::class, 'enterByPort'])
     ->name('saas.gate.port');
 
 Route::middleware('auth')->group(function () {
-    Route::post('/admin/{tenant}/assinatura/comprovante', [TenantSaasPaymentController::class, 'store'])
+    Route::post('/painel/{tenant}/assinatura/comprovante', [TenantSaasPaymentController::class, 'store'])
         ->name('tenant.billing.payments.store');
 
     Route::get('/saas/cobranca/comprovantes/{submission}', [SaasPaymentProofController::class, 'show'])
@@ -54,20 +85,22 @@ Route::middleware('auth')->group(function () {
         ->name('saas.billing.proofs.show');
 });
 
-Route::get('/admin/force-password-change', function () {
+Route::get('/painel/force-password-change', function () {
     if (! auth()->check()) {
-        return redirect(SaasPanelProvider::panelUrl('/login'));
+        return redirect('/painel/login');
     }
     if (auth()->user()->role === 'master_admin') {
         return redirect(SaasPanelProvider::panelUrl('/force-password-change'));
     }
     $tenant = auth()->user()->barbershops()->first() ?? auth()->user()->barbershop;
     if ($tenant) {
-        return redirect('/admin/'.$tenant->slug.'/force-password-change');
+        return redirect()->to($tenant->panelUrl('force-password-change'));
     }
 
-    return redirect(SaasPanelProvider::panelUrl('/login'));
+    return redirect('/painel/login');
 });
+
+Route::get('/admin/force-password-change', fn () => redirect('/painel/force-password-change', 301));
 
 // 1. Landing Page Principal Dinâmica (CMS AuroBarber SaaS)
 Route::get('/', [DynamicPageController::class, 'show'])->name('home');
@@ -89,17 +122,32 @@ Route::get('/pwa/manifest.webmanifest', [MobileAppController::class, 'panelManif
     ->name('pwa.manifest.panel');
 
 // 1.1 Captura de Leads Comerciais da Landing Page (Blindada com Turnstile + Honeypot + Rate Limit)
-Route::post('/admin/role-preview/stop', function (Request $request, RolePreviewService $rolePreview) {
+Route::post('/painel/role-preview/stop', function (Request $request, RolePreviewService $rolePreview) {
     $tenantId = (int) session()->get(RolePreviewService::SESSION_TENANT_KEY, 0);
     $rolePreview->stop();
 
     $tenant = $tenantId > 0 ? Barbershop::query()->find($tenantId) : null;
     if ($tenant) {
-        return redirect()->to("/admin/{$tenant->slug}");
+        return redirect()->to($tenant->panelUrl());
     }
 
-    return redirect()->to('/admin');
+    return redirect()->to('/painel');
 })->middleware('auth')->name('admin.role-preview.stop');
+
+// Redirecionamento 301 legado de /admin/{slug}/{any?} -> /painel/{id}/{any?}
+Route::get('/admin/{tenantIdentifier}/{any?}', function (Request $request, string $tenantIdentifier, string $any = '') {
+    $shop = ctype_digit($tenantIdentifier)
+        ? Barbershop::query()->whereKey((int) $tenantIdentifier)->first()
+        : Barbershop::query()->where('slug', $tenantIdentifier)->orderByDesc('is_active')->orderByDesc('id')->first();
+
+    if (! $shop) {
+        return redirect('/painel/login', 301);
+    }
+
+    $query = $request->getQueryString();
+
+    return redirect()->to($shop->panelUrl($any).($query ? '?'.$query : ''), 301);
+})->where('any', '.*');
 
 Route::post('/landing/lead', [LandingLeadController::class, 'store'])
     ->middleware('throttle:landing-leads')
@@ -147,75 +195,8 @@ Route::get('/manifest.json', function (Request $request) {
     $tenantSlug = $request->query('tenant');
     $shop = $tenantSlug ? Barbershop::where('slug', $tenantSlug)->first() : null;
 
-    $name = $shop ? "{$shop->name} • Gestão" : 'AuroBarber • Gestão';
-    $shortName = $shop ? Str::limit($shop->name, 14, '') : 'AuroBarber';
-    $startUrl = $shop ? "/admin/{$shop->slug}" : '/admin';
-    $themeColor = ($shop && ! empty($shop->brand_color)) ? $shop->brand_color : '#d97706';
-
-    $icons = [
-        [
-            'src' => asset('icons/icon-192.png'),
-            'sizes' => '192x192',
-            'type' => 'image/png',
-            'purpose' => 'any',
-        ],
-        [
-            'src' => asset('icons/icon-512.png'),
-            'sizes' => '512x512',
-            'type' => 'image/png',
-            'purpose' => 'any',
-        ],
-        [
-            'src' => asset('icons/icon-maskable-192.png'),
-            'sizes' => '192x192',
-            'type' => 'image/png',
-            'purpose' => 'maskable',
-        ],
-        [
-            'src' => asset('icons/icon-maskable-512.png'),
-            'sizes' => '512x512',
-            'type' => 'image/png',
-            'purpose' => 'maskable',
-        ],
-    ];
-
-    $shortcuts = $shop ? [
-        [
-            'name' => 'Agenda Diária',
-            'short_name' => 'Agenda',
-            'url' => "/admin/{$shop->slug}/daily-schedule",
-            'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
-        ],
-        [
-            'name' => 'Fechamento de Caixa',
-            'short_name' => 'Caixa',
-            'url' => "/admin/{$shop->slug}/cash-register-page",
-            'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
-        ],
-        [
-            'name' => 'Clientes',
-            'short_name' => 'Clientes',
-            'url' => "/admin/{$shop->slug}/barbershop-clients",
-            'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
-        ],
-    ] : [];
-
-    return response()->json([
-        'id' => $startUrl,
-        'name' => $name,
-        'short_name' => $shortName,
-        'description' => 'Painel de Agenda, Comanda e Comissões — AuroBarber',
-        'start_url' => $startUrl,
-        'scope' => '/',
-        'display' => 'standalone',
-        'display_override' => ['standalone', 'minimal-ui'],
-        'background_color' => '#020617',
-        'theme_color' => $themeColor,
-        'orientation' => 'portrait',
-        'lang' => 'pt-BR',
-        'icons' => $icons,
-        'shortcuts' => $shortcuts,
-    ])->header('Content-Type', 'application/manifest+json');
+    return response()->json(app(PwaManifestService::class)->forAdminPanel($shop))
+        ->header('Content-Type', 'application/manifest+json');
 })->name('pwa.manifest.admin');
 
 // 2. Avaliação Pós-Atendimento (1 a 5 Estrelas — isolada por tenant e token público)
@@ -296,39 +277,9 @@ Route::post('/{slug}/avaliar/{token}', function (Request $request, string $slug,
 // 3. Rotas Públicas de Agendamento da Barbearia (ex: barber.aurosoft.com.br/marinho)
 Route::get('/{slug}/manifest.json', function (string $slug) {
     $shop = Barbershop::where('slug', $slug)->firstOrFail();
-    $themeColor = ! empty($shop->brand_color) ? $shop->brand_color : '#d97706';
 
-    $icons = [
-        [
-            'src' => asset('pwa-icon.svg'),
-            'sizes' => 'any',
-            'type' => 'image/svg+xml',
-            'purpose' => 'any maskable',
-        ],
-    ];
-
-    if (! empty($shop->logo_url)) {
-        $logoUrl = str_starts_with($shop->logo_url, 'http') ? $shop->logo_url : asset('storage/'.$shop->logo_url);
-        array_unshift($icons, [
-            'src' => $logoUrl,
-            'sizes' => '192x192 512x512',
-            'type' => 'image/png',
-            'purpose' => 'any',
-        ]);
-    }
-
-    return response()->json([
-        'name' => "{$shop->name} • Agendamento Online",
-        'short_name' => Str::limit($shop->name, 14, ''),
-        'description' => $shop->headline ?: "Agende seu horário online na {$shop->name}",
-        'start_url' => "/{$shop->slug}",
-        'scope' => "/{$shop->slug}",
-        'display' => 'standalone',
-        'background_color' => '#020617',
-        'theme_color' => $themeColor,
-        'orientation' => 'portrait',
-        'icons' => $icons,
-    ])->header('Content-Type', 'application/manifest+json');
+    return response()->json(app(PwaManifestService::class)->forBarbershopPublic($shop))
+        ->header('Content-Type', 'application/manifest+json');
 })->name('barbershop.manifest');
 
 // 3.0 App Mobile PWA White-Label da Barbearia (/{slug}/app)
@@ -362,10 +313,10 @@ Route::post('/{slug}/lista-espera', [BookingController::class, 'joinWaitlist'])
 
 // 3.1.2 Relatórios Financeiros Imprimíveis (Páginas A4 dedicadas sem sidebar/header)
 Route::middleware(['auth'])->group(function () {
-    Route::get('/admin/{slug}/relatorios/contas-recebidas/imprimir', [FinancialReportPrintController::class, 'receivedPayments'])
+    Route::get('/painel/{slug}/relatorios/contas-recebidas/imprimir', [FinancialReportPrintController::class, 'receivedPayments'])
         ->name('reports.received-payments.print');
 
-    Route::get('/admin/{slug}/relatorios/dre-mensal/imprimir', [FinancialReportPrintController::class, 'monthlyDre'])
+    Route::get('/painel/{slug}/relatorios/dre-mensal/imprimir', [FinancialReportPrintController::class, 'monthlyDre'])
         ->name('reports.monthly-dre.print');
 });
 
@@ -524,5 +475,5 @@ Route::post('/avaliar/{token}', function (Request $request, string $token) use (
 
 // Rota de Agendamento / Página Dinâmica CMS (sempre por último para não engolir /{slug}/slots ou /{slug}/agendamento/...)
 Route::get('/{slug}', [DynamicPageController::class, 'show'])
-    ->where('slug', '^(?!(admin|api|app|baixar-app|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias|slots|book|lista-espera|meus-agendamentos|agendamento|avaliar)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
+    ->where('slug', '^(?!(painel|admin|api|app|baixar-app|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias|slots|book|lista-espera|meus-agendamentos|agendamento|avaliar)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
     ->name('barbershop.show');

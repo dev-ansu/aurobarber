@@ -1,15 +1,23 @@
 # Status do Projeto — AuroBarber
 
-Última atualização: **2026-12-19**
+Última atualização: **2026-12-20**
 
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (172 testes Pest, 1.082 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (190 testes Pest, 1.244 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Painel por Subdomínio com ID da Unidade (`{slug}.aurobarber.com.br/painel/{id}` + `/login`), 301, Anti-IDOR e SSO Assinado:**
+  - Migrado `AdminPanelProvider` para `/painel/{id}` (padrão multi-unidades Aurosoft) com atalho `/login`, redirecionamentos `301` das URLs antigas `/admin/{slug}/*`, helpers `Barbershop::panelUrl()`/`loginUrl()`, proteção estrita anti-IDOR no `ResolveTenantSchema` (`403` imediato em tentativas de troca manual de `{id}` sem permissão) e SSO assinado de uso único (`TenantSsoService` + `TenantSwitchSsoController`, TTL 30s) para troca instantânea pelo SaaS Master ou entre filiais.
+
+- **PWA Nível App Nativo, Ícones White-Label (`public/brand/icon.svg`) & Redesign Mobile-First (Dashboard, Agenda e Caixa):**
+  - Atualizado `SyncBrandIconsCommand` para rasterizar todos os ícones PNG/ICO (`192`, `512`, `maskable`, `apple-touch-icon`, `favicon.ico`) diretamente de `public/brand/icon.svg` e criado `App\Services\PwaManifestService` centralizando todos os manifests com prioridade para o logo da barbearia (`logo_url`), fallback `brand/icon.svg`, `launch_handler`, `screenshots` e `shortcuts`.
+  - Evoluído `public/sw.js` (`aurobarber-pwa-v3`) com `Stale-While-Revalidate` para assets estáticos, fallback offline seguro em navegações (sem cache de HTML autenticado) e toast controlado de atualização; adicionados Splash Screen `standalone`, ocultação da barra inferior com teclado virtual e modais Filament como **Bottom Sheets nativos** no mobile (`resources/css/filament/admin/theme.css`).
+  - Redesenhado o Dashboard mobile-first com `DashboardQuickActionsWidget` (cabeçalho com logo da barbearia + 4 atalhos rápidos respeitando `isRestrictedBarber()`), KPIs em grade `2x2` no celular e `TodayAppointmentsTableWidget` em cartões responsivos; otimizadas `daily-schedule.blade.php` (faixa horizontal de 7 dias, chips de filtro por barbeiro e FAB *"Novo encaixe"*) e `cash-register-page.blade.php` (toolbar compacta, auditoria em grade e cartões mobile sem scroll horizontal).
 
 - **Identidade Visual Oficial Aurosoft / AuroBarber Centralizada (`config/brand.php` + `<x-brand-logo>`):**
   - Criada fonte única de verdade em `config/brand.php` e componente Blade único `resources/views/components/brand-logo.blade.php` (`icon`, `product`, `company`) consumindo os ativos oficiais de `public/brand/` (`icon.svg`, `logo-dark.svg`, `logo-light.svg`, `google-brand-logo.png`).

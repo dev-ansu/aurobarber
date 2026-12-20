@@ -3,11 +3,16 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\RequireSaasAccessGate;
+use App\Http\Middleware\ResolveTenantSchema;
 use App\Models\Barbershop;
 use App\Models\Professional;
 use App\Models\Service;
+use App\Models\User;
 use App\Providers\Filament\SaasPanelProvider;
+use App\Services\TenantService;
+use App\Services\TenantSsoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 
 uses(RefreshDatabase::class);
 
@@ -83,14 +88,19 @@ test('subdomínio da barbearia abre diretamente a vitrine pública e rotas limpa
     ]))->assertOk()->assertJsonStructure(['slots']);
 });
 
-test('acesso a /admin no subdomínio da barbearia redireciona para o painel centralizado no domínio principal', function () {
-    createActiveBarbershop('marinho', 'Barbearia Marinho');
+test('acesso a /admin no subdomínio da barbearia redireciona com 301 para /painel/{id} no próprio subdomínio', function () {
+    $shop = createActiveBarbershop('marinho', 'Barbearia Marinho');
 
     $this->get('https://marinho.aurobarber.com.br/admin')
-        ->assertRedirect('https://aurobarber.com.br/admin/marinho');
+        ->assertStatus(301)
+        ->assertRedirect("https://marinho.aurobarber.com.br/painel/{$shop->id}");
 
     $this->get('https://marinho.aurobarber.com.br/admin/daily-schedule')
-        ->assertRedirect('https://aurobarber.com.br/admin/marinho/daily-schedule');
+        ->assertStatus(301)
+        ->assertRedirect("https://marinho.aurobarber.com.br/painel/{$shop->id}/daily-schedule");
+
+    $this->get('https://marinho.aurobarber.com.br/login')
+        ->assertRedirect('/painel/login');
 });
 
 test('domínio legado barber.aurosoft.com.br/marinho continua 100% funcional em paralelo', function () {
@@ -166,4 +176,80 @@ test('master.aurobarber.com.br bloqueia sem token, salva cookie seguro na porta 
 
     config(['app.saas_panel_domain' => '']);
     expect(SaasPanelProvider::panelUrl('/login'))->toBe(url('/saas/login'));
+});
+
+test('master.aurobarber.com.br/admin/{slug} resolve corretamente o tenant e troca o schema PostgreSQL da barbearia', function () {
+    $shop = createActiveBarbershop('marinho', 'Barbearia Marinho');
+    $shop->update(['schema_name' => 'tenant_marinho']);
+
+    $switchedSchemas = [];
+    $tenantService = new class($switchedSchemas) extends TenantService
+    {
+        /** @param array<int, string> $switchedSchemas */
+        public function __construct(public array &$switchedSchemas) {}
+
+        public function switchToTenant(string $schema): void
+        {
+            $this->switchedSchemas[] = $schema;
+        }
+
+        public function switchToPublic(): void
+        {
+            $this->switchedSchemas[] = 'public';
+        }
+    };
+
+    $middleware = new ResolveTenantSchema($tenantService);
+
+    $request = Request::create('https://master.aurobarber.com.br/admin/marinho', 'GET');
+    $resolvedInsideRequest = null;
+
+    $middleware->handle($request, function () use (&$resolvedInsideRequest) {
+        $resolvedInsideRequest = app()->bound('current_tenant_barbershop')
+            ? app('current_tenant_barbershop')
+            : null;
+
+        return response('ok');
+    });
+
+    expect($resolvedInsideRequest)->toBeInstanceOf(Barbershop::class);
+    expect($resolvedInsideRequest->slug)->toBe('marinho');
+    expect($switchedSchemas)->toContain('tenant_marinho');
+});
+
+test('proteção anti-IDOR bloqueia acesso a /painel/{outroId} no subdomínio e SSO assinado é de uso único', function () {
+    $marinho = createActiveBarbershop('marinho', 'Barbearia Marinho');
+    $outra = createActiveBarbershop('outra', 'Outra Barbearia');
+
+    $ownerMarinho = User::factory()->create([
+        'name' => 'Dono Marinho',
+        'role' => 'owner',
+        'barbershop_id' => $marinho->id,
+        'is_active' => true,
+    ]);
+    $ownerMarinho->barbershops()->attach($marinho->id, ['role' => 'owner', 'is_primary' => true]);
+
+    // Tentativa de IDOR: usuário da Marinho tentando /painel/{id_da_outra} no subdomínio -> 403
+    $this->actingAs($ownerMarinho)
+        ->get("https://marinho.aurobarber.com.br/painel/{$outra->id}")
+        ->assertForbidden();
+
+    // Emissão de SSO assinado para unidade autorizada funciona 1 vez e bloqueia reuso (replay)
+    $master = User::factory()->create([
+        'name' => 'Master Admin',
+        'role' => 'master_admin',
+        'is_active' => true,
+    ]);
+
+    $ssoUrl = app(TenantSsoService::class)->createSignedUrl($master, $marinho, 'daily-schedule');
+    expect($ssoUrl)->toStartWith('https://marinho.aurobarber.com.br/painel/sso/');
+
+    // Primeira utilização: autentica no subdomínio e redireciona para /painel/{id}/daily-schedule
+    $this->get($ssoUrl)
+        ->assertRedirect("https://marinho.aurobarber.com.br/painel/{$marinho->id}/daily-schedule");
+    expect(auth()->id())->toBe($master->id);
+
+    // Segunda utilização (replay): bloqueada com 403
+    $this->flushSession();
+    $this->get($ssoUrl)->assertForbidden();
 });

@@ -747,6 +747,40 @@ class Barbershop extends Model
     }
 
     /**
+     * Retorna a URL canônica do painel administrativo desta unidade (/painel/{id}),
+     * respeitando subdomínio da barbearia quando TENANT_SUBDOMAINS_ENABLED=true.
+     */
+    public function panelUrl(string $path = ''): string
+    {
+        $normalizedPath = $path !== '' ? '/'.ltrim($path, '/') : '';
+        $panelPath = '/painel/'.$this->getKey().$normalizedPath;
+        $scheme = parse_url((string) config('app.url', 'https://aurobarber.com.br'), PHP_URL_SCHEME) ?: 'https';
+
+        if (! empty($this->custom_domain)) {
+            return $scheme.'://'.strtolower(trim((string) $this->custom_domain)).$panelPath;
+        }
+
+        $rootDomain = strtolower(trim((string) config('app.saas_domain', 'aurobarber.com.br')));
+        if (config('app.tenant_subdomains_enabled') && $rootDomain !== '' && ! empty($this->slug)) {
+            return $scheme.'://'.$this->slug.'.'.$rootDomain.$panelPath;
+        }
+
+        return url($panelPath);
+    }
+
+    /**
+     * Retorna a URL de login amigável desta unidade (ex: https://marinho.aurobarber.com.br/login).
+     */
+    public function loginUrl(): string
+    {
+        if (! empty($this->custom_domain) || (config('app.tenant_subdomains_enabled') && ! empty($this->slug))) {
+            return $this->publicUrl('/login');
+        }
+
+        return url('/painel/login');
+    }
+
+    /**
      * Prefixo visual para o campo Slug nos formulários Filament.
      */
     public static function publicSlugPrefix(): string

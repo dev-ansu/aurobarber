@@ -69,27 +69,30 @@
                     </span>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                     <x-filament::button
                         size="sm"
                         color="gray"
+                        class="justify-center"
                         wire:click="mountAction('registerProductSale')"
                     >
-                        🛍️ Venda de produtos
+                        🛍️ Venda produtos
                     </x-filament::button>
 
                     <x-filament::button
                         size="sm"
                         color="gray"
+                        class="justify-center"
                         wire:click="mountAction('registerMovement', @js(['type' => 'outflow']))"
                     >
-                        💸 Sangria / Suprimento
+                        💸 Sangria / Supri.
                     </x-filament::button>
 
                     <x-filament::button
                         size="sm"
                         color="primary"
                         icon="heroicon-o-printer"
+                        class="col-span-2 justify-center sm:col-span-1"
                         wire:click="$set('printModalOpen', true)"
                     >
                         Imprimir Fechamento
@@ -132,26 +135,26 @@
         </div>
 
         {{-- AUDITORIA DA GAVETA DE DINHEIRO FÍSICO --}}
-        <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white px-5 py-3.5 text-sm shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <div class="flex items-center gap-1.5">
+        <div class="grid grid-cols-2 gap-3 rounded-2xl bg-white p-4 text-xs shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-3.5 sm:text-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:gap-1.5">
                 <span class="text-gray-500 dark:text-gray-400">Fundo Inicial:</span>
                 <strong class="font-bold text-gray-950 dark:text-white">R$ {{ number_format($stats['fundo_abertura'], 2, ',', '.') }}</strong>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:gap-1.5">
                 <span class="text-success-600 dark:text-success-400">+ Suprimentos:</span>
                 <strong class="font-bold text-gray-950 dark:text-white">R$ {{ number_format($stats['suprimentos'], 2, ',', '.') }}</strong>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:gap-1.5">
                 <span class="text-success-600 dark:text-success-400">+ Vendas Dinheiro:</span>
                 <strong class="font-bold text-gray-950 dark:text-white">R$ {{ number_format($stats['dinheiro'], 2, ',', '.') }}</strong>
             </div>
-            <div class="flex items-center gap-1.5">
-                <span class="text-danger-600 dark:text-danger-400">- Sangrias / Retiradas:</span>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:gap-1.5">
+                <span class="text-danger-600 dark:text-danger-400">- Sangrias:</span>
                 <strong class="font-bold text-danger-600 dark:text-danger-400">R$ {{ number_format($stats['sangrias'], 2, ',', '.') }}</strong>
             </div>
-            <div class="flex items-center gap-2 rounded-lg bg-success-50 px-3.5 py-1.5 ring-1 ring-success-600/20 dark:bg-success-500/10 dark:ring-success-400/30">
-                <span class="font-semibold text-success-700 dark:text-success-400">💵 Dinheiro Esperado na Gaveta:</span>
-                <strong class="text-base font-bold text-success-700 dark:text-success-300">R$ {{ number_format($stats['saldo_dinheiro_gaveta'], 2, ',', '.') }}</strong>
+            <div class="col-span-2 flex items-center justify-between gap-2 rounded-xl bg-success-50 px-3.5 py-2 ring-1 ring-success-600/20 dark:bg-success-500/10 dark:ring-success-400/30 sm:col-span-1 sm:py-1.5">
+                <span class="font-semibold text-success-700 dark:text-success-400">💵 Dinheiro na Gaveta:</span>
+                <strong class="text-sm font-bold text-success-700 dark:text-success-300 sm:text-base">R$ {{ number_format($stats['saldo_dinheiro_gaveta'], 2, ',', '.') }}</strong>
             </div>
         </div>
 
@@ -168,7 +171,46 @@
                         <p class="text-sm font-medium text-gray-600 dark:text-gray-300">Nenhuma transação de atendimento concluída nesta data.</p>
                     </div>
                 @else
-                    <div class="overflow-x-auto">
+                    {{-- Cartões Mobile-First sem scroll horizontal --}}
+                    <div class="divide-y divide-gray-200 dark:divide-white/5 sm:hidden">
+                        @foreach ($txs as $t)
+                            @php
+                                $methodColor = match ($t->payment_method) {
+                                    'pix' => 'info',
+                                    'dinheiro' => 'success',
+                                    'debito' => 'primary',
+                                    'credito' => 'warning',
+                                    default => 'gray',
+                                };
+                                $paymentSummary = collect($t->payment_details ?? [])
+                                    ->map(fn (array $payment): string => strtoupper($payment['method']).' R$ '.number_format((float) $payment['amount'], 2, ',', '.'))
+                                    ->join(' + ');
+                            @endphp
+                            <div class="space-y-2 p-3.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-bold text-gray-900 dark:bg-white/10 dark:text-white">{{ $t->scheduled_at->format('H:i') }}</span>
+                                            <span class="truncate text-sm font-bold text-gray-950 dark:text-white">{{ $t->client_name }}</span>
+                                        </div>
+                                        <p class="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
+                                            {{ $t->services_summary }}@if($t->professional?->display_name) · {{ $t->professional->display_name }}@endif
+                                        </p>
+                                    </div>
+                                    <span class="shrink-0 text-sm font-bold text-success-600 dark:text-success-400">
+                                        R$ {{ number_format($t->total_amount, 2, ',', '.') }}
+                                    </span>
+                                </div>
+                                <div>
+                                    <x-filament::badge :color="$methodColor">
+                                        {{ $paymentSummary ?: ($t->payment_method ? strtoupper($t->payment_method) : 'NÃO INFORMADO') }}
+                                    </x-filament::badge>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="hidden overflow-x-auto sm:block">
                         <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/5">
                             <thead class="bg-gray-50 dark:bg-white/5">
                                 <tr>
@@ -236,7 +278,40 @@
                         Nenhuma venda avulsa de produto nesta data.
                     </div>
                 @else
-                    <div class="overflow-x-auto">
+                    {{-- Cartões Mobile-First de vendas avulsas --}}
+                    <div class="divide-y divide-gray-200 dark:divide-white/5 sm:hidden">
+                        @foreach ($productSales as $saleLines)
+                            @php
+                                $firstSale = $saleLines->first();
+                                $paymentMethods = collect($firstSale->payment_details ?? [])
+                                    ->map(fn (array $payment): string => strtoupper($payment['method']).' R$ '.number_format((float) $payment['amount'], 2, ',', '.'))
+                                    ->join(' + ');
+                            @endphp
+                            <div class="space-y-1.5 p-3.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-bold text-gray-900 dark:bg-white/10 dark:text-white">{{ $firstSale->created_at->format('H:i') }}</span>
+                                            <span class="truncate text-sm font-bold text-gray-950 dark:text-white">{{ $firstSale->client_name ?: 'Venda de balcão' }}</span>
+                                        </div>
+                                        <div class="mt-1 space-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                            @foreach ($saleLines as $saleLine)
+                                                <span class="block truncate">{{ $saleLine->product?->name }} × {{ $saleLine->quantity }}</span>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                    <span class="shrink-0 text-sm font-bold text-success-600 dark:text-success-400">
+                                        R$ {{ number_format((float) $saleLines->sum('total_price'), 2, ',', '.') }}
+                                    </span>
+                                </div>
+                                <div class="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                                    {{ $paymentMethods ?: strtoupper($firstSale->payment_method ?: 'não informado') }}
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="hidden overflow-x-auto sm:block">
                         <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/5">
                             <thead class="bg-gray-50 dark:bg-white/5">
                                 <tr>
@@ -316,7 +391,45 @@
                         <p class="text-sm text-gray-500 dark:text-gray-400">Nenhuma sangria ou suprimento registrado nesta data.</p>
                     </div>
                 @else
-                    <div class="overflow-x-auto">
+                    {{-- Cartões Mobile-First de movimentações --}}
+                    <div class="divide-y divide-gray-200 dark:divide-white/5 sm:hidden">
+                        @foreach ($movs as $m)
+                            @php
+                                $badgeColor = match ($m->type) {
+                                    'opening' => 'info',
+                                    'inflow' => 'success',
+                                    default => 'danger',
+                                };
+                                $isOut = $m->type === 'outflow';
+                            @endphp
+                            <div class="flex items-start justify-between gap-3 p-3.5">
+                                <div class="min-w-0 space-y-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-bold text-gray-900 dark:bg-white/10 dark:text-white">{{ $m->created_at->format('H:i') }}</span>
+                                        <x-filament::badge :color="$badgeColor">{{ $m->type_label }}</x-filament::badge>
+                                    </div>
+                                    <p class="truncate text-sm font-medium text-gray-800 dark:text-gray-200">{{ $m->description }}</p>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400">{{ $m->user?->name ?? 'Sistema' }}</p>
+                                </div>
+                                <div class="flex shrink-0 flex-col items-end gap-1.5">
+                                    <span class="text-sm font-bold {{ $isOut ? 'text-danger-600 dark:text-danger-400' : 'text-success-600 dark:text-success-400' }}">
+                                        {{ $isOut ? '-' : '+' }} R$ {{ number_format($m->amount, 2, ',', '.') }}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        wire:click="deleteMovement({{ $m->id }})"
+                                        wire:confirm="Tem certeza que deseja remover esta movimentação?"
+                                        class="rounded-md px-2 py-0.5 text-xs text-gray-400 transition hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-500/10 dark:hover:text-danger-400"
+                                        title="Remover movimentação"
+                                    >
+                                        Remover
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="hidden overflow-x-auto sm:block">
                         <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/5">
                             <thead class="bg-gray-50 dark:bg-white/5">
                                 <tr>

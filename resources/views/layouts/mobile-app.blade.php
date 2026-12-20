@@ -10,9 +10,14 @@
 
     {{-- PWA & iOS Native Web App Meta Tags --}}
     <link rel="manifest" href="{{ $manifestUrl ?? route('app.manifest') }}" />
-    <link rel="icon" type="image/svg+xml" href="{{ asset(config('brand.assets.icon_svg', 'brand/icon.svg')).'?v='.config('brand.asset_version', '1') }}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset(config('brand.assets.pwa_192', 'icons/icon-192.png')).'?v='.config('brand.asset_version', '1') }}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset(config('brand.assets.apple_touch_icon', 'apple-touch-icon.png')).'?v='.config('brand.asset_version', '1') }}" />
+    @if (! empty($appIconUrl))
+        <link rel="icon" href="{{ $appIconUrl }}" />
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ $appIconUrl }}" />
+    @else
+        <link rel="icon" type="image/svg+xml" href="{{ asset(config('brand.assets.icon_svg', 'brand/icon.svg')).'?v='.config('brand.asset_version', '1') }}" />
+        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset(config('brand.assets.pwa_192', 'icons/icon-192.png')).'?v='.config('brand.asset_version', '1') }}" />
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset(config('brand.assets.apple_touch_icon', 'apple-touch-icon.png')).'?v='.config('brand.asset_version', '1') }}" />
+    @endif
     <meta name="theme-color" content="{{ $themeColor ?? '#020617' }}" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -116,7 +121,11 @@
 
             <div class="flex items-start justify-between gap-3 mb-4">
                 <div class="flex items-center gap-3">
-                    <x-brand-logo variant="icon" size="lg" />
+                    @if (! empty($appIconUrl))
+                        <img src="{{ $appIconUrl }}" alt="@yield('app_title', 'AuroBarber')" class="h-11 w-11 rounded-2xl object-cover ring-1 ring-white/10" />
+                    @else
+                        <x-brand-logo variant="icon" size="lg" />
+                    @endif
                     <div>
                         <h3 class="text-base font-black text-white leading-tight">Instalar @yield('app_title', 'AuroBarber')</h3>
                         <p class="text-xs text-slate-400 mt-0.5">Tela cheia, sem barra do navegador • R$ 0</p>

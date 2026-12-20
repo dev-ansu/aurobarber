@@ -11,11 +11,11 @@ use App\Models\Product;
 use App\Models\Professional;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\PwaManifestService;
 use App\Services\TenantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class MobileAppController extends Controller
@@ -87,7 +87,7 @@ class MobileAppController extends Controller
                     'logoUrl' => $this->resolveMediaUrl($shop->logo_url),
                     'brandColor' => (string) ($shop->brand_color ?: '#d97706'),
                     'appTeamUrl' => route('app.barbershop', ['slug' => $shop->slug, 'tab' => 'team']),
-                    'adminUrl' => url('/admin/'.$shop->slug),
+                    'adminUrl' => $shop->panelUrl(),
                 ])
                 ->values();
         }
@@ -300,7 +300,7 @@ class MobileAppController extends Controller
                 'bookUrl' => route('barbershop.book', ['slug' => $barbershop->slug]),
                 'portalUrl' => route('client.portal.index', ['slug' => $barbershop->slug]),
                 'publicUrl' => route('barbershop.show', ['slug' => $barbershop->slug]),
-                'adminUrl' => url('/admin/'.$barbershop->slug),
+                'adminUrl' => $barbershop->panelUrl(),
                 'turnstileSiteKey' => (string) (config('services.turnstile.site_key') ?? ''),
             ],
             'services' => $services,
@@ -328,42 +328,8 @@ class MobileAppController extends Controller
             return $this->barbershopManifest(app('current_tenant_barbershop')->slug);
         }
 
-        return response()->json([
-            'id' => '/app',
-            'name' => 'AuroBarber • App',
-            'short_name' => 'AuroBarber',
-            'description' => 'Agende horários na sua barbearia favorita ou gerencie sua agenda diária em segundos.',
-            'start_url' => '/app',
-            'scope' => '/',
-            'display' => 'standalone',
-            'display_override' => ['standalone', 'minimal-ui'],
-            'background_color' => '#020617',
-            'theme_color' => '#d97706',
-            'orientation' => 'portrait',
-            'lang' => 'pt-BR',
-            'categories' => ['lifestyle', 'business'],
-            'icons' => $this->defaultPngIcons(),
-            'shortcuts' => [
-                [
-                    'name' => 'Buscar Barbearias',
-                    'short_name' => 'Buscar',
-                    'url' => '/app?tab=explore',
-                    'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
-                ],
-                [
-                    'name' => 'Meus Horários',
-                    'short_name' => 'Horários',
-                    'url' => '/app?tab=bookings',
-                    'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
-                ],
-                [
-                    'name' => 'Modo Equipe',
-                    'short_name' => 'Equipe',
-                    'url' => '/app?tab=team',
-                    'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
-                ],
-            ],
-        ])->header('Content-Type', 'application/manifest+json');
+        return response()->json(app(PwaManifestService::class)->forHub())
+            ->header('Content-Type', 'application/manifest+json');
     }
 
     /**
@@ -378,44 +344,8 @@ class MobileAppController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        $themeColor = ! empty($shop->brand_color) ? (string) $shop->brand_color : '#d97706';
-        $icons = $this->defaultPngIcons();
-
-        return response()->json([
-            'id' => "/{$shop->slug}/app",
-            'name' => (string) $shop->name,
-            'short_name' => Str::limit((string) $shop->name, 14, ''),
-            'description' => (string) ($shop->headline ?: "App oficial da {$shop->name} — Agende seu horário online."),
-            'start_url' => "/{$shop->slug}/app",
-            'scope' => '/',
-            'display' => 'standalone',
-            'display_override' => ['standalone', 'minimal-ui'],
-            'background_color' => '#020617',
-            'theme_color' => $themeColor,
-            'orientation' => 'portrait',
-            'lang' => 'pt-BR',
-            'icons' => $icons,
-            'shortcuts' => [
-                [
-                    'name' => 'Agendar Horário',
-                    'short_name' => 'Agendar',
-                    'url' => "/{$shop->slug}/app?tab=book",
-                    'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
-                ],
-                [
-                    'name' => 'Meus Horários',
-                    'short_name' => 'Horários',
-                    'url' => "/{$shop->slug}/app?tab=bookings",
-                    'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
-                ],
-                [
-                    'name' => 'Agenda da Equipe',
-                    'short_name' => 'Equipe',
-                    'url' => "/{$shop->slug}/app?tab=team",
-                    'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
-                ],
-            ],
-        ])->header('Content-Type', 'application/manifest+json');
+        return response()->json(app(PwaManifestService::class)->forBarbershopApp($shop))
+            ->header('Content-Type', 'application/manifest+json');
     }
 
     /**
@@ -424,26 +354,9 @@ class MobileAppController extends Controller
     public function panelManifest(Request $request): JsonResponse
     {
         $panel = $request->query('panel') === 'saas' ? 'saas' : 'admin';
-        $hasDedicatedSaasDomain = filled(config('app.saas_panel_domain'));
-        $startUrl = $panel === 'saas'
-            ? ($hasDedicatedSaasDomain ? '/' : '/saas')
-            : '/admin';
 
-        return response()->json([
-            'id' => $startUrl,
-            'name' => $panel === 'saas' ? 'AuroBarber • SaaS Master' : 'AuroBarber • Gestão',
-            'short_name' => $panel === 'saas' ? 'AuroMaster' : 'AuroBarber',
-            'description' => 'Painel de Agenda, Comanda, Caixa e Comissões — AuroBarber',
-            'start_url' => $startUrl,
-            'scope' => '/',
-            'display' => 'standalone',
-            'display_override' => ['standalone', 'minimal-ui'],
-            'background_color' => '#020617',
-            'theme_color' => '#020617',
-            'orientation' => 'portrait',
-            'lang' => 'pt-BR',
-            'icons' => $this->defaultPngIcons(),
-        ])->header('Content-Type', 'application/manifest+json');
+        return response()->json(app(PwaManifestService::class)->forPanel($panel))
+            ->header('Content-Type', 'application/manifest+json');
     }
 
     /**
@@ -518,10 +431,10 @@ class MobileAppController extends Controller
                 ];
             })->values()->all(),
             'links' => [
-                'dailySchedule' => url('/admin/'.$barbershop->slug.'/daily-schedule'),
-                'cashRegister' => url('/admin/'.$barbershop->slug.'/cash-register-page'),
-                'commissions' => url('/admin/'.$barbershop->slug.'/commissions-page'),
-                'dashboard' => url('/admin/'.$barbershop->slug),
+                'dailySchedule' => $barbershop->panelUrl('daily-schedule'),
+                'cashRegister' => $barbershop->panelUrl('cash-register-page'),
+                'commissions' => $barbershop->panelUrl('commissions-page'),
+                'dashboard' => $barbershop->panelUrl(),
             ],
         ];
     }
@@ -569,35 +482,5 @@ class MobileAppController extends Controller
         $second = isset($parts[1]) ? mb_substr((string) $parts[1], 0, 1) : '';
 
         return mb_strtoupper($first.$second);
-    }
-
-    private function defaultPngIcons(): array
-    {
-        return [
-            [
-                'src' => asset('icons/icon-192.png'),
-                'sizes' => '192x192',
-                'type' => 'image/png',
-                'purpose' => 'any',
-            ],
-            [
-                'src' => asset('icons/icon-512.png'),
-                'sizes' => '512x512',
-                'type' => 'image/png',
-                'purpose' => 'any',
-            ],
-            [
-                'src' => asset('icons/icon-maskable-192.png'),
-                'sizes' => '192x192',
-                'type' => 'image/png',
-                'purpose' => 'maskable',
-            ],
-            [
-                'src' => asset('icons/icon-maskable-512.png'),
-                'sizes' => '512x512',
-                'type' => 'image/png',
-                'purpose' => 'maskable',
-            ],
-        ];
     }
 }

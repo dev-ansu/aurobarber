@@ -249,7 +249,7 @@ class RoleResource extends Resource
                             && $user instanceof User
                             && app(RolePreviewService::class)->start($user, $tenant, $record)
                         ) {
-                            return redirect()->to("/admin/{$tenant->slug}");
+                            return redirect()->to($tenant->panelUrl());
                         }
                     }),
                 EditAction::make()

@@ -22,7 +22,7 @@
                 </div>
                 @if ($shop)
                     <a
-                        href="{{ url('/admin/' . $shop->slug . '/planos-de-licenciamento') }}"
+                        href="{{ $shop->panelUrl('planos-de-licenciamento') }}"
                         class="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 transition"
                     >
                         Ver Planos de Upgrade →

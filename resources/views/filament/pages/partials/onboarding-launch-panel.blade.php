@@ -1,7 +1,7 @@
 @php
     $shop = $this->barbershop;
     $publicUrl = $shop ? url('/'.$shop->slug) : url('/');
-    $whatsappPageUrl = $shop ? url('/admin/'.$shop->slug.'/whatsapp-automacoes') : '#';
+    $whatsappPageUrl = $shop ? $shop->panelUrl('whatsapp-automacoes') : '#';
 @endphp
 
 <div x-data="{ copied: false }" class="space-y-5">

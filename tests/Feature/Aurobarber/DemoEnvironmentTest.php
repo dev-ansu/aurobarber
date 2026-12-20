@@ -94,17 +94,19 @@ it('permite autologin seguro via POST e via link assinado, bloqueando link sem a
     $this->get('/demo/acesso?perfil=owner')
         ->assertForbidden();
 
+    $demo = Barbershop::query()->where('slug', 'demo')->firstOrFail();
+
     // Link assinado faz login direto como proprietario
     $signedUrl = URL::signedRoute('demo.signed-login', ['perfil' => 'owner']);
     $this->get($signedUrl)
-        ->assertRedirect(url('/admin/demo'));
+        ->assertRedirect($demo->panelUrl());
 
     expect(auth()->check())->toBeTrue()
         ->and(auth()->user()->email)->toBe(config('demo.owner_email'));
 
     // POST com perfil barber troca a sessao para o barbeiro demo
     $this->post('/demo/entrar', ['perfil' => 'barber'])
-        ->assertRedirect(url('/admin/demo'));
+        ->assertRedirect($demo->panelUrl());
 
     expect(auth()->check())->toBeTrue()
         ->and(auth()->user()->email)->toBe(config('demo.barber_email'));
@@ -183,7 +185,7 @@ it('aplica travas anti-abuso para conta demo, filiais, usuarios e comprovantes S
         ->and(UserResource::canDelete($barber))->toBeFalse();
 
     // Nao pode enviar comprovante PIX para a barbearia demo
-    $this->post('/admin/demo/assinatura/comprovante')
+    $this->post('/painel/'.$demo->id.'/assinatura/comprovante')
         ->assertForbidden();
 });
 
@@ -211,8 +213,8 @@ it('impede absolutamente que conta demo acesse qualquer outra barbearia real mes
     $tenants = collect($demoOwner->getTenants($adminPanel))->pluck('slug')->all();
     expect($tenants)->toBe(['demo']);
 
-    // Tentar acessar /admin/marinho estando logado como demo desconecta a sessão por segurança
+    // Tentar acessar /painel/{id} de outra barbearia estando logado como demo e bloqueado por anti-IDOR (403)
     $this->actingAs($demoOwner)
-        ->get('/admin/marinho')
-        ->assertRedirect('/admin/login');
+        ->get($marinho->panelUrl())
+        ->assertForbidden();
 });

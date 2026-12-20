@@ -50,7 +50,7 @@ class DemoAutoLoginController extends Controller
     {
         $barbershop = $this->resolveDemoBarbershop();
         if (! $barbershop) {
-            return redirect('/admin/login')->with('warning', 'Ambiente de demonstração indisponível no momento.');
+            return redirect('/painel/login')->with('warning', 'Ambiente de demonstração indisponível no momento.');
         }
 
         $email = $profile === 'barber'
@@ -64,7 +64,7 @@ class DemoAutoLoginController extends Controller
             ->first();
 
         if (! $demoUser || ! $demoUser->isDemoAccount() || ! $demoUser->canAccessTenant($barbershop)) {
-            return redirect('/admin/login')->with('warning', 'Conta de demonstração ainda não provisionada.');
+            return redirect('/painel/login')->with('warning', 'Conta de demonstração ainda não provisionada.');
         }
 
         if (Auth::guard('web')->check()) {
@@ -85,7 +85,7 @@ class DemoAutoLoginController extends Controller
         ]);
 
         return redirect()
-            ->to(url('/admin/'.$barbershop->slug))
+            ->to($barbershop->panelUrl())
             ->with('google_tag_events', [[
                 'event' => 'demo_entered',
                 'demo_profile' => $profile === 'barber' ? 'barber' : 'owner',

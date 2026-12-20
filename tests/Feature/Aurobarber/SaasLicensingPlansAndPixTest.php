@@ -223,7 +223,7 @@ test('suspended barbershop can still access client subscription page to pay via 
 
     $this->actingAs($owner);
 
-    $response = $this->get('/admin/'.$shop->slug.'/planos-de-licenciamento');
+    $response = $this->get($shop->panelUrl('planos-de-licenciamento'));
     $response->assertOk()
         ->assertSee('Sua licença está suspensa');
 });

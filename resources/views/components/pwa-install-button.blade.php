@@ -34,7 +34,7 @@
             }
         },
         copyUrl() {
-            navigator.clipboard.writeText(window.location.origin + '/admin').then(() => {
+            navigator.clipboard.writeText(window.location.origin + '/painel').then(() => {
                 this.copied = true;
                 setTimeout(() => this.copied = false, 2500);
             });
@@ -56,9 +56,7 @@
             class="flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-slate-900/95 dark:bg-gray-800/95 hover:bg-black dark:hover:bg-gray-700 text-white shadow-xl shadow-black/25 border border-amber-500/50 backdrop-blur transition transform hover:scale-105 active:scale-95 text-xs font-semibold"
             title="Instalar AuroBarber na Área de Trabalho"
         >
-            <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 text-slate-950 text-xs font-black shadow-sm">
-                A
-            </span>
+            <x-brand-logo variant="icon" size="xs" />
             <div class="text-left leading-tight pr-1">
                 <span class="block text-amber-400 font-bold">Instalar Aplicativo</span>
                 <span class="block text-[10px] text-gray-300 dark:text-gray-400">Atalho na Área de Trabalho</span>
@@ -92,9 +90,7 @@
             <!-- Header do Modal -->
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-gray-100 dark:border-gray-800">
                 <div class="flex items-center gap-3">
-                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-amber-400 to-amber-300 text-slate-950 font-black text-2xl shadow-md shadow-amber-500/20">
-                        A
-                    </div>
+                    <x-brand-logo variant="icon" size="lg" />
                     <div>
                         <h3 class="text-base font-bold text-gray-900 dark:text-white">Criar Atalho do AuroBarber</h3>
                         <p class="text-xs text-gray-500 dark:text-gray-400">Instale como aplicativo nativo na sua Área de Trabalho</p>
@@ -148,7 +144,7 @@
 
                 <!-- Atalho de Copiar URL do Servidor -->
                 <div class="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60">
-                    <span class="text-[11px] text-gray-600 dark:text-gray-400 truncate mr-2" x-text="window.location.origin + '/admin'"></span>
+                    <span class="text-[11px] text-gray-600 dark:text-gray-400 truncate mr-2" x-text="window.location.origin + '/painel'"></span>
                     <button 
                         type="button"
                         @click="copyUrl()"

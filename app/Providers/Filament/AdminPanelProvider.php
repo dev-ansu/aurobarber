@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\ResolveTenantSchema;
 use App\Http\Middleware\ValidateTenantSessionBinding;
 use App\Models\Barbershop;
+use App\Services\PwaManifestService;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
@@ -42,7 +43,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path('painel')
             ->login(Login::class)
             ->passwordReset()
             ->profile(EditOwnProfile::class, isSimple: false)
@@ -55,7 +56,7 @@ class AdminPanelProvider extends PanelProvider
                 'profile' => MenuItem::make()
                     ->label('Meu Perfil & Segurança')
                     ->icon('heroicon-o-user-circle')
-                    ->url(fn (): string => EditOwnProfile::getUrl(filament()->getTenant() ? ['tenant' => filament()->getTenant()->slug] : []))
+                    ->url(fn (): string => EditOwnProfile::getUrl(filament()->getTenant() ? ['tenant' => filament()->getTenant()] : []))
                     ->visible(fn (): bool => auth()->check()),
             ])
             ->brandName(fn (): string => filament()->getTenant()?->name ?? (string) config('brand.product_name', 'AuroBarber'))
@@ -68,7 +69,7 @@ class AdminPanelProvider extends PanelProvider
                 return asset((string) config('brand.assets.icon_svg', 'brand/icon.svg')).'?v='.config('brand.asset_version', '1');
             })
             ->brandLogoHeight('2.25rem')
-            ->favicon(fn (): string => asset((string) config('brand.assets.icon_svg', 'brand/icon.svg')).'?v='.config('brand.asset_version', '1'))
+            ->favicon(fn (): string => PwaManifestService::resolveBarbershopFavicon(filament()->getTenant()))
             ->colors([
                 'primary' => Color::Amber,
                 'gray' => Color::Slate,
@@ -76,7 +77,7 @@ class AdminPanelProvider extends PanelProvider
             ->darkMode(true)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->sidebarCollapsibleOnDesktop()
-            ->tenant(Barbershop::class, slugAttribute: 'slug')
+            ->tenant(Barbershop::class)
             ->tenantProfile(EditBarbershopProfile::class)
             ->tenantRegistration(RegisterBarbershop::class)
             ->tenantMenuItems([
@@ -105,11 +106,8 @@ class AdminPanelProvider extends PanelProvider
                     $tenant = filament()->getTenant();
                     $rawColor = (string) ($tenant?->brand_color ?? '');
                     $safeColor = preg_match('/^#[0-9A-Fa-f]{6}$/', $rawColor) ? $rawColor : '#020617';
-                    $version = (string) config('brand.asset_version', '1');
                     $manifestUrl = url('/manifest.json'.($tenant ? '?tenant='.urlencode((string) $tenant->slug) : ''));
-                    $touchIcon = $tenant?->logo_url
-                        ? asset('storage/'.$tenant->logo_url)
-                        : asset((string) config('brand.assets.apple_touch_icon', 'apple-touch-icon.png')).'?v='.$version;
+                    $touchIcon = PwaManifestService::resolveBarbershopTouchIcon($tenant);
 
                     return new HtmlString(
                         '<link rel="manifest" href="'.e($manifestUrl).'">'.

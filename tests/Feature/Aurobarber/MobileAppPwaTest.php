@@ -71,7 +71,7 @@ it('serves valid PWA manifests with PNG icons for hub, barbershop and panel', fu
     $this->get('/pwa/manifest.webmanifest?panel=admin')
         ->assertOk()
         ->assertHeader('Content-Type', 'application/manifest+json')
-        ->assertJsonPath('start_url', '/admin');
+        ->assertJsonPath('start_url', '/painel');
 });
 
 it('renders white-label barbershop app with services, professionals and public products only', function (): void {
@@ -235,7 +235,7 @@ it('enforces server-side tenant and restricted barber isolation in team mode and
 });
 
 test('manifest WebAPK do painel administrativo e do painel Master retornam icones PNG e shortcuts', function () {
-    Barbershop::create([
+    $shop = Barbershop::create([
         'name' => 'Barbearia App',
         'slug' => 'barbearia-app',
         'is_active' => true,
@@ -246,11 +246,11 @@ test('manifest WebAPK do painel administrativo e do painel Master retornam icone
     $this->get('/manifest.json?tenant=barbearia-app')
         ->assertOk()
         ->assertHeader('Content-Type', 'application/manifest+json')
-        ->assertJsonPath('start_url', '/admin/barbearia-app')
+        ->assertJsonPath('start_url', '/painel/'.$shop->id)
         ->assertJsonPath('display', 'standalone')
         ->assertJsonFragment(['sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'])
         ->assertJsonFragment(['sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'])
-        ->assertJsonFragment(['short_name' => 'Agenda', 'url' => '/admin/barbearia-app/daily-schedule']);
+        ->assertJsonFragment(['short_name' => 'Agenda', 'url' => '/painel/'.$shop->id.'/daily-schedule']);
 
     config(['app.saas_panel_domain' => 'master.aurobarber.com.br']);
     $this->get('/pwa/manifest.webmanifest?panel=saas')
@@ -297,14 +297,14 @@ test('tela de login mobile-first nao exibe barra inferior e painel admin exibe b
     ]);
 
     // Login mobile-first: sem barra inferior
-    $this->get('/admin/login')
+    $this->get('/painel/login')
         ->assertOk()
         ->assertSee('auro-login-card')
         ->assertDontSee('auro-mobile-bottom-nav');
 
     // Dono vê Início, Agenda, Caixa, Clientes e Menu
     $this->actingAs($owner)
-        ->get('/admin/barbearia-mobile')
+        ->get('/painel/'.$shop->id)
         ->assertOk()
         ->assertSee('auro-mobile-bottom-nav')
         ->assertSee('Agenda')
@@ -314,9 +314,37 @@ test('tela de login mobile-first nao exibe barra inferior e painel admin exibe b
     // Barbeiro restrito vê Agenda e Comissões, sem Caixa
     $this->flushSession();
     $this->actingAs($barber)
-        ->get('/admin/barbearia-mobile/daily-schedule')
+        ->get('/painel/'.$shop->id.'/daily-schedule')
         ->assertOk()
         ->assertSee('auro-mobile-bottom-nav')
         ->assertSee('<span class="auro-bottom-nav-label">Comissões</span>', false)
         ->assertDontSee('<span class="auro-bottom-nav-label">Caixa</span>', false);
+});
+
+it('prioritizes barbershop logo in PWA manifests and falls back to brand/icon.svg with native launch_handler', function (): void {
+    $shopWithLogo = Barbershop::create([
+        'name' => 'Barbearia Com Logo',
+        'slug' => 'barbearia-com-logo',
+        'is_active' => true,
+        'license_status' => 'active',
+        'logo_url' => 'logos/custom-shop-logo.png',
+        'brand_color' => '#d97706',
+    ]);
+
+    $this->get('/manifest.json?tenant='.$shopWithLogo->slug)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/manifest+json')
+        ->assertJsonPath('launch_handler.client_mode.0', 'navigate-existing')
+        ->assertJsonPath('icons.0.src', asset('storage/logos/custom-shop-logo.png'))
+        ->assertJsonFragment(['type' => 'image/svg+xml', 'sizes' => 'any']);
+
+    $this->get('/'.$shopWithLogo->slug.'/app/manifest.webmanifest')
+        ->assertOk()
+        ->assertJsonPath('icons.0.src', asset('storage/logos/custom-shop-logo.png'))
+        ->assertJsonPath('launch_handler.client_mode.0', 'navigate-existing');
+
+    $this->get('/app/manifest.webmanifest')
+        ->assertOk()
+        ->assertJsonPath('launch_handler.client_mode.0', 'navigate-existing')
+        ->assertJsonPath('icons.0.type', 'image/svg+xml');
 });

@@ -22,7 +22,7 @@
         </div>
 
         <a
-            href="{{ url("/admin/{$tenant->slug}/whatsapp-automacoes") }}"
+            href="{{ $tenant->panelUrl('whatsapp-automacoes') }}"
             class="inline-flex items-center gap-1.5 rounded-lg bg-danger-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-danger-500 transition shrink-0"
         >
             Reconectar WhatsApp &rarr;

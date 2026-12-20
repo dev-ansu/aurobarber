@@ -41,7 +41,7 @@
             </button>
 
             <a
-                href="{{ url('/admin') }}"
+                href="{{ url('/login') }}"
                 class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/50 bg-amber-950/40 hover:bg-amber-900/60 text-amber-300 hover:text-amber-200 text-xs font-bold transition shadow-sm whitespace-nowrap shrink-0"
             >
                 <span>🔑</span>
@@ -60,7 +60,7 @@
         {{-- Botões Mobile --}}
         <div class="flex sm:hidden items-center gap-2">
             <a
-                href="{{ url('/admin') }}"
+                href="{{ url('/login') }}"
                 class="px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-200 font-bold text-xs"
             >
                 Entrar

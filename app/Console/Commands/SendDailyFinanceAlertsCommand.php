@@ -121,7 +121,7 @@ class SendDailyFinanceAlertsCommand extends Command
                 }
 
                 $lines[] = '';
-                $lines[] = 'Acesse Contas a Pagar: '.url("/admin/{$barbershop->slug}/payables");
+                $lines[] = 'Acesse Contas a Pagar: '.$barbershop->panelUrl('payables');
 
                 $result = $evolution->sendText(
                     $barbershop->whatsappInstanceName(),

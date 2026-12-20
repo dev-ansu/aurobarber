@@ -549,7 +549,7 @@ class BarbershopResource extends Resource
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->color('info')
                     ->visible(fn (Barbershop $record): bool => ! $record->trashed())
-                    ->url(fn (Barbershop $record): string => url("/admin/{$record->slug}"))
+                    ->url(fn (Barbershop $record): string => route('tenant.sso.issue', ['barbershopId' => $record->getKey()]))
                     ->openUrlInNewTab(),
 
                 Action::make('reset_demo')

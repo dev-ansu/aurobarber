@@ -2,6 +2,7 @@
     'manifestUrl' => $manifestUrl,
     'themeColor' => $shopMeta['brandColor'],
     'brandColor' => $shopMeta['brandColor'],
+    'appIconUrl' => $shopMeta['logoUrl'] ?? null,
 ])
 
 @section('title', $shopMeta['name'].' • App')
@@ -446,7 +447,7 @@
                         <h2 class="text-base font-black text-white mt-1">Acesso para Barbeiros e Dono</h2>
                         <p class="text-xs text-slate-400">Faça login para acompanhar sua agenda de hoje, fazer checkout e consultar suas comissões direto pelo app.</p>
                     </div>
-                    <a href="{{ url('/admin/login') }}" class="app-tap block w-full text-center rounded-2xl bg-amber-500 text-slate-950 font-black text-sm py-3.5">
+                    <a href="{{ $barbershop->loginUrl() }}" class="app-tap block w-full text-center rounded-2xl bg-amber-500 text-slate-950 font-black text-sm py-3.5">
                         Entrar na Conta da Equipe
                     </a>
                 </div>

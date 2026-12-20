@@ -21,7 +21,9 @@ class TenantSaasPaymentController extends Controller
         $user = $request->user();
         abort_unless($user && ClientSubscriptionPage::canAccess(), 403);
 
-        $barbershop = Barbershop::query()->where('slug', $tenant)->firstOrFail();
+        $barbershop = ctype_digit($tenant)
+            ? Barbershop::query()->whereKey((int) $tenant)->firstOrFail()
+            : Barbershop::query()->where('slug', $tenant)->firstOrFail();
         abort_unless($user->canAccessTenant($barbershop), 403);
         abort_if($barbershop->isDemo(), 403, 'Envio de comprovantes desativado no Modo Demonstração.');
 

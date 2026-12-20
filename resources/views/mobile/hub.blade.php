@@ -388,7 +388,7 @@
                             <h3 class="text-sm font-black text-white">Já tem conta no AuroBarber?</h3>
                             <p class="text-xs text-slate-400">Entre com seu e-mail e senha para ver sua agenda diária, confirmar atendimentos e acompanhar comissões.</p>
                         </div>
-                        <a href="{{ url('/admin/login') }}" class="app-tap block w-full text-center rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm py-3.5 shadow-lg shadow-amber-500/20">
+                        <a href="{{ url('/login') }}" class="app-tap block w-full text-center rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm py-3.5 shadow-lg shadow-amber-500/20">
                             Entrar como Barbeiro / Dono
                         </a>
                         <div class="grid grid-cols-2 gap-2">

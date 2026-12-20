@@ -153,7 +153,7 @@ class SaasWebhookController extends Controller
                     'slug' => $barbershop->slug,
                     'schema_name' => $schemaName,
                     'owner_email' => $owner->email,
-                    'login_url' => url("/admin/{$barbershop->slug}/login"),
+                    'login_url' => $barbershop->loginUrl(),
                     'license_expires_at' => $barbershop->license_expires_at?->toIso8601String(),
                 ],
             ], Response::HTTP_CREATED);

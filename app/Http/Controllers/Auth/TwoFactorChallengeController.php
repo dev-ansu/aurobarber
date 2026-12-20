@@ -148,7 +148,7 @@ class TwoFactorChallengeController extends Controller
                 : redirect('/saas/login');
         }
 
-        return redirect('/admin/login');
+        return redirect('/painel/login');
     }
 
     protected function getPanelUrl(string $panel): string
@@ -159,7 +159,7 @@ class TwoFactorChallengeController extends Controller
             return filled($saasDomain) ? "https://{$saasDomain}" : url('/saas');
         }
 
-        return '/admin';
+        return '/painel';
     }
 
     protected function maskEmail(string $email): string

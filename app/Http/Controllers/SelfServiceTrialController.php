@@ -40,7 +40,7 @@ class SelfServiceTrialController extends Controller
             $user = Auth::user();
             $tenant = $user->barbershops()->first() ?? $user->barbershop;
             if ($tenant) {
-                return redirect()->to("/admin/{$tenant->slug}");
+                return redirect()->to($tenant->panelUrl());
             }
         }
 
@@ -209,7 +209,7 @@ class SelfServiceTrialController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-            ->to("/admin/{$barbershop->slug}/primeiros-passos")
+            ->to($barbershop->panelUrl('primeiros-passos'))
             ->with('google_tag_events', [[
                 'event' => 'trial_signup_completed',
                 'method' => 'self_service',

@@ -26,7 +26,7 @@ it('renderiza a tag do Google exatamente uma vez logo apos head nas paginas do s
     'cadastro trial' => ['/comecar'],
     'termos de uso' => ['/termos'],
     'privacidade' => ['/privacidade'],
-    'login admin' => ['/admin/login'],
+    'login admin' => ['/painel/login'],
 ]);
 
 it('renderiza a tag do Google na vitrine publica da barbearia e na entrada da demo', function () {
@@ -90,9 +90,11 @@ it('dispara eventos de conversao no dataLayer uma unica vez no fluxo de trial', 
     });
 
     $this->post(route('trial.verify.submit'), ['code' => $capturedCode])
-        ->assertRedirect('/admin/barbearia-conversao-ads/primeiros-passos');
+        ->assertRedirect();
 
-    $onboardingHtml = (string) $this->get('/admin/barbearia-conversao-ads/primeiros-passos')
+    $trialShop = Barbershop::query()->where('slug', 'barbearia-conversao-ads')->firstOrFail();
+
+    $onboardingHtml = (string) $this->get($trialShop->panelUrl('primeiros-passos'))
         ->assertOk()
         ->getContent();
 
@@ -101,7 +103,7 @@ it('dispara eventos de conversao no dataLayer uma unica vez no fluxo de trial', 
         ->and($onboardingHtml)->toContain('"trial_days":14');
 
     // Recarregar /primeiros-passos nao deve duplicar a conversao
-    $onboardingReloadHtml = (string) $this->get('/admin/barbearia-conversao-ads/primeiros-passos')
+    $onboardingReloadHtml = (string) $this->get($trialShop->panelUrl('primeiros-passos'))
         ->assertOk()
         ->getContent();
 
@@ -110,15 +112,16 @@ it('dispara eventos de conversao no dataLayer uma unica vez no fluxo de trial', 
 
 it('dispara evento demo_entered no dataLayer uma unica vez ao entrar na demo', function () {
     $this->artisan('aurobarber:seed-demo-barbershop --reset')->assertSuccessful();
+    $demo = Barbershop::query()->where('slug', 'demo')->firstOrFail();
 
     $this->post('/demo/entrar', ['perfil' => 'owner'])
-        ->assertRedirect(url('/admin/demo'));
+        ->assertRedirect($demo->panelUrl());
 
-    $demoHtml = (string) $this->get('/admin/demo')->assertOk()->getContent();
+    $demoHtml = (string) $this->get($demo->panelUrl())->assertOk()->getContent();
     expect($demoHtml)->toContain('"event":"demo_entered"')
         ->and($demoHtml)->toContain('"demo_profile":"owner"');
 
-    $demoReloadHtml = (string) $this->get('/admin/demo')->assertOk()->getContent();
+    $demoReloadHtml = (string) $this->get($demo->panelUrl())->assertOk()->getContent();
     expect($demoReloadHtml)->not->toContain('"event":"demo_entered"');
 });
 

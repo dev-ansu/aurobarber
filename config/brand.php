@@ -20,7 +20,7 @@ return [
     'company_name' => 'Aurosoft Tecnologia',
     'tagline' => 'by Aurosoft Tecnologia',
 
-    'asset_version' => '20261219b',
+    'asset_version' => '20261220a',
 
     'assets' => [
         'icon_svg' => 'brand/icon.svg',

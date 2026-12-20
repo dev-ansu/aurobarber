@@ -100,7 +100,7 @@ class SendDailyOwnerSummaryCommand extends Command
                     .'💰 Entradas no caixa: *R$ '.number_format($inflows, 2, ',', '.')."*\n"
                     .'📤 Saídas no caixa: *R$ '.number_format($outflows, 2, ',', '.')."*\n"
                     .'🏦 Saldo líquido do dia: *R$ '.number_format($netCash, 2, ',', '.')."*\n\n"
-                    .'Painel completo: '.url("/admin/{$barbershop->slug}");
+                    .'Painel completo: '.$barbershop->panelUrl();
 
                 $result = $evolution->sendText($barbershop->whatsappInstanceName(), (string) $ownerPhone, $message);
                 if ($result['ok']) {

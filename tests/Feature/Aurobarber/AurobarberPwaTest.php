@@ -12,7 +12,7 @@ test('admin manifest is served with AuroBarber branding and installable settings
         ->assertHeader('Content-Type', 'application/manifest+json');
 
     expect($response->json('name'))->toBe('AuroBarber • Gestão')
-        ->and($response->json('start_url'))->toBe('/admin')
+        ->and($response->json('start_url'))->toBe('/painel')
         ->and($response->json('display'))->toBe('standalone')
         ->and($response->json('icons'))->not->toBeEmpty();
 });
