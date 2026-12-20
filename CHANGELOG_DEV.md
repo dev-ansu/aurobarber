@@ -1,13 +1,24 @@
 # Changelog Técnico — AuroBarber
 
-<<<<<<< HEAD
+## 2026-12-19 — Domínio `aurobarber.com.br`, Subdomínios (`*.aurobarber.com.br`), `master.aurobarber.com.br` e Saneamento de Merge
+
+- **Saneamento de merge na branch `dev`:** resolvidos os marcadores de conflito git (`<<<<<<< HEAD`) pendentes do merge `03c1819` em `routes/web.php`, `PROJECT_STATUS.md` e `CHANGELOG_DEV.md`.
+- **Suporte completo a subdomínios em convivência com domínio legado:**
+  - Adicionadas chaves `saas_domain`, `tenant_subdomains_enabled` e `legacy_hosts` (`APP_LEGACY_HOSTS=barber.aurosoft.com.br`) em `config/app.php` e `.env.example`.
+  - Evoluído `TenantService` (`isPlatformHost`, `isSaasPanelHost`, `isUnknownTenantSubdomain`) e `ResolveTenantSchema` (marcação `tenant_resolved_from_host`, `404` para subdomínio inexistente/inativo e redirecionamento de `/admin` em subdomínio de barbearia para o painel centralizado em `APP_URL/admin/{slug}`).
+  - Atualizados `DynamicPageController`, `MobileAppController` e `routes/web.php` para servir vitrine, `/slots`, `/book`, `/lista-espera`, `/meus-agendamentos`, `/agendamento/{token}`, `/avaliar/{token}` e `/app` diretamente em `https://{slug}.aurobarber.com.br`, mantendo `barber.aurosoft.com.br/{slug}` 100% operacional.
+  - Criados helpers `Barbershop::publicUrl()`, `publicDisplayUrl()`, `publicSlugPrefix()` e `publicSlugSuffix()`, aplicados em `AdminPanelProvider`, `public-page-button.blade.php`, `EditBarbershopProfile`, `RegisterBarbershop`, `BarbershopResource`, `WhatsAppNotificationService` e views comerciais.
+- **Persistência segura de token no `master.aurobarber.com.br`:**
+  - Adicionado `RequireSaasAccessGate::makePassCookie()` com *sliding expiration* (padrão `SAAS_GATE_TTL_MINUTES=43200`, 30 dias, cookie `HttpOnly`/`Secure`/`SameSite=Lax` host-only com HMAC-SHA256), restrição de `SaasGateController` ao host `SAAS_PANEL_DOMAIN` e redirecionamento automático de `https://master.aurobarber.com.br/` para `/saas` quando o cookie é válido (`404` sem cookie).
+- **Documentação e Testes:** atualizado `docs/MANUAL_DE_IMPLANTACAO_VPS.md` com guia Cloudflare + SSL Wildcard + bloco `Caddyfile` (FrankenPHP) paralelo + rollout gradual e criada suíte `tests/Feature/Aurobarber/SubdomainTenancyTest.php` (6 testes, 39 asserções).
+
 ## 2026-12-16 — Protótipo do App Mobile PWA Dedicado (`/app` e `/{slug}/app`)
 
 - **Rotas e Controller do App:** criado `App\Http\Controllers\MobileAppController` com rotas `/app`, `/baixar-app` (redirect), `/{slug}/app` (app white-label da barbearia) e manifests W3C com ícones PNG `192x192`, `512x512`, `maskable` e `shortcuts` (`/app/manifest.webmanifest`, `/{slug}/app/manifest.webmanifest` e `/pwa/manifest.webmanifest`, corrigindo referência em `pwa-head.blade.php`). Reservados `app` e `baixar-app` na regex da rota catch-all `/{slug}` em `routes/web.php`.
 - **Interface 100% App Mobile (Cliente + Equipe):** criados `resources/views/layouts/mobile-app.blade.php`, `resources/views/mobile/hub.blade.php` e `resources/views/mobile/barbershop-app.blade.php` com barra inferior fixa, troca instantânea de abas via Alpine.js, Bottom Sheets nativos (instalação Android 1-toque + guia iPhone Safari, confirmação de agendamento real conectado a `/{slug}/slots` e `/{slug}/book`, detalhes de produto), memória local da última barbearia e protocolos recentes (`localStorage`) e **Modo Equipe** protegido no servidor (`canAccessTenant()`, `isRestrictedBarber()` e sem expor telefone de clientes).
 - **Service Worker & Offline:** atualizado `public/sw.js` (`aurobarber-pwa-v2`) com cache seletivo de assets estáticos, exclusão estrita de `/admin`, `/saas` e `/livewire`, e fallback de navegação para `public/offline.html`; adicionados atalhos de abertura do App em `barbershop-directory.blade.php` e `barbershop-header.blade.php`.
 - **Qualidade:** adicionada suíte `tests/Feature/Aurobarber/MobileAppPwaTest.php` (validada com Pest junto de `PublicStorefrontAndPortalTest.php`), formatada com `vendor/bin/pint` e compilada com `npm run build`.
-=======
+
 ## 2026-12-05 — Auditoria Completa de Segurança (12 Domínios / 4 Ondas — SEC-01 a SEC-20)
 
 - **Multi-Tenancy & AuthZ (SEC-01 a SEC-04, SEC-07, SEC-20):**
@@ -85,7 +96,6 @@
 - Atualizado `PayableResource` com a coluna de flag **Prazo** (`due_window`), filtro de **Período de Vencimento** (`due_period`) e filtro de **Intervalo de Vencimento** (`due_date_range`).
 - Alinhado `PayablesOverviewWidget` (Dashboard) para usar a mesma janela semanal calendário (**A Pagar Esta Semana**, seg–dom).
 - Expandida a cobertura em `tests/Feature/Aurobarber/ManagePayablesTest.php`.
->>>>>>> 3a55ab3fe41a92d4f0e380add6d37d25f387665e
 
 ## 2026-12-03 — Vitrine de Produtos com Fotos, Layout 2 Colunas/Abas, Portal "Meus Agendamentos" e Diretório `/buscar`
 

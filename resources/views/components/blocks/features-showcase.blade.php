@@ -179,7 +179,7 @@
                             Link Próprio White-Label e App PWA Instalável no Celular
                         </h3>
                         <p class="text-sm text-slate-300 leading-relaxed">
-                            Coloque o link da sua barbearia na bio do Instagram (ex: <code>barber.aurosoft.com.br/suabarbearia</code>). O cliente escolhe barbeiro, serviço e horário em menos de 30 segundos, sem precisar baixar apps pesados.
+                            Coloque o link da sua barbearia na bio do Instagram (ex: <code>suabarbearia.aurobarber.com.br</code>). O cliente escolhe barbeiro, serviço e horário em menos de 30 segundos, sem precisar baixar apps pesados.
                         </p>
                         <ul class="space-y-2.5 text-xs text-slate-300 pt-2">
                             <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <strong>Sua Logomarca e Cores:</strong> Experiência 100% personalizada com a identidade da sua marca</li>

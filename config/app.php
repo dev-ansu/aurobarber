@@ -15,10 +15,16 @@ return [
 
     'name' => env('APP_NAME', 'AuroBarber'),
     'saas_enabled' => (bool) env('SAAS_ENABLED', true),
-    'saas_panel_domain' => env('SAAS_PANEL_DOMAIN'),
+    'saas_domain' => strtolower(trim((string) env('SAAS_DOMAIN', 'aurobarber.com.br'))),
+    'tenant_subdomains_enabled' => (bool) env('TENANT_SUBDOMAINS_ENABLED', false),
+    'legacy_hosts' => array_values(array_filter(array_map(
+        static fn (string $host): string => strtolower(trim($host)),
+        explode(',', (string) env('APP_LEGACY_HOSTS', 'barber.aurosoft.com.br'))
+    ))),
+    'saas_panel_domain' => strtolower(trim((string) env('SAAS_PANEL_DOMAIN', ''))),
     'saas_gate_path' => trim((string) env('SAAS_GATE_PATH', ''), '/'),
     'saas_gate_token' => (string) env('SAAS_GATE_TOKEN', ''),
-    'saas_gate_ttl_minutes' => (int) env('SAAS_GATE_TTL_MINUTES', 480),
+    'saas_gate_ttl_minutes' => (int) env('SAAS_GATE_TTL_MINUTES', 43200),
 
     /*
     |--------------------------------------------------------------------------

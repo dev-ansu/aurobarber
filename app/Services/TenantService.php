@@ -248,24 +248,131 @@ class TenantService
     }
 
     /**
+     * Subdomínios reservados da plataforma que nunca podem ser atribuídos a uma barbearia.
+     */
+    protected const RESERVED_SUBDOMAINS = [
+        'www',
+        'saas',
+        'admin',
+        'api',
+        'mail',
+        'barber',
+        'app',
+        'panel',
+        'portal',
+        'master',
+    ];
+
+    /**
+     * Normaliza um host HTTP removendo porta e espaços.
+     */
+    public function normalizeHost(string $host): string
+    {
+        return strtolower(trim(explode(':', $host)[0]));
+    }
+
+    /**
+     * Indica se o host informado é um host principal/legado da plataforma (não um subdomínio de barbearia).
+     */
+    public function isPlatformHost(string $host): bool
+    {
+        $cleanHost = $this->normalizeHost($host);
+
+        if ($cleanHost === '' || in_array($cleanHost, ['localhost', '127.0.0.1', '::1'], true)) {
+            return true;
+        }
+
+        $appHost = strtolower((string) parse_url((string) config('app.url', ''), PHP_URL_HOST));
+        $saasPanelHost = $this->normalizeHost((string) config('app.saas_panel_domain', ''));
+        $rootDomain = $this->normalizeHost((string) config('app.saas_domain', 'aurobarber.com.br'));
+        $legacyHosts = (array) config('app.legacy_hosts', []);
+
+        if ($appHost !== '' && ($cleanHost === $appHost || $cleanHost === 'www.'.$appHost)) {
+            return true;
+        }
+
+        if ($saasPanelHost !== '' && $cleanHost === $saasPanelHost) {
+            return true;
+        }
+
+        if ($rootDomain !== '' && ($cleanHost === $rootDomain || $cleanHost === 'www.'.$rootDomain)) {
+            return true;
+        }
+
+        foreach ($legacyHosts as $legacyHost) {
+            $normalizedLegacy = $this->normalizeHost((string) $legacyHost);
+            if ($normalizedLegacy !== '' && $cleanHost === $normalizedLegacy) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Indica se o host informado corresponde ao domínio do Painel SaaS Master (ex: master.aurobarber.com.br).
+     */
+    public function isSaasPanelHost(string $host): bool
+    {
+        $cleanHost = $this->normalizeHost($host);
+
+        if ($cleanHost === '') {
+            return false;
+        }
+
+        $saasPanelHost = $this->normalizeHost((string) config('app.saas_panel_domain', ''));
+        if ($saasPanelHost !== '' && $cleanHost === $saasPanelHost) {
+            return true;
+        }
+
+        return str_starts_with($cleanHost, 'saas.') || str_starts_with($cleanHost, 'master.');
+    }
+
+    /**
+     * Indica se o host é um subdomínio do domínio raiz SaaS (ex: naoexiste.aurobarber.com.br)
+     * que não pertence a nenhuma barbearia ativa nem é reservado da plataforma.
+     */
+    public function isUnknownTenantSubdomain(string $host): bool
+    {
+        $cleanHost = $this->normalizeHost($host);
+
+        if ($cleanHost === '' || $this->isPlatformHost($cleanHost) || $this->isSaasPanelHost($cleanHost)) {
+            return false;
+        }
+
+        $rootDomain = $this->normalizeHost((string) config('app.saas_domain', 'aurobarber.com.br'));
+        if ($rootDomain === '' || ! str_ends_with($cleanHost, '.'.$rootDomain)) {
+            return false;
+        }
+
+        $subdomain = substr($cleanHost, 0, -(strlen($rootDomain) + 1));
+        $parts = explode('.', $subdomain);
+        $slug = end($parts);
+
+        if (! $slug || in_array($slug, self::RESERVED_SUBDOMAINS, true)) {
+            return false;
+        }
+
+        $shop = $this->resolveTenantFromHost($cleanHost);
+
+        return ! ($shop instanceof Barbershop && (bool) $shop->is_active);
+    }
+
+    /**
      * Resolve a barbearia correspondente a partir do host/domínio da requisição HTTP.
      */
     public function resolveTenantFromHost(string $host): ?Barbershop
     {
-        $cleanHost = strtolower(trim(explode(':', $host)[0]));
+        $cleanHost = $this->normalizeHost($host);
 
-        if (empty($cleanHost)) {
+        if ($cleanHost === '') {
             return null;
         }
 
-        // Nunca resolve um tenant a partir do host principal configurado da plataforma ou do painel SaaS
-        $appHost = strtolower((string) parse_url((string) config('app.url', ''), PHP_URL_HOST));
-        $saasPanelHost = strtolower(trim((string) config('app.saas_panel_domain', '')));
-        if (($appHost !== '' && $cleanHost === $appHost) || ($saasPanelHost !== '' && $cleanHost === $saasPanelHost)) {
+        // Nunca resolve um tenant a partir do host principal, legado ou painel SaaS
+        if ($this->isPlatformHost($cleanHost) || $this->isSaasPanelHost($cleanHost)) {
             return null;
         }
-
-        $reservedSubdomains = ['www', 'saas', 'admin', 'api', 'mail', 'barber', 'app', 'panel', 'portal', 'master'];
 
         try {
             // 1. Domínio Próprio / Custom Domain
@@ -278,7 +385,7 @@ class TenantService
             if (str_ends_with($cleanHost, '.localhost')) {
                 $parts = explode('.', $cleanHost);
                 $slug = $parts[0] ?? null;
-                if ($slug && ! in_array($slug, $reservedSubdomains, true)) {
+                if ($slug && ! in_array($slug, self::RESERVED_SUBDOMAINS, true)) {
                     return Barbershop::where('slug', $slug)->first();
                 }
 
@@ -286,12 +393,12 @@ class TenantService
             }
 
             // 3. Subdomínio em produção na nuvem (*.aurobarber.com.br)
-            $rootDomain = strtolower((string) config('app.saas_domain', env('SAAS_DOMAIN', 'aurobarber.com.br')));
-            if ($rootDomain && str_ends_with($cleanHost, '.'.$rootDomain)) {
+            $rootDomain = $this->normalizeHost((string) config('app.saas_domain', 'aurobarber.com.br'));
+            if ($rootDomain !== '' && str_ends_with($cleanHost, '.'.$rootDomain)) {
                 $subdomain = substr($cleanHost, 0, -(strlen($rootDomain) + 1));
                 $parts = explode('.', $subdomain);
                 $slug = end($parts);
-                if ($slug && ! in_array($slug, $reservedSubdomains, true)) {
+                if ($slug && ! in_array($slug, self::RESERVED_SUBDOMAINS, true)) {
                     return Barbershop::where('slug', $slug)->first();
                 }
 
@@ -302,7 +409,7 @@ class TenantService
             $hostParts = explode('.', $cleanHost);
             if (count($hostParts) >= 3) {
                 $candidateSlug = $hostParts[0];
-                if (! in_array($candidateSlug, $reservedSubdomains, true)) {
+                if (! in_array($candidateSlug, self::RESERVED_SUBDOMAINS, true)) {
                     return Barbershop::where('slug', $candidateSlug)->first();
                 }
             }

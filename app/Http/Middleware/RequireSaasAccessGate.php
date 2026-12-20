@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
 class RequireSaasAccessGate
@@ -22,6 +23,33 @@ class RequireSaasAccessGate
     public static function isGateEnabled(): bool
     {
         return trim((string) config('app.saas_gate_token', '')) !== '';
+    }
+
+    /**
+     * Emite o cookie seguro host-only (HttpOnly, Secure em HTTPS/produção, SameSite=Lax)
+     * com HMAC-SHA256 do token e TTL configurável (padrão 30 dias).
+     */
+    public static function makePassCookie(Request $request, ?string $token = null): ?Cookie
+    {
+        $resolvedToken = trim((string) ($token ?? config('app.saas_gate_token', '')));
+        if ($resolvedToken === '') {
+            return null;
+        }
+
+        $fingerprint = self::expectedFingerprint($resolvedToken);
+        $ttl = max(5, (int) config('app.saas_gate_ttl_minutes', 43200));
+
+        return cookie(
+            self::COOKIE_NAME,
+            $fingerprint,
+            $ttl,
+            '/',
+            null,
+            $request->isSecure() || app()->isProduction(),
+            true,
+            false,
+            'lax',
+        );
     }
 
     public static function hasValidPass(Request $request): bool
@@ -60,7 +88,15 @@ class RequireSaasAccessGate
         }
 
         if (self::hasValidPass($request)) {
-            return $next($request);
+            $response = $next($request);
+
+            // Sliding expiration: renova o cookie seguro no navegador a cada uso válido
+            $cookie = self::makePassCookie($request, $token);
+            if ($cookie) {
+                $response->headers->setCookie($cookie);
+            }
+
+            return $response;
         }
 
         // Quando SAAS_GATE_PATH não está definido, permite desbloqueio via ?k=TOKEN na própria URL /saas
@@ -73,21 +109,10 @@ class RequireSaasAccessGate
                 $request->session()->put(self::SESSION_KEY, $fingerprint);
             }
 
-            $ttl = max(5, (int) config('app.saas_gate_ttl_minutes', 480));
+            $cookie = self::makePassCookie($request, $token);
+            $response = redirect($request->url());
 
-            return redirect($request->url())->withCookie(
-                cookie(
-                    self::COOKIE_NAME,
-                    $fingerprint,
-                    $ttl,
-                    '/',
-                    null,
-                    $request->isSecure() || app()->isProduction(),
-                    true,
-                    false,
-                    'lax',
-                )
-            );
+            return $cookie ? $response->withCookie($cookie) : $response;
         }
 
         abort(404);

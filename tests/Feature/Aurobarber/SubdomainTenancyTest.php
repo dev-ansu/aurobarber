@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Middleware\RequireSaasAccessGate;
+use App\Models\Barbershop;
+use App\Models\Professional;
+use App\Models\Service;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    config([
+        'app.url' => 'https://aurobarber.com.br',
+        'app.saas_domain' => 'aurobarber.com.br',
+        'app.legacy_hosts' => ['barber.aurosoft.com.br'],
+        'app.tenant_subdomains_enabled' => true,
+        'app.saas_panel_domain' => 'master.aurobarber.com.br',
+        'app.saas_gate_path' => '2929',
+        'app.saas_gate_token' => 'segredo-master-2026',
+        'app.saas_gate_ttl_minutes' => 43200,
+    ]);
+});
+
+function createActiveBarbershop(string $slug = 'marinho', string $name = 'Barbearia Marinho'): Barbershop
+{
+    $shop = Barbershop::create([
+        'name' => $name,
+        'slug' => $slug,
+        'is_active' => true,
+        'license_status' => 'active',
+        'license_expires_at' => now()->addMonths(6),
+    ]);
+
+    Professional::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Marinho Barber',
+        'is_active' => true,
+        'display_order' => 1,
+    ]);
+
+    Service::create([
+        'barbershop_id' => $shop->id,
+        'name' => 'Corte Degradê',
+        'price' => 45.00,
+        'duration_minutes' => 30,
+        'is_active' => true,
+        'display_order' => 1,
+    ]);
+
+    return $shop;
+}
+
+test('subdomínio da barbearia abre diretamente a vitrine pública e rotas limpas', function () {
+    $shop = createActiveBarbershop('marinho', 'Barbearia Marinho');
+
+    $this->get('https://marinho.aurobarber.com.br/')
+        ->assertOk()
+        ->assertSee('Barbearia Marinho')
+        ->assertSee('Corte Degradê');
+
+    $this->get('https://marinho.aurobarber.com.br/meus-agendamentos')
+        ->assertOk()
+        ->assertSee('Barbearia Marinho');
+
+    $this->get('https://marinho.aurobarber.com.br/app')
+        ->assertOk()
+        ->assertSee('Barbearia Marinho');
+
+    $this->get('https://marinho.aurobarber.com.br/app/manifest.webmanifest')
+        ->assertOk()
+        ->assertJsonFragment(['name' => 'Barbearia Marinho']);
+
+    $pro = Professional::where('barbershop_id', $shop->id)->firstOrFail();
+    $service = Service::where('barbershop_id', $shop->id)->firstOrFail();
+
+    $this->getJson('https://marinho.aurobarber.com.br/slots?'.http_build_query([
+        'professional_id' => $pro->id,
+        'service_id' => $service->id,
+        'date' => now()->addDay()->format('Y-m-d'),
+    ]))->assertOk()->assertJsonStructure(['slots']);
+});
+
+test('acesso a /admin no subdomínio da barbearia redireciona para o painel centralizado no domínio principal', function () {
+    createActiveBarbershop('marinho', 'Barbearia Marinho');
+
+    $this->get('https://marinho.aurobarber.com.br/admin')
+        ->assertRedirect('https://aurobarber.com.br/admin/marinho');
+
+    $this->get('https://marinho.aurobarber.com.br/admin/daily-schedule')
+        ->assertRedirect('https://aurobarber.com.br/admin/marinho/daily-schedule');
+});
+
+test('domínio legado barber.aurosoft.com.br/marinho continua 100% funcional em paralelo', function () {
+    createActiveBarbershop('marinho', 'Barbearia Marinho');
+
+    $this->get('https://barber.aurosoft.com.br/marinho')
+        ->assertOk()
+        ->assertSee('Barbearia Marinho')
+        ->assertSee('Corte Degradê');
+
+    $this->get('https://barber.aurosoft.com.br/marinho/meus-agendamentos')
+        ->assertOk()
+        ->assertSee('Barbearia Marinho');
+});
+
+test('domínio principal e www exibem a landing page e subdomínio inexistente ou inativo retorna 404', function () {
+    Barbershop::create([
+        'name' => 'Barbearia Inativa',
+        'slug' => 'inativa',
+        'is_active' => false,
+    ]);
+
+    $this->get('https://aurobarber.com.br/')->assertOk();
+    $this->get('https://www.aurobarber.com.br/')->assertOk();
+
+    $this->get('https://naoexiste.aurobarber.com.br/')->assertNotFound();
+    $this->get('https://inativa.aurobarber.com.br/')->assertNotFound();
+});
+
+test('helper publicUrl e publicDisplayUrl respeitam custom_domain e flag de subdomínios', function () {
+    $shop = createActiveBarbershop('marinho', 'Barbearia Marinho');
+
+    config(['app.tenant_subdomains_enabled' => false]);
+    expect($shop->publicUrl())->toBe(url('/marinho'));
+    expect($shop->publicDisplayUrl())->toBe(preg_replace('#^https?://#i', '', url('/marinho')));
+
+    config(['app.tenant_subdomains_enabled' => true]);
+    expect($shop->publicUrl())->toBe('https://marinho.aurobarber.com.br');
+    expect($shop->publicUrl('/agendamento/abc123'))->toBe('https://marinho.aurobarber.com.br/agendamento/abc123');
+    expect($shop->publicDisplayUrl())->toBe('marinho.aurobarber.com.br');
+
+    $shop->custom_domain = 'barbeariamarinho.com.br';
+    expect($shop->publicUrl())->toBe('https://barbeariamarinho.com.br');
+});
+
+test('master.aurobarber.com.br bloqueia sem token, salva cookie seguro na porta secreta e evita 404 nas próximas visitas', function () {
+    // Sem token/cookie: 404 na raiz do master
+    $this->get('https://master.aurobarber.com.br/')->assertNotFound();
+
+    // Porta secreta no domínio público (errado) não vaza e retorna 404
+    $this->get('https://aurobarber.com.br/2929?k=segredo-master-2026')->assertNotFound();
+
+    // Token errado no master retorna 404
+    $this->get('https://master.aurobarber.com.br/2929?k=token-errado')->assertNotFound();
+
+    // Token correto no master grava cookie seguro HttpOnly e redireciona para /saas
+    $unlockResponse = $this->get('https://master.aurobarber.com.br/2929?k=segredo-master-2026');
+    $unlockResponse->assertRedirect('/saas');
+    $unlockResponse->assertCookie(RequireSaasAccessGate::COOKIE_NAME);
+
+    $expectedFingerprint = RequireSaasAccessGate::expectedFingerprint('segredo-master-2026');
+
+    // Próxima visita direta a https://master.aurobarber.com.br/ com o cookie salvo redireciona para /saas (sem 404) e renova cookie
+    $revisitResponse = $this->withCookie(RequireSaasAccessGate::COOKIE_NAME, $expectedFingerprint)
+        ->get('https://master.aurobarber.com.br/');
+
+    $revisitResponse->assertRedirect('/saas');
+    $revisitResponse->assertCookie(RequireSaasAccessGate::COOKIE_NAME);
+});

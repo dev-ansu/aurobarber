@@ -718,6 +718,63 @@ class Barbershop extends Model
         return $this->hasMany(Role::class, 'barbershop_id');
     }
 
+    /**
+     * Retorna a URL pública canônica da barbearia (domínio próprio → subdomínio → path /{slug}).
+     */
+    public function publicUrl(string $path = ''): string
+    {
+        $normalizedPath = $path !== '' ? '/'.ltrim($path, '/') : '';
+        $scheme = parse_url((string) config('app.url', 'https://aurobarber.com.br'), PHP_URL_SCHEME) ?: 'https';
+
+        if (! empty($this->custom_domain)) {
+            return $scheme.'://'.strtolower(trim((string) $this->custom_domain)).$normalizedPath;
+        }
+
+        $rootDomain = strtolower(trim((string) config('app.saas_domain', 'aurobarber.com.br')));
+        if (config('app.tenant_subdomains_enabled') && $rootDomain !== '' && ! empty($this->slug)) {
+            return $scheme.'://'.$this->slug.'.'.$rootDomain.$normalizedPath;
+        }
+
+        return url('/'.$this->slug.$normalizedPath);
+    }
+
+    /**
+     * Retorna a URL pública sem protocolo para exibição amigável na interface (ex: marinho.aurobarber.com.br).
+     */
+    public function publicDisplayUrl(string $path = ''): string
+    {
+        return (string) preg_replace('#^https?://#i', '', $this->publicUrl($path));
+    }
+
+    /**
+     * Prefixo visual para o campo Slug nos formulários Filament.
+     */
+    public static function publicSlugPrefix(): string
+    {
+        if (config('app.tenant_subdomains_enabled')) {
+            return 'https://';
+        }
+
+        $appHost = strtolower((string) parse_url((string) config('app.url', ''), PHP_URL_HOST));
+        $fallbackHost = strtolower(trim((string) config('app.saas_domain', 'aurobarber.com.br')));
+
+        return ($appHost !== '' && $appHost !== 'localhost' ? $appHost : $fallbackHost).'/';
+    }
+
+    /**
+     * Sufixo visual para o campo Slug nos formulários Filament (ex: .aurobarber.com.br quando subdomínios ativos).
+     */
+    public static function publicSlugSuffix(): ?string
+    {
+        if (! config('app.tenant_subdomains_enabled')) {
+            return null;
+        }
+
+        $rootDomain = strtolower(trim((string) config('app.saas_domain', 'aurobarber.com.br')));
+
+        return $rootDomain !== '' ? '.'.$rootDomain : null;
+    }
+
     public static function defaultRatingTemplate(): string
     {
         return "Obrigado pela visita na *{barbearia}*, {cliente}! 🙌\n\n"

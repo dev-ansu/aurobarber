@@ -223,12 +223,12 @@
                             <span class="w-3 h-3 rounded-full bg-rose-500/80 inline-block"></span>
                             <span class="w-3 h-3 rounded-full bg-amber-500/80 inline-block"></span>
                             <span class="w-3 h-3 rounded-full bg-emerald-500/80 inline-block"></span>
-                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'agenda'">https://barber.aurosoft.com.br/admin/sua-barbearia/daily-schedule</span>
-                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'vitrine'">https://barber.aurosoft.com.br/sua-barbearia</span>
-                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'comissoes'">https://barber.aurosoft.com.br/admin/sua-barbearia/commissions-page</span>
-                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'comanda'">https://barber.aurosoft.com.br/admin/sua-barbearia/cash-register-page</span>
-                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'fidelidade'">https://barber.aurosoft.com.br/admin/sua-barbearia/barbershop-clients</span>
-                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'barbeiro'">https://barber.aurosoft.com.br/admin/sua-barbearia (Perfil Colaborador)</span>
+                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'agenda'">https://aurobarber.com.br/admin/sua-barbearia/daily-schedule</span>
+                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'vitrine'">https://suabarbearia.aurobarber.com.br</span>
+                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'comissoes'">https://aurobarber.com.br/admin/sua-barbearia/commissions-page</span>
+                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'comanda'">https://aurobarber.com.br/admin/sua-barbearia/cash-register-page</span>
+                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'fidelidade'">https://aurobarber.com.br/admin/sua-barbearia/barbershop-clients</span>
+                            <span class="text-xs text-slate-400 font-mono ml-2 hidden sm:inline" x-show="activeShowcaseTab === 'barbeiro'">https://aurobarber.com.br/admin/sua-barbearia (Perfil Colaborador)</span>
                         </div>
                         <span class="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/25">
                             AuroBarber Cloud Engine &middot; Online 24/7

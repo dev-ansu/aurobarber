@@ -74,12 +74,16 @@ class AdminPanelProvider extends PanelProvider
                 MenuItem::make()
                     ->label('Ver Página Pública ↗')
                     ->icon('heroicon-o-arrow-top-right-on-square')
-                    ->url(fn (): string => filament()->getTenant() ? url(filament()->getTenant()->slug) : url('/'))
+                    ->url(fn (): string => filament()->getTenant() ? filament()->getTenant()->publicUrl() : url('/'))
                     ->openUrlInNewTab(),
                 MenuItem::make()
                     ->label('Voltar ao SaaS Master ⚡')
                     ->icon('heroicon-o-arrow-left-on-rectangle')
-                    ->url('/saas')
+                    ->url(function (): string {
+                        $saasDomain = trim((string) config('app.saas_panel_domain', ''));
+
+                        return $saasDomain !== '' ? 'https://'.$saasDomain.'/saas' : '/saas';
+                    })
                     ->visible(fn (): bool => auth()->user()?->role === 'master_admin'),
             ])
             ->renderHook(
@@ -167,6 +171,7 @@ class AdminPanelProvider extends PanelProvider
                     ->pluralModelLabel('Cargos & Permissões'),
             ])
             ->middleware([
+                ResolveTenantSchema::class,
                 CheckSecurityAccessRules::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

@@ -83,7 +83,8 @@ class BarbershopResource extends Resource
 
                                 Forms\Components\TextInput::make('slug')
                                     ->label('Link Exclusivo (Slug)')
-                                    ->prefix('barber.aurosoft.com.br/')
+                                    ->prefix(fn (): string => Barbershop::publicSlugPrefix())
+                                    ->suffix(fn (): ?string => Barbershop::publicSlugSuffix())
                                     ->required()
                                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed())
                                     ->maxLength(255)
@@ -372,7 +373,7 @@ class BarbershopResource extends Resource
                     ->sortable()
                     ->weight('bold')
                     ->description(function (Barbershop $record): string {
-                        $desc = "barber.aurosoft.com.br/{$record->slug}";
+                        $desc = $record->publicDisplayUrl();
                         if ($record->isBranch()) {
                             $parentName = $record->parent?->name ?? 'Matriz';
                             $desc .= " • ↳ Filial de {$parentName}";

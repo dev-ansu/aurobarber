@@ -26,6 +26,15 @@ class MobileAppController extends Controller
      */
     public function index(Request $request): View
     {
+        if (
+            app()->bound('tenant_resolved_from_host')
+            && app('tenant_resolved_from_host') === true
+            && app()->bound('current_tenant_barbershop')
+            && app('current_tenant_barbershop') instanceof Barbershop
+        ) {
+            return $this->barbershop($request, app('current_tenant_barbershop')->slug);
+        }
+
         app(TenantService::class)->switchToPublic();
 
         $todayKey = strtolower(now()->format('D'));
@@ -310,6 +319,15 @@ class MobileAppController extends Controller
      */
     public function manifest(): JsonResponse
     {
+        if (
+            app()->bound('tenant_resolved_from_host')
+            && app('tenant_resolved_from_host') === true
+            && app()->bound('current_tenant_barbershop')
+            && app('current_tenant_barbershop') instanceof Barbershop
+        ) {
+            return $this->barbershopManifest(app('current_tenant_barbershop')->slug);
+        }
+
         return response()->json([
             'id' => '/app',
             'name' => 'AuroBarber • App',

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\RequireSaasAccessGate;
 use App\Models\Barbershop;
 use App\Models\Page;
 use App\Models\SaasPlan;
 use App\Models\User;
+use App\Services\TenantService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
@@ -22,6 +24,34 @@ class DynamicPageController extends Controller
         }
 
         $normalizedSlug = ($normalizedSlug === '' || $normalizedSlug === 'home') ? '/' : $normalizedSlug;
+
+        // Se o acesso for pelo host dedicado do Painel SaaS Master (ex: master.aurobarber.com.br/)
+        $tenantService = app(TenantService::class);
+        if ($tenantService->isSaasPanelHost($request->getHost())) {
+            if ($normalizedSlug === '/' && RequireSaasAccessGate::hasValidPass($request)) {
+                $response = redirect('/saas');
+                $cookie = RequireSaasAccessGate::makePassCookie($request);
+
+                return $cookie ? $response->withCookie($cookie) : $response;
+            }
+
+            abort(404);
+        }
+
+        // Se a requisição chegou por subdomínio ou domínio próprio de uma barbearia (ex: marinho.aurobarber.com.br/)
+        if (
+            app()->bound('tenant_resolved_from_host')
+            && app('tenant_resolved_from_host') === true
+            && app()->bound('current_tenant_barbershop')
+            && app('current_tenant_barbershop') instanceof Barbershop
+        ) {
+            $hostTenant = app('current_tenant_barbershop');
+            if ($normalizedSlug === '/' || $normalizedSlug === $hostTenant->slug) {
+                return app(BookingController::class)->show($hostTenant->slug);
+            }
+
+            abort(404);
+        }
 
         // Se for um slug diferente de "/", checa se é uma página publicada do CMS primeiro
         $cacheKey = 'cms_page_'.md5($normalizedSlug);

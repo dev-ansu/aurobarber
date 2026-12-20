@@ -97,7 +97,9 @@ test('resolve tenant schema resolves public booking route slug and switches to t
 
     $tenantService = Mockery::mock(TenantService::class);
     $tenantService->shouldReceive('switchToPublic')->once();
+    $tenantService->shouldReceive('isSaasPanelHost')->once()->andReturnFalse();
     $tenantService->shouldReceive('resolveTenantFromHost')->once()->andReturnNull();
+    $tenantService->shouldReceive('isUnknownTenantSubdomain')->once()->andReturnFalse();
     $tenantService->shouldReceive('switchToTenant')->once()->with('tenant_barbearia_publica');
 
     $request = Request::create('/barbearia-publica/book', 'POST');
@@ -129,7 +131,9 @@ test('resolve tenant schema resolves tenant from path segments when route is not
 
     $tenantService = Mockery::mock(TenantService::class);
     $tenantService->shouldReceive('switchToPublic')->once();
+    $tenantService->shouldReceive('isSaasPanelHost')->once()->andReturnFalse();
     $tenantService->shouldReceive('resolveTenantFromHost')->once()->andReturnNull();
+    $tenantService->shouldReceive('isUnknownTenantSubdomain')->once()->andReturnFalse();
     $tenantService->shouldReceive('switchToTenant')->once()->with('tenant_marinho');
 
     // Request direto sem route binding (simulando pipeline global inicial)

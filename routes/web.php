@@ -284,7 +284,6 @@ Route::get('/{slug}/manifest.json', function (string $slug) {
     ])->header('Content-Type', 'application/manifest+json');
 })->name('barbershop.manifest');
 
-<<<<<<< HEAD
 // 3.0 App Mobile PWA White-Label da Barbearia (/{slug}/app)
 Route::get('/{slug}/app', [MobileAppController::class, 'barbershop'])
     ->middleware('throttle:60,1')
@@ -292,10 +291,7 @@ Route::get('/{slug}/app', [MobileAppController::class, 'barbershop'])
 Route::get('/{slug}/app/manifest.webmanifest', [MobileAppController::class, 'barbershopManifest'])
     ->name('app.barbershop.manifest');
 
-// 3.1 Autoatendimento do Cliente (Consultar, Reagendar ou Cancelar via token único)
-=======
 // 3.1 Autoatendimento do Cliente (Confirmar, Consultar, Reagendar ou Cancelar via token único)
->>>>>>> 3a55ab3fe41a92d4f0e380add6d37d25f387665e
 Route::get('/{slug}/agendamento/{token}', [ClientAppointmentController::class, 'show'])
     ->middleware('throttle:booking-slots')
     ->name('appointment.manage.show');
@@ -353,7 +349,133 @@ Route::post('/{slug}/book', [BookingController::class, 'store'])
     ->middleware('throttle:booking-submission')
     ->name('barbershop.book');
 
+// 3.3 Rotas limpas em subdomínio / domínio próprio de barbearia (ex: marinho.aurobarber.com.br/slots)
+$resolveHostTenant = static function (): Barbershop {
+    if (
+        app()->bound('tenant_resolved_from_host')
+        && app('tenant_resolved_from_host') === true
+        && app()->bound('current_tenant_barbershop')
+        && app('current_tenant_barbershop') instanceof Barbershop
+    ) {
+        return app('current_tenant_barbershop');
+    }
+
+    abort(404);
+};
+
+Route::get('/slots', function () use ($resolveHostTenant) {
+    return app()->call([app(BookingController::class), 'getAvailableSlots'], ['slug' => $resolveHostTenant()->slug]);
+})->middleware('throttle:booking-slots')->name('subdomain.barbershop.slots');
+
+Route::post('/book', function () use ($resolveHostTenant) {
+    return app()->call([app(BookingController::class), 'store'], ['slug' => $resolveHostTenant()->slug]);
+})->middleware('throttle:booking-submission')->name('subdomain.barbershop.book');
+
+Route::post('/lista-espera', function () use ($resolveHostTenant) {
+    return app()->call([app(BookingController::class), 'joinWaitlist'], ['slug' => $resolveHostTenant()->slug]);
+})->middleware('throttle:booking-submission')->name('subdomain.barbershop.waitlist.store');
+
+Route::get('/meus-agendamentos', function () use ($resolveHostTenant) {
+    return app()->call([app(ClientPortalController::class), 'index'], ['slug' => $resolveHostTenant()->slug]);
+})->name('subdomain.client.portal.index');
+
+Route::post('/meus-agendamentos/enviar-codigo', function () use ($resolveHostTenant) {
+    return app()->call([app(ClientPortalController::class), 'requestOtp'], ['slug' => $resolveHostTenant()->slug]);
+})->middleware('throttle:client-portal')->name('subdomain.client.portal.otp.send');
+
+Route::post('/meus-agendamentos/verificar-codigo', function () use ($resolveHostTenant) {
+    return app()->call([app(ClientPortalController::class), 'verifyOtp'], ['slug' => $resolveHostTenant()->slug]);
+})->middleware('throttle:client-portal')->name('subdomain.client.portal.otp.verify');
+
+Route::post('/meus-agendamentos/consultar-protocolo', function () use ($resolveHostTenant) {
+    return app()->call([app(ClientPortalController::class), 'lookupByProtocol'], ['slug' => $resolveHostTenant()->slug]);
+})->middleware('throttle:client-portal')->name('subdomain.client.portal.protocol');
+
+Route::post('/meus-agendamentos/sair', function () use ($resolveHostTenant) {
+    return app()->call([app(ClientPortalController::class), 'logout'], ['slug' => $resolveHostTenant()->slug]);
+})->name('subdomain.client.portal.logout');
+
+Route::get('/agendamento/{token}', function (string $token) use ($resolveHostTenant) {
+    return app()->call([app(ClientAppointmentController::class), 'show'], ['slug' => $resolveHostTenant()->slug, 'token' => $token]);
+})->middleware('throttle:booking-slots')->name('subdomain.appointment.manage.show');
+
+Route::post('/agendamento/{token}/confirmar', function (string $token) use ($resolveHostTenant) {
+    return app()->call([app(ClientAppointmentController::class), 'confirm'], ['slug' => $resolveHostTenant()->slug, 'token' => $token]);
+})->middleware('throttle:booking-submission')->name('subdomain.appointment.manage.confirm');
+
+Route::post('/agendamento/{token}/cancelar', function (string $token) use ($resolveHostTenant) {
+    return app()->call([app(ClientAppointmentController::class), 'cancel'], ['slug' => $resolveHostTenant()->slug, 'token' => $token]);
+})->middleware('throttle:booking-submission')->name('subdomain.appointment.manage.cancel');
+
+Route::post('/agendamento/{token}/reagendar', function (string $token) use ($resolveHostTenant) {
+    return app()->call([app(ClientAppointmentController::class), 'reschedule'], ['slug' => $resolveHostTenant()->slug, 'token' => $token]);
+})->middleware('throttle:booking-submission')->name('subdomain.appointment.manage.reschedule');
+
+Route::get('/avaliar/{token}', function (string $token) use ($resolveHostTenant) {
+    $barbershop = $resolveHostTenant();
+    $tenantService = app(TenantService::class);
+
+    if (! empty($barbershop->schema_name)) {
+        $tenantService->switchToTenant($barbershop->schema_name);
+    }
+
+    $appointment = Appointment::query()
+        ->where('barbershop_id', $barbershop->id)
+        ->where('is_blocked_slot', false)
+        ->where('public_token', $token)
+        ->firstOrFail();
+
+    abort_if($appointment->status !== 'completed', 404);
+
+    $appointment->load(['barbershop', 'professional', 'service', 'services']);
+
+    return view('public.rate-appointment', compact('appointment'));
+})->middleware(['throttle:public-rating'])->name('subdomain.appointment.rate.show');
+
+Route::post('/avaliar/{token}', function (Request $request, string $token) use ($resolveHostTenant) {
+    $barbershop = $resolveHostTenant();
+    $tenantService = app(TenantService::class);
+
+    if (! empty($barbershop->schema_name)) {
+        $tenantService->switchToTenant($barbershop->schema_name);
+    }
+
+    $appointment = Appointment::query()
+        ->where('barbershop_id', $barbershop->id)
+        ->where('is_blocked_slot', false)
+        ->where('public_token', $token)
+        ->firstOrFail();
+
+    abort_if($appointment->status !== 'completed', 404);
+
+    if ($appointment->rated_at !== null) {
+        return back()->with('rated_success', true)->with('already_rated', true);
+    }
+
+    $validated = $request->validate([
+        'rating' => 'required|integer|min:1|max:5',
+        'rating_comment' => 'nullable|string|max:500',
+        'website_url' => 'nullable|string|max:0',
+        'cf-turnstile-response' => [
+            config('services.turnstile.site_key') ? 'required' : 'nullable',
+            new Turnstile('rating'),
+        ],
+    ], [
+        'cf-turnstile-response.required' => 'A verificação de segurança é obrigatória.',
+    ]);
+
+    $appointment->update([
+        'rating' => $validated['rating'],
+        'rating_comment' => $validated['rating_comment'] ?? null,
+        'rated_at' => now(),
+    ]);
+
+    $barbershop->refreshCachedRatings();
+
+    return back()->with('rated_success', true);
+})->middleware(['throttle:public-rating'])->name('subdomain.appointment.rate.submit');
+
 // Rota de Agendamento / Página Dinâmica CMS (sempre por último para não engolir /{slug}/slots ou /{slug}/agendamento/...)
 Route::get('/{slug}', [DynamicPageController::class, 'show'])
-    ->where('slug', '^(?!(admin|api|app|baixar-app|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
+    ->where('slug', '^(?!(admin|api|app|baixar-app|login|auth|saas|storage|up|pwa|livewire|comecar|teste-gratis|buscar|barbearias|slots|book|lista-espera|meus-agendamentos|agendamento|avaliar)($|\/)|(termos|termos-de-uso|privacidade|politica-de-privacidade)($|\/)|[0-9]+$).*$')
     ->name('barbershop.show');

@@ -46,18 +46,18 @@
         @endif
 
         <a
-            href="{{ url($tenant->slug) }}"
+            href="{{ $tenant->publicUrl() }}"
             target="_blank"
             title="Abrir página pública de agendamento em nova aba"
             class="inline-flex items-center gap-1.5 rounded-lg border border-primary-500/30 bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 dark:bg-primary-500/15 dark:text-primary-400 dark:hover:bg-primary-500/25"
         >
-            <span>💈 barber.aurosoft.com.br/{{ $tenant->slug }}</span>
+            <span>💈 {{ $tenant->publicDisplayUrl() }}</span>
             <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-3.5 w-3.5 shrink-0" />
         </a>
 
         <button
             type="button"
-            @click="navigator.clipboard.writeText('{{ url($tenant->slug) }}'); copied = true; setTimeout(() => copied = false, 2500)"
+            @click="navigator.clipboard.writeText('{{ $tenant->publicUrl() }}'); copied = true; setTimeout(() => copied = false, 2500)"
             class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
             :title="copied ? 'Link copiado para a área de transferência!' : 'Copiar link da página para WhatsApp'"
         >

@@ -27,6 +27,13 @@ class SaasGateController extends Controller
             abort(404);
         }
 
+        // Quando SAAS_PANEL_DOMAIN está definido (ex: master.aurobarber.com.br), restringe o gate ao domínio dedicado
+        $saasPanelDomain = strtolower(trim((string) config('app.saas_panel_domain', '')));
+        $currentHost = strtolower(trim(explode(':', $request->getHost())[0]));
+        if ($saasPanelDomain !== '' && $currentHost !== $saasPanelDomain) {
+            abort(404);
+        }
+
         $token = trim((string) config('app.saas_gate_token', ''));
         if ($token === '') {
             abort(404);
@@ -50,20 +57,9 @@ class SaasGateController extends Controller
             $request->session()->put(RequireSaasAccessGate::SESSION_KEY, $fingerprint);
         }
 
-        $ttl = max(5, (int) config('app.saas_gate_ttl_minutes', 480));
+        $cookie = RequireSaasAccessGate::makePassCookie($request, $token);
+        $response = redirect('/saas');
 
-        return redirect('/saas')->withCookie(
-            cookie(
-                RequireSaasAccessGate::COOKIE_NAME,
-                $fingerprint,
-                $ttl,
-                '/',
-                null,
-                $request->isSecure() || app()->isProduction(),
-                true,
-                false,
-                'lax',
-            )
-        );
+        return $cookie ? $response->withCookie($cookie) : $response;
     }
 }

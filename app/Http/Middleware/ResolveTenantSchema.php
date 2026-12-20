@@ -29,15 +29,48 @@ class ResolveTenantSchema
         // Garante que a resolução do cadastro da barbearia sempre consulte o schema public
         $this->tenantService->switchToPublic();
         app(PermissionRegistrar::class)->setPermissionsTeamId(0);
+        app()->instance('tenant_resolved_from_host', false);
 
         // 1. Painel SaaS Master ou rotas globais
-        if (str_starts_with($host, 'saas.') || str_starts_with($host, 'master.') || $request->is('saas*')) {
+        if ($this->tenantService->isSaasPanelHost($host) || $request->is('saas*')) {
             return $next($request);
         }
 
         // 2. Resolução por Subdomínio ou Domínio Próprio
         $tenantBarbershop = $this->tenantService->resolveTenantFromHost($host);
+        $resolvedFromHost = $tenantBarbershop instanceof Barbershop;
         $resolvedFromAdminContext = false;
+
+        if ($resolvedFromHost) {
+            if (! (bool) $tenantBarbershop->is_active) {
+                abort(404);
+            }
+
+            app()->instance('tenant_resolved_from_host', true);
+
+            // Centraliza o painel /admin no host principal (config('app.url')) quando acessado via subdomínio de barbearia
+            if ($request->is('admin') || $request->is('admin/*')) {
+                $appBaseUrl = rtrim((string) config('app.url', ''), '/');
+                $appHost = strtolower((string) parse_url($appBaseUrl, PHP_URL_HOST));
+
+                if ($appBaseUrl !== '' && $appHost !== '' && $appHost !== $host) {
+                    $subPath = ltrim(substr($request->getPathInfo(), strlen('/admin')), '/');
+                    if ($subPath === '') {
+                        $targetPath = '/admin/'.$tenantBarbershop->slug;
+                    } elseif (str_starts_with($subPath, $tenantBarbershop->slug.'/') || $subPath === $tenantBarbershop->slug || in_array($subPath, ['login', 'logout', 'password-reset'], true)) {
+                        $targetPath = '/admin/'.$subPath;
+                    } else {
+                        $targetPath = '/admin/'.$tenantBarbershop->slug.'/'.$subPath;
+                    }
+
+                    $query = $request->getQueryString();
+
+                    return redirect()->away($appBaseUrl.$targetPath.($query ? '?'.$query : ''));
+                }
+            }
+        } elseif ($this->tenantService->isUnknownTenantSubdomain($host)) {
+            abort(404);
+        }
 
         // 3. Resolução por Rota de Tenant do Filament (/admin/{tenant}/...) ou Rota Pública (/{slug}/...)
         if (! $tenantBarbershop) {

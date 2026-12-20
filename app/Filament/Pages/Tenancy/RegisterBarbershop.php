@@ -108,7 +108,8 @@ class RegisterBarbershop extends RegisterTenant
 
                                 TextInput::make('slug')
                                     ->label('Link Exclusivo (Slug)')
-                                    ->prefix('barber.aurosoft.com.br/')
+                                    ->prefix(fn (): string => Barbershop::publicSlugPrefix())
+                                    ->suffix(fn (): ?string => Barbershop::publicSlugSuffix())
                                     ->placeholder('marinho-aldeota')
                                     ->required()
                                     ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')

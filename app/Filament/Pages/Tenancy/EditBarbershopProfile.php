@@ -68,7 +68,8 @@ class EditBarbershopProfile extends EditTenantProfile
 
                                 TextInput::make('slug')
                                     ->label('Link Exclusivo (Slug)')
-                                    ->prefix('barber.aurosoft.com.br/')
+                                    ->prefix(fn (): string => Barbershop::publicSlugPrefix())
+                                    ->suffix(fn (): ?string => Barbershop::publicSlugSuffix())
                                     ->required()
                                     ->disabled(fn (): bool => (bool) filament()->getTenant()?->isDemo())
                                     ->dehydrated(fn (): bool => ! (bool) filament()->getTenant()?->isDemo())

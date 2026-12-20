@@ -83,12 +83,12 @@ class WhatsAppNotificationService
             : ($appointment->service?->name ?? 'Atendimento');
 
         $manageUrl = $appointment->public_token
-            ? route('appointment.manage.show', ['slug' => $barbershop->slug, 'token' => $appointment->public_token])
-            : url('/'.$barbershop->slug);
+            ? $barbershop->publicUrl('/agendamento/'.$appointment->public_token)
+            : $barbershop->publicUrl();
 
         $ratingUrl = $appointment->public_token
-            ? route('appointment.rate.show', ['slug' => $barbershop->slug, 'token' => $appointment->public_token])
-            : url('/'.$barbershop->slug);
+            ? $barbershop->publicUrl('/avaliar/'.$appointment->public_token)
+            : $barbershop->publicUrl();
 
         return strtr($template, [
             '{cliente}' => $appointment->client_name ?: 'Cliente',

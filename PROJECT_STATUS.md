@@ -1,10 +1,6 @@
 # Status do Projeto — AuroBarber
 
-<<<<<<< HEAD
-Última atualização: **2026-12-16**
-=======
-Última atualização: **2026-12-05**
->>>>>>> 3a55ab3fe41a92d4f0e380add6d37d25f387665e
+Última atualização: **2026-12-19**
 
 ## Estado Geral
 
@@ -15,13 +11,19 @@
 
 ## Entregas Recentes Concluídas
 
-<<<<<<< HEAD
+- **Domínio `aurobarber.com.br`, Subdomínios por Barbearia (`*.aurobarber.com.br`) e Painel Master (`master.aurobarber.com.br`) em Convivência com Domínio Legado:**
+  - Adicionadas configurações `SAAS_DOMAIN`, `TENANT_SUBDOMAINS_ENABLED` e `APP_LEGACY_HOSTS` em `config/app.php` e `.env.example`, além dos helpers `TenantService::isPlatformHost()`, `isSaasPanelHost()` e `isUnknownTenantSubdomain()`.
+  - Atualizado `ResolveTenantSchema`, `DynamicPageController`, `MobileAppController` e `routes/web.php` para servir vitrine pública e rotas limpas diretamente em `https://{slug}.aurobarber.com.br` (`/`, `/slots`, `/book`, `/lista-espera`, `/meus-agendamentos`, `/agendamento/{token}`, `/avaliar/{token}`, `/app`), redirecionando `/admin` no subdomínio para `https://aurobarber.com.br/admin/{slug}`, mantendo `barber.aurosoft.com.br/{slug}` e `/admin/{slug}` 100% funcionais em paralelo e retornando `404` para subdomínios inexistentes/inativos.
+  - Adicionados helpers `Barbershop::publicUrl()`, `publicDisplayUrl()`, `publicSlugPrefix()` e `publicSlugSuffix()`, aplicados no painel Filament, `WhatsAppNotificationService` e landing page.
+  - Aprimorado `RequireSaasAccessGate` + `SaasGateController` para o domínio dedicado `master.aurobarber.com.br`: restrição da porta secreta ao host `SAAS_PANEL_DOMAIN`, redirecionamento automático de `master.aurobarber.com.br/` para `/saas` quando o cookie seguro `aurobarber_saas_gate` está válido (`HttpOnly`, `Secure`, `SameSite=Lax`, HMAC-SHA256, padrão 30 dias com *sliding expiration*) e `404` sem passe válido.
+  - Atualizado `docs/MANUAL_DE_IMPLANTACAO_VPS.md` com guia completo de DNS Cloudflare, SSL Wildcard (Origin Certificate), bloco `Caddyfile` (FrankenPHP) paralelo e rollout gradual, e adicionada suíte `tests/Feature/Aurobarber/SubdomainTenancyTest.php` (6 testes, 39 asserções).
+
 - **Protótipo do App Mobile PWA (Android + iPhone | Cliente + Barbeiro/Dono):**
   - Criado `App\Http\Controllers\MobileAppController` e rotas `/app` (redirect `/baixar-app`), `/{slug}/app` (white-label por barbearia) e manifests W3C completos com ícones PNG 192/512 + `maskable` + `shortcuts` (`/app/manifest.webmanifest`, `/{slug}/app/manifest.webmanifest` e `/pwa/manifest.webmanifest`).
   - Construído App Shell mobile dedicado (`resources/views/layouts/mobile-app.blade.php`, `resources/views/mobile/hub.blade.php` e `resources/views/mobile/barbershop-app.blade.php`) com `viewport-fit=cover`, safe-areas iOS, barra inferior fixa de 4 abas (troca instantânea SPA via Alpine.js), Bottom Sheets deslizáveis e fluxo real de agendamento (`GET /{slug}/slots` + `POST /{slug}/book`) + **Modo Equipe** com agenda do dia ao vivo respeitando `canAccessTenant()`, `isRestrictedBarber()` e mascaramento LGPD.
   - Evoluído `public/sw.js` (`aurobarber-pwa-v2`, sem cache de `/admin`, `/saas` ou `/livewire`) com tela offline dedicada (`public/offline.html`) e fluxo de instalação Android (1-toque `beforeinstallprompt`) + iPhone/Safari (guia visual 2 passos), além de atalhos em `/buscar` e `barbershop-header.blade.php`.
   - Adicionada suíte dedicada `tests/Feature/Aurobarber/MobileAppPwaTest.php` (4 testes, 43+ asserções).
-=======
+
 - **Auditoria Completa de Segurança (12 Domínios — SEC-01 a SEC-20):**
   - Corrigidos 20 achados de segurança (2 Críticos, 8 Altos, 8 Médios e 2 Baixos/Hardening), incluindo isolamento estrito de cargos em `UserResource`, `Gate::before` + `AppointmentPolicy` para `isRestrictedBarber()`, validação de tenant em `EditOwnProfile` e `EditBarbershopProfile`, proteção contra sequestro de host em `TenantService::resolveTenantFromHost()`, autorização completa em `FinancialReportPrintController`, bloqueio de spoofing de `Referer` em `EnsurePasswordIsChanged` + revogação de dispositivos confiáveis em `ForcePasswordChange`, `CheckSecurityAccessRules` pós-autenticação, `request()->isSecure()` em `AppServiceProvider`, endurecimento do `SaasWebhookController`, trava Demo em `PayableResource`, validação de uploads (`acceptedFileTypes`/`maxSize`), anti-WhatsApp-pumping em `ClientPortalController`, JSON-LD safe flags, headers/realpath em comprovantes PIX, timeouts no ViaCEP e ocultação de mensagens internas em `bootstrap/app.php`.
   - Publicado relatório consolidado em `docs/AUDITORIA_DE_SEGURANCA.md` e adicionada suíte `tests/Feature/Aurobarber/FullSecurityAuditRegressionTest.php`.
@@ -46,7 +48,6 @@
 - **Contas a Pagar — Aba Padrão Mês Atual, Semana Calendário (Seg–Dom) e Flags de Prazo:**
   - `ManagePayables` agora abre por padrão em **Mês Atual** (`current_month`), incluindo nova aba **Esta Semana** (`this_week`, segunda a domingo) e mantendo **Todas** ao final; os cards de `PayablesStatsOverview` acompanham automaticamente a aba ativa.
   - Adicionada flag visual **Prazo** (`Vencida há X dia(s)`, `Hoje`, `Amanhã`, `Esta semana`, `Este mês`) e filtros de período/intervalo de vencimento em `PayableResource`, com janela semanal alinhada em `PayablesOverviewWidget`.
->>>>>>> 3a55ab3fe41a92d4f0e380add6d37d25f387665e
 
 - **Vitrine de Produtos + Layout 2 Colunas/Abas (`/{slug}`) + Portal "Meus Agendamentos" + Diretório `/buscar`:**
   - **Produtos com foto na vitrine:** migration de tenant `2026_12_03_180000_add_storefront_fields_to_products_table` (`description`, `image_url`, `show_on_public_page`), accessors em `Product`, upload JPG/PNG/WebP até 5 MB com `imageEditor()` e blindagem demo em `ProductResource`.
