@@ -62,25 +62,15 @@
 
         {{-- Topo: Marca AuroBarber --}}
         <div class="relative z-10 flex items-center justify-between gap-4">
-            <a href="{{ route('home') }}" class="inline-flex items-center gap-3.5 group focus:outline-none">
-                <div class="h-11 w-11 rounded-2xl bg-gradient-to-tr from-amber-600 via-amber-500 to-amber-300 flex items-center justify-center shadow-lg shadow-amber-500/25 ring-1 ring-amber-300/40 group-hover:scale-105 transition-transform">
-                    <svg class="h-6 w-6 text-slate-950" viewBox="0 0 128 128" fill="currentColor" aria-hidden="true">
-                        <path d="M 64 20 L 98 104 L 80 104 L 73 85 L 55 85 L 48 104 L 30 104 Z M 64 44 L 58 70 L 70 70 Z" />
-                    </svg>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-lg font-black tracking-tight text-white group-hover:text-amber-300 transition-colors">
-                            Auro<span class="text-amber-400">Barber</span>
-                        </span>
-                        <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider {{ $isSaas ? 'bg-sky-500/15 text-sky-300 border border-sky-400/30' : 'bg-amber-500/15 text-amber-300 border border-amber-400/30' }}">
-                            {{ $isSaas ? 'SAAS MASTER' : 'PRO' }}
-                        </span>
-                    </div>
-                    <span class="block text-xs text-slate-400 font-medium">
-                        by Aurosoft Tecnologia
-                    </span>
-                </div>
+            <a href="{{ route('home') }}" class="inline-flex items-center group focus:outline-none">
+                <x-brand-logo
+                    variant="product"
+                    size="md"
+                    theme="dark"
+                    :badge="$isSaas ? 'SAAS MASTER' : 'PRO'"
+                    :badgeTone="$isSaas ? 'sky' : 'amber'"
+                    :showSubtitle="true"
+                />
             </a>
 
             <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-[11px] font-medium text-slate-300 backdrop-blur-sm">
@@ -186,13 +176,9 @@
             </div>
 
             <div class="relative z-10 mt-6 flex flex-col items-center text-center">
-                <div class="h-16 w-16 rounded-[20px] bg-gradient-to-tr from-amber-600 via-amber-500 to-amber-300 flex items-center justify-center shadow-xl shadow-amber-500/30 ring-1 ring-amber-200/40">
-                    <svg class="h-9 w-9 text-slate-950" viewBox="0 0 128 128" fill="currentColor" aria-hidden="true">
-                        <path d="M 64 20 L 98 104 L 80 104 L 73 85 L 55 85 L 48 104 L 30 104 Z M 64 44 L 58 70 L 70 70 Z" />
-                    </svg>
-                </div>
+                <x-brand-logo variant="icon" size="xl" class="drop-shadow-[0_12px_24px_rgba(245,158,11,0.35)]" />
                 <div class="mt-3.5 text-xl font-black tracking-tight text-white">
-                    Auro<span class="text-amber-400">Barber</span>
+                    {{ config('brand.product_prefix', 'Auro') }}<span class="text-amber-400">{{ config('brand.product_suffix', 'Barber') }}</span>
                 </div>
                 <p class="mt-1 text-xs text-slate-400 max-w-[260px]">
                     {{ $isSaas ? 'Console Global da Plataforma' : 'Agenda, Caixa e Equipe no seu bolso' }}

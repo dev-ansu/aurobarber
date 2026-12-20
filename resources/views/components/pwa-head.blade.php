@@ -7,12 +7,12 @@
         || request()->is('saas*');
     $currentPanel = $isSaas ? 'saas' : 'admin';
     $manifestUrl = url('/pwa/manifest.webmanifest') . '?panel=' . $currentPanel;
+    $brandVersion = config('brand.asset_version', '1');
 @endphp
 <!-- AuroBarber PWA metadata and service worker -->
-<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-<link rel="alternate icon" href="{{ asset('favicon.ico') }}">
-<link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon.png') }}">
-<link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
+<link rel="icon" type="image/svg+xml" href="{{ asset(config('brand.assets.icon_svg', 'brand/icon.svg')).'?v='.$brandVersion }}">
+<link rel="alternate icon" href="{{ asset(config('brand.assets.favicon', 'favicon.ico')).'?v='.$brandVersion }}">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ asset(config('brand.assets.apple_touch_icon', 'apple-touch-icon.png')).'?v='.$brandVersion }}">
 <link rel="manifest" href="{{ $manifestUrl }}">
 <meta name="theme-color" content="#f59e0b">
 <meta name="mobile-web-app-capable" content="yes">

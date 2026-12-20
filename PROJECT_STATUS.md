@@ -11,6 +11,11 @@
 
 ## Entregas Recentes Concluídas
 
+- **Identidade Visual Oficial Aurosoft / AuroBarber Centralizada (`config/brand.php` + `<x-brand-logo>`):**
+  - Criada fonte única de verdade em `config/brand.php` e componente Blade único `resources/views/components/brand-logo.blade.php` (`icon`, `product`, `company`) consumindo os ativos oficiais de `public/brand/` (`icon.svg`, `logo-dark.svg`, `logo-light.svg`, `google-brand-logo.png`).
+  - Criado comando `php artisan aurobarber:sync-brand-icons` (`SyncBrandIconsCommand`) gerando automaticamente `public/pwa-icon.svg`, `public/icons/icon-*.png` (`192`/`512` `any` + `maskable`), `public/apple-touch-icon.png` e `public/favicon.ico` a partir de `public/brand/`.
+  - Substituídos todos os SVGs antigos duplicados em login, painéis Filament (`AdminPanelProvider` preservando white-label de barbearias + `SaasPanelProvider`), banner PWA, landing navbar/footer, onboarding `/comecar`, demo e layouts públicos.
+
 - **PWA Mobile-First do Painel Administrativo e Master (Experiência App Nativo):**
   - Criada Barra de Navegação Inferior fixa mobile (`resources/views/filament/components/mobile-bottom-nav.blade.php`) registrada via `PanelsRenderHook::BODY_END` em `AdminPanelProvider` e `SaasPanelProvider` (Dono: Início, Agenda, Caixa, Clientes, Menu; Barbeiro restrito: Início, Agenda, Comissões, Menu; Master: Início, Barbearias, Cobrança, Backups, Menu), respeitando `safe-area-inset-bottom` e autorização server-side.
   - Refinado o header mobile (`public-page-button.blade.php`) com ação compacta de compartilhamento nativo (`navigator.share` + fallback copiar) e ocultação automática do botão **Instalar App** em modo `standalone`.

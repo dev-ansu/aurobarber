@@ -84,11 +84,7 @@
             style="bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));"
         >
             <div class="flex items-center gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-600 via-amber-500 to-amber-300 text-slate-950 shadow-md shadow-amber-500/25">
-                    <svg class="h-5 w-5" viewBox="0 0 128 128" fill="currentColor" aria-hidden="true">
-                        <path d="M 64 20 L 98 104 L 80 104 L 73 85 L 55 85 L 48 104 L 30 104 Z M 64 44 L 58 70 L 70 70 Z" />
-                    </svg>
-                </div>
+                <x-brand-logo variant="icon" size="md" />
                 <div class="min-w-0 flex-1">
                     <div class="text-xs font-bold leading-tight text-white">Instalar App AuroBarber</div>
                     <div class="mt-0.5 truncate text-[11px] text-slate-400">Abra em tela cheia direto da tela inicial</div>

@@ -1,5 +1,11 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-19 — Identidade Visual Oficial Aurosoft / AuroBarber Centralizada
+
+- Criado `config/brand.php` (fonte única de verdade com caminhos em `public/brand/` e `asset_version` para cache-busting) e `resources/views/components/brand-logo.blade.php` (`variant="icon|product|company"`).
+- Criado `App\Console\Commands\SyncBrandIconsCommand` (`php artisan aurobarber:sync-brand-icons`) sincronizando via PHP GD `public/pwa-icon.svg`, `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `public/apple-touch-icon.png` e `public/favicon.ico`.
+- Migrados todos os pontos de marca (`login.blade.php`, `AdminPanelProvider`, `SaasPanelProvider`, `mobile-app-enhancements.blade.php`, `landing-navbar.blade.php`, `landing-footer.blade.php`, `trial-signup.blade.php`, `demo/enter.blade.php`, `pwa-head.blade.php`, `layouts/mobile-app.blade.php`, `layouts/barbershop.blade.php`, `welcome-aurobarber.blade.php` e `dynamic-page.blade.php`) preservando 100% o white-label das barbearias com `logo_url` própria.
+
 ## 2026-12-19 — PWA Mobile-First do Painel Admin e Master (Menu Inferior, Header Compacto, Login Nativo e Manifest WebAPK)
 
 - **Menu Inferior Fixo (`mobile-bottom-nav.blade.php`):** adicionado componente mobile-first (`< 1024px`) em `AdminPanelProvider` e `SaasPanelProvider` com `safe-area-inset-bottom`, destaque na Agenda/Barbearias, integração com `$store.sidebar` para o botão **Menu** e filtro estrito por papel (`isRestrictedBarber()`).

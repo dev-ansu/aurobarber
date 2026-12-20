@@ -107,7 +107,9 @@ class SaasPanelProvider extends PanelProvider
                     ->visible(fn (): bool => auth()->check()),
             ])
             ->brandName('AuroBarber SaaS Master')
-            ->favicon(fn () => asset('favicon.ico'))
+            ->brandLogo(fn (): string => asset((string) config('brand.assets.logo_dark_svg', 'brand/logo-dark.svg')).'?v='.config('brand.asset_version', '1'))
+            ->brandLogoHeight('2.25rem')
+            ->favicon(fn (): string => asset((string) config('brand.assets.favicon', 'favicon.ico')).'?v='.config('brand.asset_version', '1'))
             ->sidebarCollapsibleOnDesktop()
             ->darkMode(true)
             ->viteTheme('resources/css/filament/admin/theme.css')
@@ -118,8 +120,9 @@ class SaasPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 function (): HtmlString {
+                    $version = (string) config('brand.asset_version', '1');
                     $manifestUrl = url('/pwa/manifest.webmanifest?panel=saas');
-                    $touchIcon = asset('apple-touch-icon.png');
+                    $touchIcon = asset((string) config('brand.assets.apple_touch_icon', 'apple-touch-icon.png')).'?v='.$version;
 
                     return new HtmlString(
                         '<link rel="manifest" href="'.e($manifestUrl).'">'.

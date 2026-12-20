@@ -18,16 +18,8 @@
             <div class="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-amber-600/10 blur-3xl"></div>
 
             <div class="relative z-10 flex items-center justify-between">
-                <a href="{{ route('home') }}" class="inline-flex items-center gap-3">
-                    <div class="h-11 w-11 rounded-2xl bg-gradient-to-tr from-amber-600 via-amber-500 to-amber-300 flex items-center justify-center shadow-lg shadow-amber-500/20">
-                        <svg class="h-6 w-6 text-slate-950" viewBox="0 0 128 128" fill="currentColor" aria-hidden="true">
-                            <path d="M 64 20 L 98 104 L 80 104 L 73 85 L 55 85 L 48 104 L 30 104 Z M 64 44 L 58 70 L 70 70 Z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <span class="text-lg font-black tracking-tight text-white">Auro<span class="text-amber-400">Barber</span></span>
-                        <span class="block text-xs text-slate-400">by Aurosoft Tecnologia</span>
-                    </div>
+                <a href="{{ route('home') }}" class="inline-flex items-center">
+                    <x-brand-logo variant="product" size="md" theme="dark" :showSubtitle="true" />
                 </a>
                 <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
                     {{ $trialDays }} dias grátis

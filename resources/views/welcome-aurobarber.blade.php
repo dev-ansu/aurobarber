@@ -42,7 +42,7 @@
         <meta property="og:url" content="{{ url('/') }}">
         <meta property="og:title" content="AuroBarber | Sistema para Barbearia e Agendamento Online">
         <meta property="og:description" content="Organize a agenda, comissões de barbeiros e fluxo de caixa da sua barbearia em um só sistema. Conheça o AuroBarber online.">
-        <meta property="og:image" content="{{ asset('pwa-icon.svg') }}">
+        <meta property="og:image" content="{{ asset(config('brand.assets.og_image', 'brand/google-brand-logo.png')) }}">
         <meta property="og:locale" content="pt_BR">
         <meta property="og:site_name" content="AuroBarber">
 
@@ -50,7 +50,7 @@
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="AuroBarber | Sistema para Barbearia e Agendamento Online">
         <meta name="twitter:description" content="Organize a agenda, comissões de barbeiros e fluxo de caixa da sua barbearia em um só sistema. Conheça o AuroBarber online.">
-        <meta name="twitter:image" content="{{ asset('pwa-icon.svg') }}">
+        <meta name="twitter:image" content="{{ asset(config('brand.assets.og_image', 'brand/google-brand-logo.png')) }}">
     </x-slot:head>
 
     <div x-data="{

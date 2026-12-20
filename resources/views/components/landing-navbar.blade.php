@@ -5,19 +5,15 @@
 <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 transition">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3 xl:gap-6">
         {{-- Logo --}}
-        <a href="/" class="flex items-center gap-3 group shrink-0">
-            <div class="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl bg-gradient-to-tr from-amber-600 via-amber-500 to-amber-300 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg shadow-amber-500/25 group-hover:scale-105 transition-transform shrink-0">
-                💈
-            </div>
-            <div>
-                <span class="text-sm sm:text-base font-black tracking-tight text-white block group-hover:text-amber-400 transition whitespace-nowrap">
-                    Auro<span class="text-amber-400">Barber</span>
-                    <span class="text-amber-400 text-[10px] sm:text-xs font-mono font-bold uppercase ml-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30">PRO</span>
-                </span>
-                <span class="text-[10px] sm:text-[11px] text-slate-400 font-medium block leading-tight whitespace-nowrap">
-                    by Aurosoft Tecnologia
-                </span>
-            </div>
+        <a href="/" class="inline-flex items-center group shrink-0">
+            <x-brand-logo
+                variant="product"
+                size="md"
+                theme="dark"
+                badge="PRO"
+                :showSubtitle="true"
+                class="group-hover:opacity-95 transition"
+            />
         </a>
 
         {{-- Links de Navegação Desktop --}}

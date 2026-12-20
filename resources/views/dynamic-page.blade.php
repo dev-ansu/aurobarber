@@ -13,7 +13,7 @@
 
     $seoDescription = filled($page->meta_description) ? (string) $page->meta_description : $defaultMetaDescription;
     $canonicalUrl = url('/' . ltrim($page->slug === '/' ? '' : (string) $page->slug, '/'));
-    $ogImage = !empty($page->og_image) ? asset('storage/' . $page->og_image) : asset('pwa-icon.svg');
+    $ogImage = !empty($page->og_image) ? asset('storage/' . $page->og_image) : asset(config('brand.assets.og_image', 'brand/google-brand-logo.png'));
 
     $faqItems = [];
     foreach (($page->content ?? []) as $contentBlock) {
@@ -39,7 +39,7 @@
             '@type' => 'Organization',
             'name' => 'AuroBarber by Aurosoft Tecnologia',
             'url' => url('/'),
-            'logo' => asset('pwa-icon.svg'),
+            'logo' => asset(config('brand.assets.og_image', 'brand/google-brand-logo.png')),
         ],
         array_filter([
             '@type' => 'SoftwareApplication',

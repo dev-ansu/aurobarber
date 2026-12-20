@@ -34,7 +34,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ $barbershop->name }}">
-    <link rel="apple-touch-icon" href="{{ $resolvedLogoUrl ?: asset('pwa-icon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ $resolvedLogoUrl ?: asset(config('brand.assets.apple_touch_icon', 'apple-touch-icon.png')).'?v='.config('brand.asset_version', '1') }}">
 
     @if ($resolvedLogoUrl)
         <link rel="icon" type="image/png" href="{{ $resolvedLogoUrl }}">

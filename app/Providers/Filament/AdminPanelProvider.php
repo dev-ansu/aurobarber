@@ -57,9 +57,17 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn (): string => EditOwnProfile::getUrl(filament()->getTenant() ? ['tenant' => filament()->getTenant()->slug] : []))
                     ->visible(fn (): bool => auth()->check()),
             ])
-            ->brandName(fn (): string => filament()->getTenant()?->name ?? 'AuroBarber')
-            ->brandLogo(fn (): ?string => filament()->getTenant()?->logo_url ? asset('storage/'.filament()->getTenant()->logo_url) : null)
+            ->brandName(fn (): string => filament()->getTenant()?->name ?? (string) config('brand.product_name', 'AuroBarber'))
+            ->brandLogo(function (): string {
+                $tenant = filament()->getTenant();
+                if ($tenant && ! empty($tenant->logo_url)) {
+                    return asset('storage/'.$tenant->logo_url);
+                }
+
+                return asset((string) config('brand.assets.icon_svg', 'brand/icon.svg')).'?v='.config('brand.asset_version', '1');
+            })
             ->brandLogoHeight('2.25rem')
+            ->favicon(fn (): string => asset((string) config('brand.assets.favicon', 'favicon.ico')).'?v='.config('brand.asset_version', '1'))
             ->colors([
                 'primary' => Color::Amber,
                 'gray' => Color::Slate,
@@ -92,10 +100,11 @@ class AdminPanelProvider extends PanelProvider
                     $tenant = filament()->getTenant();
                     $rawColor = (string) ($tenant?->brand_color ?? '');
                     $safeColor = preg_match('/^#[0-9A-Fa-f]{6}$/', $rawColor) ? $rawColor : '#020617';
+                    $version = (string) config('brand.asset_version', '1');
                     $manifestUrl = url('/manifest.json'.($tenant ? '?tenant='.urlencode((string) $tenant->slug) : ''));
                     $touchIcon = $tenant?->logo_url
                         ? asset('storage/'.$tenant->logo_url)
-                        : asset('apple-touch-icon.png');
+                        : asset((string) config('brand.assets.apple_touch_icon', 'apple-touch-icon.png')).'?v='.$version;
 
                     return new HtmlString(
                         '<link rel="manifest" href="'.e($manifestUrl).'">'.
