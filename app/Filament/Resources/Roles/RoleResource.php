@@ -15,6 +15,7 @@ use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use BezhanSalleh\FilamentShield\Traits\HasShieldFormComponents;
 use BezhanSalleh\PluginEssentials\Concerns\Resource as Essentials;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -223,6 +224,93 @@ class RoleResource extends Resource
                 //
             ])
             ->recordActions([
+                Action::make('preview_permissions')
+                    ->label('Preview Permissões')
+                    ->icon('heroicon-o-eye')
+                    ->color('info')
+                    ->modalHeading(fn (Model $record): string => 'Permissões do Cargo: '.($record instanceof Role ? $record->getFriendlyName() : Str::headline((string) $record->name)))
+                    ->modalDescription(fn (Model $record): string => $record instanceof Role ? $record->getDescriptionForHumans() : '')
+                    ->modalWidth('3xl')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Fechar')
+                    ->modalContent(function (Model $record): HtmlString {
+                        $permissions = $record->permissions()->orderBy('name')->pluck('name');
+
+                        if ($permissions->isEmpty()) {
+                            return new HtmlString(
+                                '<p class="text-sm text-gray-500 dark:text-gray-400">Este cargo ainda não possui permissões vinculadas.</p>'
+                            );
+                        }
+
+                        $actionMap = [
+                            'ViewAny' => 'Listar',
+                            'View' => 'Visualizar',
+                            'Create' => 'Criar',
+                            'Update' => 'Editar',
+                            'Delete' => 'Excluir',
+                            'DeleteAny' => 'Excluir em massa',
+                            'Restore' => 'Restaurar',
+                            'RestoreAny' => 'Restaurar em massa',
+                            'ForceDelete' => 'Excluir definitivo',
+                            'ForceDeleteAny' => 'Excluir definitivo em massa',
+                            'Replicate' => 'Duplicar',
+                            'Reorder' => 'Reordenar',
+                        ];
+
+                        $moduleMap = [
+                            'Appointment' => 'Agendamentos & Comandas',
+                            'BarbershopClient' => 'Clientes & Fidelidade',
+                            'Payable' => 'Contas a Pagar',
+                            'Product' => 'Produtos & Estoque',
+                            'Professional' => 'Profissionais / Barbeiros',
+                            'Role' => 'Cargos & Permissões',
+                            'Service' => 'Serviços',
+                            'User' => 'Colaboradores / Acessos',
+                        ];
+
+                        $grouped = [];
+                        foreach ($permissions as $perm) {
+                            $permStr = (string) $perm;
+                            if (str_contains($permStr, ':')) {
+                                [$action, $subject] = explode(':', $permStr, 2);
+                                $moduleLabel = $moduleMap[$subject] ?? Str::headline($subject);
+                                $actionLabel = $actionMap[$action] ?? Str::headline($action);
+                                $grouped[$moduleLabel][] = $actionLabel;
+                            } else {
+                                $grouped['Outras Permissões / Telas'][] = Str::headline(str_replace(['_', '-'], ' ', $permStr));
+                            }
+                        }
+
+                        ksort($grouped);
+
+                        $total = $permissions->count();
+                        $totalLabel = $total === 1 ? '1 permissão ativa' : "{$total} permissões ativas";
+
+                        $html = '<div class="space-y-4">';
+                        $html .= '<div class="flex items-center justify-between rounded-lg bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5">';
+                        $html .= '<span class="text-xs font-semibold text-amber-700 dark:text-amber-300">Resumo de acessos liberados para este cargo</span>';
+                        $html .= '<span class="text-xs font-bold text-amber-700 dark:text-amber-400">'.e($totalLabel).'</span>';
+                        $html .= '</div>';
+
+                        $html .= '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">';
+                        foreach ($grouped as $module => $actions) {
+                            $html .= '<div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 p-3 space-y-2">';
+                            $html .= '<div class="flex items-center justify-between gap-2">';
+                            $html .= '<span class="text-xs font-bold text-gray-900 dark:text-white">'.e($module).'</span>';
+                            $html .= '<span class="text-[11px] font-medium text-gray-500 dark:text-gray-400">'.count($actions).'</span>';
+                            $html .= '</div>';
+                            $html .= '<div class="flex flex-wrap gap-1.5">';
+                            foreach ($actions as $actionLabel) {
+                                $html .= '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300">'.e($actionLabel).'</span>';
+                            }
+                            $html .= '</div>';
+                            $html .= '</div>';
+                        }
+                        $html .= '</div>';
+                        $html .= '</div>';
+
+                        return new HtmlString($html);
+                    }),
                 EditAction::make()
                     ->label('Editar Permissões'),
                 DeleteAction::make()

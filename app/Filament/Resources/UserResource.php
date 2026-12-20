@@ -49,7 +49,6 @@ class UserResource extends Resource
     public static function canViewAny(): bool
     {
         return filament()->getTenant() !== null
-            && auth()->user()?->role !== 'master_admin'
             && ! auth()->user()?->isRestrictedBarber();
     }
 
