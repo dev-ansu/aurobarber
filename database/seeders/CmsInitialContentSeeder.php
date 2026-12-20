@@ -31,17 +31,17 @@ class CmsInitialContentSeeder extends Seeder
                     [
                         'type' => 'hero',
                         'data' => [
-                            'section_badge' => 'WhatsApp Automático • Clube de Assinatura • Pronto em 3 Minutos',
-                            'title' => 'Sistema Completo para Barbearia e Agendamento Online',
-                            'subtitle' => 'Link exclusivo White-Label para seu cliente agendar em 30 segundos sem baixar nada, comanda com estoque de bar e cosméticos, cartão fidelidade automático e visão restrita individual no celular de cada barbeiro.',
-                            'primary_cta_text' => 'Quero Implantar na Minha Barbearia',
-                            'secondary_cta_text' => 'Ver Demonstração Interativa',
+                            'section_badge' => 'Gestão e agendamento para barbearias',
+                            'title' => 'Agenda cheia no WhatsApp, caixa fechado e comissão pronta.',
+                            'subtitle' => 'Link exclusivo para seu cliente agendar em 30 segundos sem baixar app, lembretes automáticos no WhatsApp da barbearia, clube mensal, comanda de bar e comissões no celular.',
+                            'primary_cta_text' => 'Começar teste grátis (14 dias)',
+                            'secondary_cta_text' => 'Ver o sistema por dentro',
                             'secondary_cta_url' => '#recursos',
                             'highlight_metrics' => [
-                                ['value' => '30 seg', 'label' => 'Agendamento Online s/ Senha'],
-                                ['value' => '0% Taxa', 'label' => '100% do Pix e Caixa é Seu'],
-                                ['value' => 'App PWA', 'label' => 'Instalável no Android & iPhone'],
-                                ['value' => 'Recibo PJ', 'label' => 'Comissão com Validade Jurídica'],
+                                ['value' => '30 seg', 'label' => 'Agendamento online sem senha'],
+                                ['value' => '0% Taxa', 'label' => '100% do Pix e caixa é seu'],
+                                ['value' => '3 min', 'label' => 'Link pronto na bio do Instagram'],
+                                ['value' => '100% PJ', 'label' => 'Recibo de comissão Salão Parceiro'],
                             ],
                         ],
                     ],
@@ -108,8 +108,8 @@ class CmsInitialContentSeeder extends Seeder
                     [
                         'type' => 'modules_grid',
                         'data' => [
-                            'section_badge' => 'Ecossistema Completo',
-                            'title' => 'Cálculo automático de comissões por barbeiro',
+                            'section_badge' => 'Tudo integrado',
+                            'title' => 'Da agenda no Instagram ao fechamento do caixa',
                             'subtitle' => 'Sem cobrança extra por módulo e sem taxas escondidas sobre os seus cortes.',
                             'modules' => [
                                 [
@@ -166,9 +166,9 @@ class CmsInitialContentSeeder extends Seeder
                     [
                         'type' => 'comparison_table',
                         'data' => [
-                            'section_badge' => 'A Evolução da Sua Barbearia',
-                            'title' => 'Controle financeiro e caixa diário',
-                            'subtitle' => 'Compare a rotina de quem ainda depende de caderno ou aplicativos engessados versus a liberdade do AuroBarber Cloud.',
+                            'section_badge' => 'Antes e depois',
+                            'title' => 'Rotina no caderno vs. operação no AuroBarber',
+                            'subtitle' => 'Compare o dia a dia de quem ainda depende de WhatsApp manual ou aplicativos com taxa por corte frente à previsibilidade do AuroBarber.',
                             'items' => [
                                 [
                                     'feature' => 'Agendamento pelo Cliente',
@@ -230,16 +230,16 @@ class CmsInitialContentSeeder extends Seeder
                     [
                         'type' => 'partners_network',
                         'data' => [
-                            'section_badge' => 'Rede de Barbearias Parceiras',
-                            'title' => 'Barbearias de elite que confiam no AuroBarber',
-                            'subtitle' => 'Conheça estabelecimentos que transformaram sua gestão e o atendimento aos seus clientes.',
+                            'section_badge' => 'Barbearias parceiras',
+                            'title' => 'Barbearias que operam com o AuroBarber',
+                            'subtitle' => 'Conheça unidades ativas que usam o sistema na rotina de agenda, balcão e atendimento.',
                             'show_search' => true,
                         ],
                     ],
                     [
                         'type' => 'testimonials',
                         'data' => [
-                            'section_badge' => 'Avaliações Reais de Barbearias',
+                            'section_badge' => 'Avaliações verificadas',
                             'title' => 'Quem usa o AuroBarber no dia a dia recomenda',
                             'subtitle' => 'Feedback verificado de donos e equipes que gerenciam agenda, caixa e comissões pelo celular.',
                         ],

@@ -132,6 +132,7 @@ class PageResource extends Resource
                                     static::getRoiCalculatorBlock(),
                                     static::getPricingPlansBlock(),
                                     static::getPartnersNetworkBlock(),
+                                    static::getTestimonialsBlock(),
                                     static::getFaqAccordionBlock(),
                                     static::getCtaBannerBlock(),
                                     static::getRichTextBlock(),
@@ -368,6 +369,23 @@ class PageResource extends Resource
                 TextInput::make('title')->label('Título')->default('Barbearias que confiam no AuroBarber')->columnSpan(2),
                 Textarea::make('subtitle')->label('Subtítulo')->rows(2)->columnSpanFull(),
                 Toggle::make('show_search')->label('Exibir busca por barbearia ou cidade')->default(true),
+            ])
+            ->columns(3);
+    }
+
+    protected static function getTestimonialsBlock(): Block
+    {
+        return Block::make('testimonials')
+            ->label('Avaliações e Depoimentos Reais')
+            ->icon('heroicon-o-star')
+            ->schema([
+                TextInput::make('section_badge')->label('Selo')->default('Avaliações verificadas')->columnSpan(1),
+                TextInput::make('title')->label('Título')->default('Quem usa o AuroBarber no dia a dia recomenda')->columnSpan(2),
+                Textarea::make('subtitle')
+                    ->label('Subtítulo')
+                    ->default('Feedback verificado de donos e equipes que gerenciam agenda, caixa e comissões pelo celular.')
+                    ->rows(2)
+                    ->columnSpanFull(),
             ])
             ->columns(3);
     }

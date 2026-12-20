@@ -3,77 +3,87 @@
 ])
 
 @php
-    $badge = $data['section_badge'] ?? 'A Evolução da Sua Barbearia';
-    $title = $data['title'] ?? 'Controle financeiro e caixa diário';
-    $subtitle = $data['subtitle'] ?? 'Compare a rotina de quem ainda depende de caderno ou aplicativos engessados versus a liberdade do AuroBarber Cloud.';
+    $badge = $data['section_badge'] ?? 'Antes e depois';
+    $title = $data['title'] ?? 'Rotina no caderno vs. operação no AuroBarber';
+    $subtitle = $data['subtitle'] ?? 'Compare o dia a dia de quem ainda depende de WhatsApp manual ou aplicativos com taxa por corte frente à previsibilidade do AuroBarber.';
     $items = $data['items'] ?? [
         [
             'feature' => 'Agendamento pelo Cliente',
             'traditional_value' => 'Mensagens infinitas no WhatsApp, cliente desiste por demora no retorno',
-            'aurobarber_value' => 'Link White-Label no Instagram, agendamento em 30 segundos 24h por dia'
+            'aurobarber_value' => 'Link White-Label no Instagram, agendamento em 30 segundos 24h por dia',
         ],
         [
             'feature' => 'Taxas sobre Faturamento',
             'traditional_value' => 'Apps tradicionais cobram 10% a 20% sobre cada serviço ou cliente agendado',
-            'aurobarber_value' => '0% de taxa por corte ou Pix. 100% do dinheiro da bancada fica no seu bolso'
+            'aurobarber_value' => '0% de taxa por corte ou Pix. 100% do dinheiro da bancada fica no seu bolso',
         ],
         [
             'feature' => 'Fechamento de Comissões',
             'traditional_value' => 'Caderno rasurado, desconfiança de barbeiro e horas de cálculos no sábado',
-            'aurobarber_value' => 'Cálculo automático em 1 clique com recibo jurídico impresso/assinado'
+            'aurobarber_value' => 'Cálculo automático em 1 clique com recibo jurídico impresso/assinado',
         ],
         [
             'feature' => 'Privacidade da Equipe',
             'traditional_value' => 'Barbeiros vendo o caixa geral da barbearia ou faturamento dos colegas',
-            'aurobarber_value' => 'Visão restrita no celular: cada profissional só vê sua agenda e seu extrato'
+            'aurobarber_value' => 'Visão restrita no celular: cada profissional só vê sua agenda e seu extrato',
         ],
         [
             'feature' => 'Consumo de Bar & Produtos',
             'traditional_value' => 'Cervejas sumindo da geladeira e pomadas vendidas sem registro na comanda',
-            'aurobarber_value' => 'Comanda integrada ao corte com baixa imediata no estoque e markup de lucro'
+            'aurobarber_value' => 'Comanda integrada ao corte com baixa imediata no estoque e markup de lucro',
         ],
         [
             'feature' => 'Confirmação e Lembretes',
             'traditional_value' => 'Clientes esquecem o horário e deixam a cadeira vazia gerando prejuízo',
-            'aurobarber_value' => 'WhatsApp automático conectado por QR Code: confirmação, lembrete anti-falta e avaliação 5 estrelas'
+            'aurobarber_value' => 'WhatsApp automático conectado por QR Code: confirmação, lembrete anti-falta e avaliação 5 estrelas',
         ],
         [
             'feature' => 'Retenção & Clube Mensal',
             'traditional_value' => 'Cartão de papel que o cliente perde e receita imprevisível todo mês',
-            'aurobarber_value' => 'Clube de Assinatura recorrente, fidelidade digital, parabéns automático e resgate de sumidos'
+            'aurobarber_value' => 'Clube de Assinatura recorrente, fidelidade digital, parabéns automático e resgate de sumidos',
         ],
     ];
 @endphp
 
-<section id="comparativo" class="py-20 sm:py-28 bg-slate-900/60 border-b border-slate-800/80">
+<section id="comparativo" class="py-20 sm:py-28 bg-zinc-950 border-b border-white/[0.07]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-3xl mx-auto mb-16">
-            <span class="text-xs font-bold text-amber-400 uppercase tracking-widest">{{ $badge }}</span>
-            <h2 class="text-2xl sm:text-4xl font-black text-white mt-1.5 tracking-tight">
+        <div
+            x-data="abReveal(0)"
+            :class="shown ? 'is-visible' : ''"
+            class="ab-reveal max-w-3xl mb-12 sm:mb-14"
+        >
+            <div class="inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-400/90">
+                <span class="h-px w-6 bg-amber-400/80" aria-hidden="true"></span>
+                <span>{{ $badge }}</span>
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-3 tracking-[-0.025em]">
                 {{ $title }}
             </h2>
-            <p class="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed">
+            <p class="text-sm sm:text-base text-zinc-400 mt-3 leading-relaxed">
                 {{ $subtitle }}
             </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             {{-- Coluna 1: O Jeito Antigo --}}
-            <div class="rounded-3xl border border-rose-500/30 bg-slate-950/80 p-8 space-y-6">
-                <div class="flex items-center gap-3">
-                    <div class="h-10 w-10 rounded-2xl bg-rose-500/15 text-rose-400 font-black text-xl flex items-center justify-center shrink-0">✕</div>
-                    <div>
-                        <h3 class="text-lg font-black text-white">WhatsApp Manual, Caderno ou Apps Caros</h3>
-                        <span class="text-xs text-rose-400 font-semibold">Tempo perdido, furos na agenda e taxas ocultas</span>
-                    </div>
+            <div
+                x-data="abReveal(0)"
+                :class="shown ? 'is-visible' : ''"
+                class="ab-reveal rounded-2xl border border-white/[0.07] bg-zinc-900/40 p-7 sm:p-8 space-y-6"
+            >
+                <div class="pb-5 border-b border-white/[0.06]">
+                    <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">Modelo tradicional</span>
+                    <h3 class="text-lg font-bold text-zinc-200 mt-1">WhatsApp manual, caderno ou apps com taxa</h3>
                 </div>
 
-                <ul class="space-y-4 pt-2">
+                <ul class="space-y-4">
                     @foreach($items as $item)
-                        <li class="flex items-start gap-3 text-xs text-slate-400 leading-relaxed">
-                            <span class="text-rose-500 font-bold shrink-0 mt-0.5">✕</span>
+                        <li class="flex items-start gap-3 text-xs text-zinc-400 leading-relaxed">
+                            <svg class="w-4 h-4 text-zinc-600 shrink-0 mt-0.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M4.5 4.5l7 7m0-7-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                            </svg>
                             <div>
-                                <strong class="text-slate-300 block mb-0.5">{{ $item['feature'] }}:</strong>
+                                <strong class="text-zinc-300 font-semibold block mb-0.5">{{ $item['feature'] }}</strong>
                                 {{ $item['traditional_value'] }}
                             </div>
                         </li>
@@ -82,25 +92,26 @@
             </div>
 
             {{-- Coluna 2: Com o AuroBarber --}}
-            <div class="rounded-3xl border-2 border-emerald-500/50 bg-slate-950 p-8 space-y-6 shadow-2xl shadow-emerald-500/5 relative">
-                <div class="absolute -top-3.5 right-6 px-3.5 py-1 rounded-full bg-emerald-500 text-slate-950 font-black text-[10px] uppercase tracking-wider shadow">
-                    Alta Performance
+            <div
+                x-data="abReveal(90)"
+                :class="shown ? 'is-visible' : ''"
+                class="ab-reveal rounded-2xl border border-amber-500/35 bg-zinc-900/80 p-7 sm:p-8 space-y-6 relative overflow-hidden shadow-xl shadow-black/40"
+            >
+                <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600"></div>
+
+                <div class="pb-5 border-b border-white/[0.08]">
+                    <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-400">Com o AuroBarber</span>
+                    <h3 class="text-lg font-bold text-white mt-1">Operação padronizada, sem taxa por corte</h3>
                 </div>
 
-                <div class="flex items-center gap-3">
-                    <div class="h-10 w-10 rounded-2xl bg-emerald-500/20 text-emerald-400 font-black text-xl flex items-center justify-center shrink-0">✓</div>
-                    <div>
-                        <h3 class="text-lg font-black text-white">AuroBarber Cloud</h3>
-                        <span class="text-xs text-emerald-400 font-semibold">Agenda cheia, comissão justa e zero dor de cabeça</span>
-                    </div>
-                </div>
-
-                <ul class="space-y-4 pt-2">
+                <ul class="space-y-4">
                     @foreach($items as $item)
-                        <li class="flex items-start gap-3 text-xs text-slate-300 leading-relaxed">
-                            <span class="text-emerald-400 font-bold shrink-0 mt-0.5">✓</span>
+                        <li class="flex items-start gap-3 text-xs text-zinc-300 leading-relaxed">
+                            <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
                             <div>
-                                <strong class="text-white block mb-0.5">{{ $item['feature'] }}:</strong>
+                                <strong class="text-white font-semibold block mb-0.5">{{ $item['feature'] }}</strong>
                                 {{ $item['aurobarber_value'] }}
                             </div>
                         </li>

@@ -83,7 +83,8 @@
 
 <x-layouts.app
     :title="$seoTitle"
-    bodyClass="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-amber-500 selection:text-slate-950 min-h-screen flex flex-col justify-between"
+    :hidePwaInstall="true"
+    bodyClass="bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-amber-500 selection:text-zinc-950 min-h-screen flex flex-col justify-between"
 >
     <x-slot:head>
         <meta name="description" content="{{ $seoDescription }}">

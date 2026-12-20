@@ -28,7 +28,9 @@
             @yield('content')
         @endif
 
-        @include('components.pwa-install-button')
+        @unless($hidePwaInstall ?? false)
+            @include('components.pwa-install-button')
+        @endunless
         @include('components.global-error-notifier')
         @livewireScripts
 
