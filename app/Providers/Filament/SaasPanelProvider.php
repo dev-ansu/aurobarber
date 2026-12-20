@@ -109,7 +109,7 @@ class SaasPanelProvider extends PanelProvider
             ->brandName('AuroBarber SaaS Master')
             ->brandLogo(fn (): string => asset((string) config('brand.assets.logo_dark_svg', 'brand/logo-dark.svg')).'?v='.config('brand.asset_version', '1'))
             ->brandLogoHeight('2.25rem')
-            ->favicon(fn (): string => asset((string) config('brand.assets.favicon', 'favicon.ico')).'?v='.config('brand.asset_version', '1'))
+            ->favicon(fn (): string => asset((string) config('brand.assets.icon_svg', 'brand/icon.svg')).'?v='.config('brand.asset_version', '1'))
             ->sidebarCollapsibleOnDesktop()
             ->darkMode(true)
             ->viteTheme('resources/css/filament/admin/theme.css')

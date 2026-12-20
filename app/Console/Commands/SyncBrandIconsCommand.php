@@ -27,6 +27,7 @@ class SyncBrandIconsCommand extends Command
         File::ensureDirectoryExists(public_path('icons'));
         File::copy($sourceSvg, public_path('pwa-icon.svg'));
         File::copy($sourceSvg, public_path('icons/icon.svg'));
+        File::copy($sourceSvg, public_path('favicon.svg'));
 
         if (! extension_loaded('gd')) {
             $this->warn('Extensão PHP GD indisponível; apenas SVGs foram sincronizados.');
@@ -61,7 +62,8 @@ class SyncBrandIconsCommand extends Command
         // 3. Apple Touch Icon 180x180 (iOS exige fundo opaco)
         $this->saveResizedPng($src, $srcW, $srcH, 180, public_path('apple-touch-icon.png'), true, 0.86);
 
-        // 4. Favicon.ico (PNG 48x48 encapsulado em formato ICO moderno)
+        // 4. Favicon.png (32x32) e Favicon.ico (PNG 48x48 encapsulado em formato ICO moderno)
+        $this->saveResizedPng($src, $srcW, $srcH, 32, public_path('favicon.png'), false);
         $faviconTmp = storage_path('app/private/tmp/favicon-48.png');
         File::ensureDirectoryExists(dirname($faviconTmp));
         $this->saveResizedPng($src, $srcW, $srcH, 48, $faviconTmp, false);
