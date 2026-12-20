@@ -10,12 +10,14 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -24,6 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\HtmlString;
 
 class UserResource extends Resource
 {
@@ -176,7 +179,70 @@ class UserResource extends Resource
                                     })
                                     ->multiple()
                                     ->searchable()
+                                    ->live()
                                     ->helperText('Selecione os cargos definidos em Cargos & Permissões que determinam o que este colaborador pode acessar e operar.')
+                                    ->columnSpanFull(),
+
+                                Placeholder::make('permissions_preview')
+                                    ->label('Preview de Permissões dos Cargos Selecionados')
+                                    ->content(function (Get $get): HtmlString {
+                                        $roleIds = array_filter((array) ($get('roles') ?? []));
+
+                                        if ($roleIds === []) {
+                                            return new HtmlString(
+                                                '<p class="text-xs text-gray-500 dark:text-gray-400">Selecione um ou mais cargos acima para visualizar as permissões incluídas.</p>'
+                                            );
+                                        }
+
+                                        $tenantId = filament()->getTenant()?->getKey() ?? -1;
+                                        $roles = Role::query()
+                                            ->with('permissions:id,name')
+                                            ->where('barbershop_id', $tenantId)
+                                            ->whereNotIn('name', ['super_admin', 'master_admin'])
+                                            ->whereIn('id', $roleIds)
+                                            ->orderBy('name')
+                                            ->get();
+
+                                        if ($roles->isEmpty()) {
+                                            return new HtmlString(
+                                                '<p class="text-xs text-gray-500 dark:text-gray-400">Nenhuma permissão encontrada para os cargos selecionados.</p>'
+                                            );
+                                        }
+
+                                        $html = '<div class="space-y-3">';
+                                        foreach ($roles as $role) {
+                                            $perms = $role->permissions->pluck('name')->sort()->values();
+                                            $permCount = $perms->count();
+                                            $permCountLabel = $permCount === 1 ? '1 permissão' : "{$permCount} permissões";
+
+                                            $html .= '<div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-900/50 space-y-2">';
+                                            $html .= '<div class="flex flex-wrap items-center justify-between gap-2">';
+                                            $html .= '<div class="flex items-center gap-2">';
+                                            $html .= '<span class="text-xs font-bold text-gray-900 dark:text-white">'.e($role->getFriendlyName()).'</span>';
+                                            $html .= '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400">'.e($role->getAccessLevelBadge()).'</span>';
+                                            $html .= '</div>';
+                                            $html .= '<span class="text-[11px] font-medium text-gray-500 dark:text-gray-400">'.e($permCountLabel).'</span>';
+                                            $html .= '</div>';
+
+                                            $html .= '<p class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">'.e($role->getDescriptionForHumans()).'</p>';
+
+                                            if ($perms->isEmpty()) {
+                                                $html .= '<p class="text-xs text-gray-500 dark:text-gray-400">Nenhuma permissão vinculada a este cargo.</p>';
+                                            } else {
+                                                $html .= '<div class="flex flex-wrap gap-1.5 pt-1">';
+                                                foreach ($perms as $perm) {
+                                                    $label = ucwords(str_replace(['_', '-', ':'], ' ', (string) $perm));
+                                                    $html .= '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300">'.e($label).'</span>';
+                                                }
+                                                $html .= '</div>';
+                                            }
+
+                                            $html .= '</div>';
+                                        }
+                                        $html .= '</div>';
+
+                                        return new HtmlString($html);
+                                    })
                                     ->columnSpanFull(),
                             ]),
 

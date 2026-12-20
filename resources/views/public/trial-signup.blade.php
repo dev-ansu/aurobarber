@@ -91,6 +91,7 @@
                     @csrf
 
                     @if (!empty($selectedPlan))
+                        <input type="hidden" name="saas_plan_id" value="{{ old('saas_plan_id', $selectedPlan->id) }}" />
                         <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 flex items-center justify-between gap-3">
                             <div>
                                 <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Plano selecionado</p>

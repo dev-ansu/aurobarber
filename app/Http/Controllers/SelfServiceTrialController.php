@@ -44,8 +44,12 @@ class SelfServiceTrialController extends Controller
             }
         }
 
-        $selectedPlan = $request->filled('plan')
-            ? SaasPlan::where('is_active', true)->find($request->integer('plan'))
+        $planId = $request->filled('plan')
+            ? $request->integer('plan')
+            : (int) $request->session()->getOldInput('saas_plan_id', 0);
+
+        $selectedPlan = $planId > 0
+            ? SaasPlan::query()->where('is_active', true)->find($planId)
             : null;
 
         return view('public.trial-signup', [
@@ -63,6 +67,7 @@ class SelfServiceTrialController extends Controller
             'owner_email' => ['required', 'string', 'email:rfc', 'max:150', 'unique:users,email', new ValidBusinessEmail],
             'whatsapp' => ['required', 'string', 'min:10', 'max:25', new ValidBrazilianWhatsApp],
             'city' => ['nullable', 'string', 'max:100'],
+            'saas_plan_id' => ['nullable', 'integer'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'accept_terms' => ['accepted'],
             'website_url' => ['nullable', 'string', 'max:0'], // Honeypot
@@ -82,6 +87,10 @@ class SelfServiceTrialController extends Controller
             'cf-turnstile-response.required' => 'Conclua a verificação de segurança.',
         ]);
 
+        $selectedPlanId = ! empty($validated['saas_plan_id'])
+            ? SaasPlan::query()->where('is_active', true)->whereKey((int) $validated['saas_plan_id'])->value('id')
+            : null;
+
         $code = (string) random_int(100000, 999999);
         $token = Str::random(48);
 
@@ -91,6 +100,7 @@ class SelfServiceTrialController extends Controller
             'owner_email' => strtolower(trim($validated['owner_email'])),
             'whatsapp' => trim($validated['whatsapp']),
             'city' => filled($validated['city'] ?? null) ? trim((string) $validated['city']) : null,
+            'saas_plan_id' => $selectedPlanId ? (int) $selectedPlanId : null,
             'password_hash' => Hash::make($validated['password']),
             'code_hash' => Hash::make($code),
             'attempts' => 0,
@@ -188,6 +198,7 @@ class SelfServiceTrialController extends Controller
             'owner_email' => $pending['owner_email'],
             'whatsapp' => $pending['whatsapp'],
             'city' => $pending['city'],
+            'saas_plan_id' => $pending['saas_plan_id'] ?? null,
             'password_hash' => $pending['password_hash'],
         ]);
 

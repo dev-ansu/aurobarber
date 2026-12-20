@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\Barbershop;
 use App\Models\Professional;
+use App\Models\SaasPlan;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -60,8 +61,11 @@ class TrialProvisioningService
     {
         $trialDays = max(1, (int) config('services.saas_master.trial_days', 14));
         $slug = $this->resolveUniqueSlug($data['slug'] ?? $data['barbershop_name']);
+        $selectedPlan = ! empty($data['saas_plan_id'])
+            ? SaasPlan::query()->where('is_active', true)->find((int) $data['saas_plan_id'])
+            : null;
 
-        [$owner, $barbershop] = DB::transaction(function () use ($data, $slug, $trialDays): array {
+        [$owner, $barbershop] = DB::transaction(function () use ($data, $slug, $trialDays, $selectedPlan): array {
             $passwordHash = ! empty($data['password_hash'])
                 ? (string) $data['password_hash']
                 : Hash::make((string) ($data['password'] ?? Str::random(24)));
@@ -86,10 +90,10 @@ class TrialProvisioningService
                 'brand_color' => '#d97706',
                 'is_active' => true,
                 'license_status' => 'trial',
-                'saas_plan_id' => null,
+                'saas_plan_id' => $selectedPlan?->id,
                 'license_expires_at' => now()->addDays($trialDays),
                 'grace_period_days' => 3,
-                'monthly_price' => 0.00,
+                'monthly_price' => $selectedPlan ? (float) $selectedPlan->monthly_price : 0.00,
                 'max_units' => null,
                 'loyalty_enabled' => true,
                 'loyalty_target_cuts' => 10,
