@@ -161,7 +161,7 @@
             </div>
 
             <p class="mt-8 text-center text-xs text-slate-400 max-w-3xl mx-auto leading-relaxed">
-                * Os descontos dos ciclos <strong class="text-slate-300">Semestral Pro (11% OFF)</strong> e <strong class="text-slate-300">Anual VIP (22% OFF — economia de R$ 240/ano)</strong> são calculados sobre a mensalidade do <strong class="text-slate-300">Plano Equipe (R$ 89,90/mês)</strong>. Todos os planos incluem {{ config('services.saas_master.trial_days', 14) }} dias de teste grátis sem cartão de crédito.
+                Todos os planos incluem {{ config('services.saas_master.trial_days', 14) }} dias de teste grátis sem cartão de crédito. Os descontos de ciclos estendidos são aplicados automaticamente conforme o plano selecionado.
             </p>
         @else
             <div class="text-center py-12 text-slate-400">
