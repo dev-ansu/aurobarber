@@ -157,8 +157,13 @@
                 <a
                     href="{{ $item['url'] }}"
                     wire:navigate
+                    @if ($item['active'])
+                        x-on:click.prevent="window.auroHaptic && window.auroHaptic(10); window.scrollTo({ top: 0, behavior: 'smooth' })"
+                        aria-current="page"
+                    @else
+                        x-on:click="window.auroHaptic && window.auroHaptic(10)"
+                    @endif
                     class="auro-bottom-nav-item {{ $item['active'] ? 'is-active' : '' }} {{ $item['featured'] ? 'is-featured' : '' }}"
-                    @if ($item['active']) aria-current="page" @endif
                 >
                     <span class="auro-bottom-nav-icon-wrap">
                         <x-filament::icon

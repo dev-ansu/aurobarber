@@ -147,6 +147,10 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn () => view('filament.components.mobile-bottom-nav')
             )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.components.mobile-app-enhancements')
+            )
             ->navigationGroups([
                 NavigationGroup::make('Atendimento')->collapsible(),
                 NavigationGroup::make('Equipe')->collapsible(),

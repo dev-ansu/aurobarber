@@ -249,5 +249,113 @@
         .fi-modal-window {
             padding-bottom: env(safe-area-inset-bottom, 0px);
         }
+
+        /* Feedback visual tátil imediato ao tocar botões nativos Filament */
+        .fi-btn:active,
+        .fi-icon-btn:active,
+        .fi-ac-btn-action:active {
+            transform: scale(0.96);
+            transition: transform 90ms ease;
+        }
+    }
+
+    /* Barra fina de progresso de navegação no topo (Mobile) */
+    .auro-nav-progress {
+        position: fixed;
+        top: env(safe-area-inset-top, 0px);
+        left: 0;
+        height: 2.5px;
+        width: 0%;
+        z-index: 60;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(90deg, rgb(245 158 11), rgb(251 191 36));
+        box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+        transition: width 260ms ease, opacity 180ms ease;
+    }
+
+    .auro-nav-progress.is-active {
+        opacity: 1;
+        width: 78%;
+    }
+
+    .auro-nav-progress.is-done {
+        width: 100%;
+        opacity: 0;
+    }
+
+    /* Indicador Pull-to-Refresh Nativo */
+    .auro-ptr-indicator {
+        position: fixed;
+        top: calc(-3.2rem + env(safe-area-inset-top, 0px));
+        left: 50%;
+        transform: translate3d(-50%, 0, 0);
+        z-index: 55;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 150ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .auro-ptr-indicator.is-visible {
+        opacity: 1;
+        transition: opacity 120ms ease;
+    }
+
+    .auro-ptr-indicator.is-refreshing {
+        transition: transform 180ms ease, opacity 180ms ease;
+    }
+
+    .auro-ptr-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: rgb(248 250 252);
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 10px 25px -8px rgba(0, 0, 0, 0.55);
+        white-space: nowrap;
+    }
+
+    .auro-ptr-indicator.is-ready .auro-ptr-pill {
+        border-color: rgba(245, 158, 11, 0.7);
+        background: rgba(2, 6, 23, 0.96);
+    }
+
+    /* Toast discreto de conexão (Offline / Reconectado) */
+    .auro-network-toast {
+        position: fixed;
+        top: calc(0.65rem + env(safe-area-inset-top, 0px));
+        left: 50%;
+        transform: translate3d(-50%, -140%, 0);
+        z-index: 65;
+        padding: 0.45rem 0.95rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #fff;
+        pointer-events: none;
+        opacity: 0;
+        box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.5);
+        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+        white-space: nowrap;
+    }
+
+    .auro-network-toast.is-visible {
+        opacity: 1;
+        transform: translate3d(-50%, 0, 0);
+    }
+
+    .auro-network-toast.is-offline {
+        background: rgba(220, 38, 38, 0.95);
+    }
+
+    .auro-network-toast.is-online {
+        background: rgba(5, 150, 105, 0.95);
     }
 }

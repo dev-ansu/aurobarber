@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 96" width="380" height="96" fill="none" role="img" aria-label="Aurosoft Tecnologia">
+  <defs>
+    <linearGradient id="auroLogoLightGrad" x1="10" y1="8" x2="86" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FACC15" />
+      <stop offset="52%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+  </defs>
+
+  <!-- Emblem -->
+  <rect x="6" y="8" width="80" height="80" rx="20" fill="url(#auroLogoLightGrad)" />
+  <path
+    d="M46 21.8L22.5 71.5H35.3L56 53.9L40.5 59.4L46 43.9L51 53.4L61.7 50L46 21.8Z"
+    fill="#070B19"
+  />
+  <path
+    d="M63.4 53L53.2 58.1L58.1 71.5H69.5L63.4 53Z"
+    fill="#070B19"
+  />
+
+  <!-- Wordmark -->
+  <text
+    x="104"
+    y="52"
+    fill="#0F172A"
+    font-family="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif"
+    font-size="40"
+    font-weight="800"
+    letter-spacing="-0.8"
+  >Aurosoft</text>
+  <text
+    x="106"
+    y="76"
+    fill="#D97706"
+    font-family="'Inter', system-ui, -apple-system, sans-serif"
+    font-size="14.5"
+    font-weight="700"
+    letter-spacing="6.2"
+  >TECNOLOGIA</text>
+</svg>

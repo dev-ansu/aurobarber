@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="auroSquircleGrad" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FACC15" />
+      <stop offset="52%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+  </defs>
+
+  <!-- Golden-amber rounded squircle -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#auroSquircleGrad)" />
+
+  <!-- Dynamic geometric 'A' with rising precision slash -->
+  <path
+    d="M64 26L30 98H48.5L78.5 72.5L56 80.5L64 58L71.2 71.8L86.8 66.8L64 26Z"
+    fill="#070B19"
+  />
+  <path
+    d="M89.2 71.2L74.5 78.6L81.5 98H98L89.2 71.2Z"
+    fill="#070B19"
+  />
+</svg>

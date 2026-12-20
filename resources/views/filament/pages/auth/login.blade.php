@@ -139,7 +139,23 @@
 
     {{-- Coluna Direita: Formulário de Autenticação (Desktop Split + Mobile App Native Sheet) --}}
     <div
-        x-data="{ isStandalone: window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true }"
+        x-data="{
+            isStandalone: window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true,
+            pwaGuideOpen: false,
+            isIos: /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream,
+            async installFromLogin() {
+                if (window.deferredPwaPrompt) {
+                    window.deferredPwaPrompt.prompt();
+                    const { outcome } = await window.deferredPwaPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        window.deferredPwaPrompt = null;
+                        this.isStandalone = true;
+                    }
+                    return;
+                }
+                this.pwaGuideOpen = true;
+            }
+        }"
         class="relative flex flex-1 flex-col justify-between min-h-[100dvh] bg-slate-950 lg:bg-transparent lg:px-12 xl:px-16 lg:py-6"
     >
         {{-- Topo Mobile Estilo App Nativo (< 1024px) --}}
@@ -258,10 +274,64 @@
                     </div>
                 @endif
 
+                {{-- Chamada discreta de instalação do App no celular (visível apenas no navegador mobile) --}}
+                <div x-show="!isStandalone" x-cloak class="mt-5 lg:hidden">
+                    <button
+                        type="button"
+                        @click="installFromLogin()"
+                        class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.98] transition"
+                    >
+                        <x-filament::icon icon="heroicon-m-device-phone-mobile" class="h-4 w-4 text-amber-500" />
+                        <span>Instalar App AuroBarber no celular</span>
+                    </button>
+                </div>
+
                 {{-- Selo de ambiente seguro dentro do sheet no mobile --}}
-                <div class="mt-6 flex lg:hidden items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-500">
+                <div class="mt-5 flex lg:hidden items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-500">
                     <x-filament::icon icon="heroicon-m-lock-closed" class="h-3.5 w-3.5 text-amber-500/80" />
                     <span>Conexão criptografada • Aurosoft</span>
+                </div>
+            </div>
+
+            {{-- Guia rápido de instalação a partir da tela de login mobile --}}
+            <div
+                x-show="pwaGuideOpen"
+                x-cloak
+                @click.self="pwaGuideOpen = false"
+                class="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-sm lg:hidden"
+            >
+                <div class="w-full max-w-md rounded-t-3xl border-t border-slate-800 bg-slate-950 p-5 text-white shadow-2xl auro-safe-pb">
+                    <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-700"></div>
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold text-white">Instalar AuroBarber no celular</h3>
+                            <p class="mt-0.5 text-xs text-slate-400">Use como aplicativo nativo em tela cheia.</p>
+                        </div>
+                        <button type="button" @click="pwaGuideOpen = false" class="text-2xl leading-none text-slate-400">&times;</button>
+                    </div>
+                    <div class="mt-4 text-xs text-slate-200">
+                        <div x-show="isIos" class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+                            <div class="mb-1.5 font-bold text-amber-300">No iPhone (Safari)</div>
+                            <ol class="list-decimal space-y-1 pl-4 leading-relaxed">
+                                <li>Toque em <strong>Compartilhar</strong> (quadrado com seta ↑) na barra inferior.</li>
+                                <li>Toque em <strong>Adicionar à Tela de Início</strong>.</li>
+                            </ol>
+                        </div>
+                        <div x-show="!isIos" class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+                            <div class="mb-1.5 font-bold text-amber-300">No Android (Chrome / Samsung)</div>
+                            <ol class="list-decimal space-y-1 pl-4 leading-relaxed">
+                                <li>Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior.</li>
+                                <li>Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
+                            </ol>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="pwaGuideOpen = false"
+                        class="mt-4 w-full rounded-xl bg-amber-500 py-3 text-sm font-bold text-slate-950 active:scale-[0.99] transition"
+                    >
+                        Entendi
+                    </button>
                 </div>
             </div>
 

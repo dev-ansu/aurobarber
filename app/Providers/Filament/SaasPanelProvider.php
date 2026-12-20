@@ -153,6 +153,10 @@ class SaasPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn () => view('filament.components.mobile-bottom-nav')
             )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.components.mobile-app-enhancements')
+            )
             ->pages([
                 SaasDashboard::class,
                 BarberDoctorPage::class,
