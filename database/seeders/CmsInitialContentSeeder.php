@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\Page;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class CmsInitialContentSeeder extends Seeder
@@ -236,6 +237,14 @@ class CmsInitialContentSeeder extends Seeder
                         ],
                     ],
                     [
+                        'type' => 'testimonials',
+                        'data' => [
+                            'section_badge' => 'Avaliações Reais de Barbearias',
+                            'title' => 'Quem usa o AuroBarber no dia a dia recomenda',
+                            'subtitle' => 'Feedback verificado de donos e equipes que gerenciam agenda, caixa e comissões pelo celular.',
+                        ],
+                    ],
+                    [
                         'type' => 'faq_accordion',
                         'data' => [
                             'section_badge' => 'Tire suas dúvidas',
@@ -244,7 +253,7 @@ class CmsInitialContentSeeder extends Seeder
                             'faqs' => [
                                 [
                                     'question' => 'O cliente precisa baixar algum aplicativo na Play Store ou Apple Store?',
-                                    'answer' => 'Não! Esse é um dos maiores diferenciais do AuroBarber. O seu cliente acessa um link direto e leve (ex: barber.aurosoft.com.br/suabarbearia), sem senha e sem atrito. Se quiser, ele pode instalar o atalho PWA direto no celular em 1 toque.',
+                                    'answer' => 'Não! Esse é um dos maiores diferenciais do AuroBarber. O seu cliente acessa um link direto e exclusivo da sua barbearia (ex: suabarbearia.aurobarber.com.br), sem senha e sem atrito. Se quiser, ele pode instalar o App PWA direto no celular em 1 toque.',
                                 ],
                                 [
                                     'question' => 'O AuroBarber cobra porcentagem sobre meus cortes ou sobre agendamentos?',
@@ -290,5 +299,7 @@ class CmsInitialContentSeeder extends Seeder
                 ],
             ]
         );
+
+        Cache::forget('cms_page_'.md5('/'));
     }
 }

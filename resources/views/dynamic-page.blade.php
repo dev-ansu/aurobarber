@@ -131,6 +131,11 @@
         <x-landing-navbar :activeBarbershops="$activeBarbershops" />
 
         <main id="main-content">
+            @php
+                $hasExplicitTestimonialsBlock = collect($page->content ?? [])
+                    ->contains(fn ($b): bool => str_replace('_', '-', (string) ($b['type'] ?? '')) === 'testimonials');
+            @endphp
+
             @forelse($page->content ?? [] as $block)
                 @php
                     $blockType = str_replace('_', '-', (string) ($block['type'] ?? ''));
@@ -142,6 +147,7 @@
                         :data="$blockData"
                         :plans="$activeSaasPlans"
                         :barbershops="$activeBarbershops"
+                        :testimonials="$publishedTestimonials"
                     />
                 @endif
             @empty
@@ -153,7 +159,7 @@
                 </section>
             @endforelse
 
-            @if ($publishedTestimonials->isNotEmpty())
+            @if (! $hasExplicitTestimonialsBlock && $publishedTestimonials->isNotEmpty())
                 <x-blocks.testimonials :testimonials="$publishedTestimonials" />
             @endif
         </main>
