@@ -141,34 +141,67 @@ Route::get('/manifest.json', function (Request $request) {
 
     $icons = [
         [
-            'src' => asset('pwa-icon.svg'),
-            'sizes' => 'any',
-            'type' => 'image/svg+xml',
-            'purpose' => 'any maskable',
+            'src' => asset('icons/icon-192.png'),
+            'sizes' => '192x192',
+            'type' => 'image/png',
+            'purpose' => 'any',
+        ],
+        [
+            'src' => asset('icons/icon-512.png'),
+            'sizes' => '512x512',
+            'type' => 'image/png',
+            'purpose' => 'any',
+        ],
+        [
+            'src' => asset('icons/icon-maskable-192.png'),
+            'sizes' => '192x192',
+            'type' => 'image/png',
+            'purpose' => 'maskable',
+        ],
+        [
+            'src' => asset('icons/icon-maskable-512.png'),
+            'sizes' => '512x512',
+            'type' => 'image/png',
+            'purpose' => 'maskable',
         ],
     ];
 
-    if ($shop && ! empty($shop->logo_url)) {
-        $logoUrl = str_starts_with($shop->logo_url, 'http') ? $shop->logo_url : asset('storage/'.$shop->logo_url);
-        array_unshift($icons, [
-            'src' => $logoUrl,
-            'sizes' => '192x192 512x512',
-            'type' => 'image/png',
-            'purpose' => 'any',
-        ]);
-    }
+    $shortcuts = $shop ? [
+        [
+            'name' => 'Agenda Diária',
+            'short_name' => 'Agenda',
+            'url' => "/admin/{$shop->slug}/daily-schedule",
+            'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
+        ],
+        [
+            'name' => 'Fechamento de Caixa',
+            'short_name' => 'Caixa',
+            'url' => "/admin/{$shop->slug}/cash-register-page",
+            'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
+        ],
+        [
+            'name' => 'Clientes',
+            'short_name' => 'Clientes',
+            'url' => "/admin/{$shop->slug}/barbershop-clients",
+            'icons' => [['src' => asset('icons/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png']],
+        ],
+    ] : [];
 
     return response()->json([
+        'id' => $startUrl,
         'name' => $name,
         'short_name' => $shortName,
         'description' => 'Painel de Agenda, Comanda e Comissões — AuroBarber',
         'start_url' => $startUrl,
         'scope' => '/',
         'display' => 'standalone',
+        'display_override' => ['standalone', 'minimal-ui'],
         'background_color' => '#020617',
         'theme_color' => $themeColor,
         'orientation' => 'portrait',
+        'lang' => 'pt-BR',
         'icons' => $icons,
+        'shortcuts' => $shortcuts,
     ])->header('Content-Type', 'application/manifest+json');
 })->name('pwa.manifest.admin');
 

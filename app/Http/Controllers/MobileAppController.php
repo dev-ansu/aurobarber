@@ -424,18 +424,24 @@ class MobileAppController extends Controller
     public function panelManifest(Request $request): JsonResponse
     {
         $panel = $request->query('panel') === 'saas' ? 'saas' : 'admin';
+        $hasDedicatedSaasDomain = filled(config('app.saas_panel_domain'));
+        $startUrl = $panel === 'saas'
+            ? ($hasDedicatedSaasDomain ? '/' : '/saas')
+            : '/admin';
 
         return response()->json([
-            'id' => "/{$panel}",
+            'id' => $startUrl,
             'name' => $panel === 'saas' ? 'AuroBarber • SaaS Master' : 'AuroBarber • Gestão',
-            'short_name' => $panel === 'saas' ? 'AuroSaaS' : 'AuroBarber',
+            'short_name' => $panel === 'saas' ? 'AuroMaster' : 'AuroBarber',
             'description' => 'Painel de Agenda, Comanda, Caixa e Comissões — AuroBarber',
-            'start_url' => $panel === 'saas' ? '/saas' : '/admin',
+            'start_url' => $startUrl,
             'scope' => '/',
             'display' => 'standalone',
+            'display_override' => ['standalone', 'minimal-ui'],
             'background_color' => '#020617',
-            'theme_color' => '#d97706',
+            'theme_color' => '#020617',
             'orientation' => 'portrait',
+            'lang' => 'pt-BR',
             'icons' => $this->defaultPngIcons(),
         ])->header('Content-Type', 'application/manifest+json');
     }

@@ -11,6 +11,12 @@
 
 ## Entregas Recentes Concluídas
 
+- **PWA Mobile-First do Painel Administrativo e Master (Experiência App Nativo):**
+  - Criada Barra de Navegação Inferior fixa mobile (`resources/views/filament/components/mobile-bottom-nav.blade.php`) registrada via `PanelsRenderHook::BODY_END` em `AdminPanelProvider` e `SaasPanelProvider` (Dono: Início, Agenda, Caixa, Clientes, Menu; Barbeiro restrito: Início, Agenda, Comissões, Menu; Master: Início, Barbearias, Cobrança, Backups, Menu), respeitando `safe-area-inset-bottom` e autorização server-side.
+  - Refinado o header mobile (`public-page-button.blade.php`) com ação compacta de compartilhamento nativo (`navigator.share` + fallback copiar) e ocultação automática do botão **Instalar App** em modo `standalone`.
+  - Adaptada a tela de login (`resources/views/filament/pages/auth/login.blade.php`) para mobile-first estilo App Nativo (topo escuro com ícone do app, sheet fluido `rounded-t-[28px]`, inputs 16px anti-zoom no iOS e ocultação de links web quando em `standalone`).
+  - Aplicado CSS app-like em `resources/css/filament/admin/theme.css` (`overscroll-behavior-y: none`, `-webkit-tap-highlight-color: transparent`, safe-areas iOS, topbar compacta e `padding-bottom` no `.fi-main`) e evoluído `/manifest.json` + `/pwa/manifest.webmanifest` para WebAPK real com PNGs `192/512` (`any` + `maskable`) e `shortcuts`.
+
 - **Domínio `aurobarber.com.br`, Subdomínios por Barbearia (`*.aurobarber.com.br`) e Painel Master (`master.aurobarber.com.br`) em Convivência com Domínio Legado:**
   - Adicionadas configurações `SAAS_DOMAIN`, `TENANT_SUBDOMAINS_ENABLED` e `APP_LEGACY_HOSTS` em `config/app.php` e `.env.example`, além dos helpers `TenantService::isPlatformHost()`, `isSaasPanelHost()` e `isUnknownTenantSubdomain()`.
   - Atualizado `ResolveTenantSchema`, `DynamicPageController`, `MobileAppController` e `routes/web.php` para servir vitrine pública e rotas limpas diretamente em `https://{slug}.aurobarber.com.br` (`/`, `/slots`, `/book`, `/lista-espera`, `/meus-agendamentos`, `/agendamento/{token}`, `/avaliar/{token}`, `/app`), redirecionando `/admin` no subdomínio para `https://aurobarber.com.br/admin/{slug}`, mantendo `barber.aurosoft.com.br/{slug}` e `/admin/{slug}` 100% funcionais em paralelo e retornando `404` para subdomínios inexistentes/inativos.

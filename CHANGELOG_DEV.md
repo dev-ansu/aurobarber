@@ -1,5 +1,12 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-19 — PWA Mobile-First do Painel Admin e Master (Menu Inferior, Header Compacto, Login Nativo e Manifest WebAPK)
+
+- **Menu Inferior Fixo (`mobile-bottom-nav.blade.php`):** adicionado componente mobile-first (`< 1024px`) em `AdminPanelProvider` e `SaasPanelProvider` com `safe-area-inset-bottom`, destaque na Agenda/Barbearias, integração com `$store.sidebar` para o botão **Menu** e filtro estrito por papel (`isRestrictedBarber()`).
+- **Header Mobile & Modo Standalone (`public-page-button.blade.php`):** compactado para 1 botão de compartilhamento nativo (`navigator.share` com fallback copiar) no mobile e ocultação automática do botão de instalação quando já aberto em `display-mode: standalone`.
+- **Login Mobile-First (`login.blade.php`):** topo escuro estilo app nativo + sheet inferior `rounded-t-[28px]`, inputs `16px` (sem auto-zoom no Safari iOS), botões confortáveis ao toque e ocultação de chrome web em modo instalado.
+- **CSS App-Like & Manifest WebAPK:** adicionadas regras mobile/safe-area/overscroll em `resources/css/filament/admin/theme.css` (compilado com `npm run build`), atualizados `/manifest.json` e `MobileAppController::panelManifest()` com ícones PNG `192/512` (`any` + `maskable`), `display_override` e `shortcuts`, e adicionadas meta tags PWA + `viewport-fit=cover` no `AdminPanelProvider` e `SaasPanelProvider`.
+
 ## 2026-12-19 — Domínio `aurobarber.com.br`, Subdomínios (`*.aurobarber.com.br`), `master.aurobarber.com.br` e Saneamento de Merge
 
 - **Saneamento de merge na branch `dev`:** resolvidos os marcadores de conflito git (`<<<<<<< HEAD`) pendentes do merge `03c1819` em `routes/web.php`, `PROJECT_STATUS.md` e `CHANGELOG_DEV.md`.

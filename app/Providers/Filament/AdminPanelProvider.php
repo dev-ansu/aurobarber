@@ -95,16 +95,23 @@ class AdminPanelProvider extends PanelProvider
                     $manifestUrl = url('/manifest.json'.($tenant ? '?tenant='.urlencode((string) $tenant->slug) : ''));
                     $touchIcon = $tenant?->logo_url
                         ? asset('storage/'.$tenant->logo_url)
-                        : asset('pwa-icon.svg');
+                        : asset('apple-touch-icon.png');
 
                     return new HtmlString(
                         '<link rel="manifest" href="'.e($manifestUrl).'">'.
                         '<meta name="theme-color" content="'.e($safeColor).'">'.
+                        '<meta name="mobile-web-app-capable" content="yes">'.
                         '<meta name="apple-mobile-web-app-capable" content="yes">'.
                         '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'.
                         '<meta name="apple-mobile-web-app-title" content="'.e($tenant?->name ?? 'AuroBarber').'">'.
                         '<link rel="apple-touch-icon" href="'.e($touchIcon).'">'.
                         '<script>
+                            (function() {
+                                var vp = document.querySelector("meta[name=viewport]");
+                                if (vp && vp.content.indexOf("viewport-fit=cover") === -1) {
+                                    vp.content = vp.content + ", viewport-fit=cover";
+                                }
+                            })();
                             window.deferredPwaPrompt = null;
                             window.addEventListener("beforeinstallprompt", function(e) {
                                 e.preventDefault();
@@ -135,6 +142,10 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
                 fn () => view('filament.auth.turnstile')
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.components.mobile-bottom-nav')
             )
             ->navigationGroups([
                 NavigationGroup::make('Atendimento')->collapsible(),

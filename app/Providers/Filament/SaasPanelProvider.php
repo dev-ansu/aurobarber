@@ -42,6 +42,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class SaasPanelProvider extends PanelProvider
@@ -115,8 +116,42 @@ class SaasPanelProvider extends PanelProvider
                 'gray' => Color::Slate,
             ])
             ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                function (): HtmlString {
+                    $manifestUrl = url('/pwa/manifest.webmanifest?panel=saas');
+                    $touchIcon = asset('apple-touch-icon.png');
+
+                    return new HtmlString(
+                        '<link rel="manifest" href="'.e($manifestUrl).'">'.
+                        '<meta name="theme-color" content="#020617">'.
+                        '<meta name="mobile-web-app-capable" content="yes">'.
+                        '<meta name="apple-mobile-web-app-capable" content="yes">'.
+                        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'.
+                        '<meta name="apple-mobile-web-app-title" content="AuroBarber Master">'.
+                        '<link rel="apple-touch-icon" href="'.e($touchIcon).'">'.
+                        '<script>
+                            (function() {
+                                var vp = document.querySelector("meta[name=viewport]");
+                                if (vp && vp.content.indexOf("viewport-fit=cover") === -1) {
+                                    vp.content = vp.content + ", viewport-fit=cover";
+                                }
+                            })();
+                            if ("serviceWorker" in navigator) {
+                                window.addEventListener("load", function() {
+                                    navigator.serviceWorker.register("/sw.js").catch(function() {});
+                                });
+                            }
+                        </script>'
+                    );
+                }
+            )
+            ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
                 fn () => view('filament.auth.turnstile')
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.components.mobile-bottom-nav')
             )
             ->pages([
                 SaasDashboard::class,

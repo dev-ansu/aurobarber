@@ -233,3 +233,90 @@ it('enforces server-side tenant and restricted barber isolation in team mode and
         ->assertDontSee('Cliente do Pedro')
         ->assertDontSee('11988887777');
 });
+
+test('manifest WebAPK do painel administrativo e do painel Master retornam icones PNG e shortcuts', function () {
+    Barbershop::create([
+        'name' => 'Barbearia App',
+        'slug' => 'barbearia-app',
+        'is_active' => true,
+        'license_status' => 'active',
+        'license_expires_at' => now()->addMonths(3),
+    ]);
+
+    $this->get('/manifest.json?tenant=barbearia-app')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/manifest+json')
+        ->assertJsonPath('start_url', '/admin/barbearia-app')
+        ->assertJsonPath('display', 'standalone')
+        ->assertJsonFragment(['sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'])
+        ->assertJsonFragment(['sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'])
+        ->assertJsonFragment(['short_name' => 'Agenda', 'url' => '/admin/barbearia-app/daily-schedule']);
+
+    config(['app.saas_panel_domain' => 'master.aurobarber.com.br']);
+    $this->get('/pwa/manifest.webmanifest?panel=saas')
+        ->assertOk()
+        ->assertJsonPath('start_url', '/')
+        ->assertJsonPath('display', 'standalone');
+});
+
+test('tela de login mobile-first nao exibe barra inferior e painel admin exibe bottom nav respeitando papel', function () {
+    $shop = Barbershop::create([
+        'name' => 'Barbearia Mobile',
+        'slug' => 'barbearia-mobile',
+        'is_active' => true,
+        'license_status' => 'active',
+        'license_expires_at' => now()->addMonths(3),
+    ]);
+
+    $owner = User::create([
+        'name' => 'Dono Mobile',
+        'email' => 'dono-mobile@test.com',
+        'password' => bcrypt('Secret@123!'),
+        'role' => 'owner',
+        'barbershop_id' => $shop->id,
+        'is_active' => true,
+    ]);
+    $owner->barbershops()->attach($shop->id);
+
+    $barber = User::create([
+        'name' => 'Barbeiro Mobile',
+        'email' => 'barbeiro-mobile@test.com',
+        'password' => bcrypt('Secret@123!'),
+        'role' => 'barber',
+        'barbershop_id' => $shop->id,
+        'is_active' => true,
+        'must_change_password' => false,
+    ]);
+    $barber->barbershops()->attach($shop->id);
+
+    Professional::create([
+        'barbershop_id' => $shop->id,
+        'user_id' => $barber->id,
+        'name' => 'Barbeiro Mobile',
+        'is_active' => true,
+    ]);
+
+    // Login mobile-first: sem barra inferior
+    $this->get('/admin/login')
+        ->assertOk()
+        ->assertSee('auro-login-card')
+        ->assertDontSee('auro-mobile-bottom-nav');
+
+    // Dono vê Início, Agenda, Caixa, Clientes e Menu
+    $this->actingAs($owner)
+        ->get('/admin/barbearia-mobile')
+        ->assertOk()
+        ->assertSee('auro-mobile-bottom-nav')
+        ->assertSee('Agenda')
+        ->assertSee('Caixa')
+        ->assertSee('Clientes');
+
+    // Barbeiro restrito vê Agenda e Comissões, sem Caixa
+    $this->flushSession();
+    $this->actingAs($barber)
+        ->get('/admin/barbearia-mobile/daily-schedule')
+        ->assertOk()
+        ->assertSee('auro-mobile-bottom-nav')
+        ->assertSee('<span class="auro-bottom-nav-label">Comissões</span>', false)
+        ->assertDontSee('<span class="auro-bottom-nav-label">Caixa</span>', false);
+});

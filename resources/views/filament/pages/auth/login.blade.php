@@ -137,29 +137,56 @@
         </div>
     </aside>
 
-    {{-- Coluna Direita: Formulário de Autenticação --}}
-    <div class="relative flex flex-1 flex-col justify-between min-h-screen px-5 py-6 sm:px-8 lg:px-12 xl:px-16">
-        {{-- Topo: Marca (Mobile) + Voltar ao site --}}
-        <header class="flex items-center justify-between gap-4">
-            <a href="{{ route('home') }}" class="inline-flex lg:hidden items-center gap-2.5 group focus:outline-none">
-                <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-amber-600 via-amber-500 to-amber-300 flex items-center justify-center shadow-md shadow-amber-500/20">
-                    <svg class="h-5 w-5 text-slate-950" viewBox="0 0 128 128" fill="currentColor" aria-hidden="true">
+    {{-- Coluna Direita: Formulário de Autenticação (Desktop Split + Mobile App Native Sheet) --}}
+    <div
+        x-data="{ isStandalone: window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true }"
+        class="relative flex flex-1 flex-col justify-between min-h-[100dvh] bg-slate-950 lg:bg-transparent lg:px-12 xl:px-16 lg:py-6"
+    >
+        {{-- Topo Mobile Estilo App Nativo (< 1024px) --}}
+        <div class="relative lg:hidden overflow-hidden bg-slate-950 text-white px-5 pb-7 auro-safe-pt">
+            <div class="pointer-events-none absolute inset-0 auro-login-grid-bg opacity-30" aria-hidden="true"></div>
+            <div
+                class="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-56 w-56 rounded-full blur-3xl {{ $isSaas ? 'bg-sky-500/25' : 'bg-amber-500/25' }}"
+                aria-hidden="true"
+            ></div>
+
+            <div class="relative z-10 flex items-center justify-between pt-3 min-h-[2rem]">
+                <a
+                    href="{{ route('home') }}"
+                    x-show="!isStandalone"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300 active:scale-95 transition"
+                >
+                    <x-filament::icon icon="heroicon-m-arrow-left" class="h-3.5 w-3.5" />
+                    <span>Site</span>
+                </a>
+                <span x-show="isStandalone" x-cloak class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                    <span class="h-1.5 w-1.5 rounded-full {{ $isSaas ? 'bg-sky-400' : 'bg-emerald-400' }}"></span>
+                    App Oficial
+                </span>
+
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider {{ $isSaas ? 'bg-sky-500/15 text-sky-300 border border-sky-400/30' : 'bg-amber-500/15 text-amber-300 border border-amber-400/30' }}">
+                    {{ $isSaas ? 'SAAS MASTER' : 'GESTÃO' }}
+                </span>
+            </div>
+
+            <div class="relative z-10 mt-6 flex flex-col items-center text-center">
+                <div class="h-16 w-16 rounded-[20px] bg-gradient-to-tr from-amber-600 via-amber-500 to-amber-300 flex items-center justify-center shadow-xl shadow-amber-500/30 ring-1 ring-amber-200/40">
+                    <svg class="h-9 w-9 text-slate-950" viewBox="0 0 128 128" fill="currentColor" aria-hidden="true">
                         <path d="M 64 20 L 98 104 L 80 104 L 73 85 L 55 85 L 48 104 L 30 104 Z M 64 44 L 58 70 L 70 70 Z" />
                     </svg>
                 </div>
-                <div class="leading-tight">
-                    <span class="text-sm font-black tracking-tight text-slate-900 dark:text-white">
-                        Auro<span class="text-amber-500 dark:text-amber-400">Barber</span>
-                    </span>
-                    @if ($isSaas)
-                        <span class="ml-1 rounded px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/25">
-                            MASTER
-                        </span>
-                    @endif
+                <div class="mt-3.5 text-xl font-black tracking-tight text-white">
+                    Auro<span class="text-amber-400">Barber</span>
                 </div>
-            </a>
+                <p class="mt-1 text-xs text-slate-400 max-w-[260px]">
+                    {{ $isSaas ? 'Console Global da Plataforma' : 'Agenda, Caixa e Equipe no seu bolso' }}
+                </p>
+            </div>
+        </div>
 
-            <div class="hidden lg:block"></div>
+        {{-- Topo Desktop (>= 1024px) --}}
+        <header class="hidden lg:flex items-center justify-between gap-4">
+            <div></div>
 
             <a
                 href="{{ route('home') }}"
@@ -170,12 +197,15 @@
             </a>
         </header>
 
-        {{-- Centro: Card do Formulário --}}
-        <main id="fi-main-content" tabindex="-1" class="my-auto py-8 w-full max-w-[430px] mx-auto">
-            <div class="auro-login-card rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-xl shadow-slate-950/5 dark:shadow-black/40 p-6 sm:p-8">
+        {{-- Centro: App Sheet no Mobile / Card Centralizado no Desktop --}}
+        <main id="fi-main-content" tabindex="-1" class="flex-1 lg:flex-none lg:my-auto flex flex-col lg:block w-full lg:max-w-[430px] mx-auto lg:py-8">
+            <div class="auro-login-card flex-1 lg:flex-none rounded-t-[28px] lg:rounded-2xl bg-white dark:bg-slate-900 border-t lg:border border-slate-200/90 dark:border-slate-800/90 shadow-2xl shadow-black/25 lg:shadow-xl lg:shadow-slate-950/5 dark:lg:shadow-black/40 px-5 pt-7 pb-8 sm:px-8 sm:py-8 auro-safe-pb">
+                {{-- Indicador sutil de sheet no mobile --}}
+                <div class="mx-auto mb-5 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700 lg:hidden" aria-hidden="true"></div>
+
                 {{-- Cabeçalho do Card --}}
-                <div class="mb-7">
-                    <div class="mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold {{ $isMfa ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/25' : ($isSaas ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-1 ring-sky-500/25' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/25') }}">
+                <div class="mb-6 lg:mb-7">
+                    <div class="mb-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold {{ $isMfa ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/25' : ($isSaas ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-1 ring-sky-500/25' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/25') }}">
                         <x-filament::icon
                             :icon="$isMfa ? 'heroicon-m-shield-check' : ($isSaas ? 'heroicon-m-lock-closed' : 'heroicon-m-key')"
                             class="h-3.5 w-3.5"
@@ -192,13 +222,13 @@
                     </div>
 
                     @if (filled($heading = $this->getHeading()))
-                        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                             {{ $heading }}
                         </h1>
                     @endif
 
                     @if (filled($subheading = $this->getSubheading()))
-                        <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                        <p class="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                             {{ $subheading }}
                         </p>
                     @endif
@@ -210,36 +240,44 @@
                 </div>
 
                 @if (! $isSaas && ! $isMfa)
-                    <div class="mt-5 border-t border-slate-200/80 dark:border-slate-800 pt-4 text-center text-xs text-slate-600 dark:text-slate-400 space-y-2.5">
+                    <div class="mt-6 border-t border-slate-200/80 dark:border-slate-800 pt-5 text-center text-xs text-slate-600 dark:text-slate-400 space-y-3">
                         <div>
                             Ainda não tem conta?
                             <a href="{{ route('trial.signup.show') }}" class="font-semibold text-amber-600 dark:text-amber-400 hover:underline">
-                                Começar teste grátis por {{ config('services.saas_master.trial_days', 14) }} dias &rarr;
+                                Teste grátis por {{ config('services.saas_master.trial_days', 14) }} dias &rarr;
                             </a>
                         </div>
 
                         @if (config('demo.enabled', true) && config('demo.show_login_hints', true))
                             <div>
-                                <a href="{{ route('demo.enter') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-600 dark:text-amber-300 hover:bg-amber-500/20 transition">
+                                <a href="{{ route('demo.enter') }}" class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-600 dark:text-amber-300 hover:bg-amber-500/20 active:scale-[0.99] transition">
                                     Testar painel em 1 clique (Demonstração) &rarr;
                                 </a>
                             </div>
                         @endif
                     </div>
                 @endif
+
+                {{-- Selo de ambiente seguro dentro do sheet no mobile --}}
+                <div class="mt-6 flex lg:hidden items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-500">
+                    <x-filament::icon icon="heroicon-m-lock-closed" class="h-3.5 w-3.5 text-amber-500/80" />
+                    <span>Conexão criptografada • Aurosoft</span>
+                </div>
             </div>
 
-            {{-- Selo discreto de ambiente seguro --}}
-            <div class="mt-5 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-500">
+            {{-- Selo discreto de ambiente seguro (Desktop) --}}
+            <div class="hidden lg:flex mt-5 items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-500">
                 <x-filament::icon icon="heroicon-m-lock-closed" class="h-3.5 w-3.5 text-amber-500/80" />
                 <span>Conexão criptografada e protegida por Aurosoft</span>
             </div>
         </main>
 
-        {{-- Rodapé Institucional --}}
-        <footer class="flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-slate-200/80 dark:border-slate-800/70 pt-5 text-xs text-slate-500 dark:text-slate-500">
-            <span class="lg:hidden">&copy; {{ date('Y') }} AuroBarber • Aurosoft Tecnologia</span>
-            <span class="hidden lg:inline">AuroBarber • Sistema de Gestão para Barbearias</span>
+        {{-- Rodapé Institucional (Desktop ou Mobile no navegador; oculto em modo App instalado) --}}
+        <footer
+            x-show="!isStandalone"
+            class="hidden lg:flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-slate-200/80 dark:border-slate-800/70 pt-5 text-xs text-slate-500 dark:text-slate-500"
+        >
+            <span>AuroBarber • Sistema de Gestão para Barbearias</span>
 
             <div class="flex items-center gap-4">
                 <a href="{{ route('terms') }}" class="hover:text-amber-600 dark:hover:text-amber-400 transition-colors">
