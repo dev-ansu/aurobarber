@@ -10,6 +10,8 @@ use App\Models\User;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
@@ -53,11 +55,41 @@ class SaasPaymentReceiptResource extends Resource
         return $table
             ->defaultSort('received_on', 'desc')
             ->columns([
-                TextColumn::make('barbershop.name')->label('Barbearia')->searchable()->sortable()->weight('bold'),
-                TextColumn::make('amount')->label('Valor recebido')->money('BRL')->sortable(),
-                TextColumn::make('received_on')->label('Recebido em')->date('d/m/Y')->sortable(),
-                TextColumn::make('competence')->label('Competência')->date('m/Y')->sortable(),
-                TextColumn::make('recorder.name')->label('Validado por')->placeholder('—'),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('barbershop.name')
+                            ->label('Barbearia')
+                            ->searchable()
+                            ->sortable()
+                            ->weight('bold'),
+
+                        TextColumn::make('recorder.name')
+                            ->label('Validado por')
+                            ->prefix('Validado por: ')
+                            ->size('xs')
+                            ->color('gray')
+                            ->placeholder('—'),
+                    ])->space(1),
+
+                    Stack::make([
+                        TextColumn::make('amount')
+                            ->label('Valor recebido')
+                            ->money('BRL')
+                            ->weight('bold')
+                            ->color('success')
+                            ->alignEnd()
+                            ->sortable(),
+
+                        TextColumn::make('received_on')
+                            ->label('Recebido em')
+                            ->date('d/m/Y')
+                            ->size('xs')
+                            ->color('gray')
+                            ->alignEnd()
+                            ->sortable()
+                            ->description(fn (SaasPaymentReceipt $record): ?string => $record->competence ? 'Comp. '.$record->competence->format('m/Y') : null),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
             ]);
     }
 

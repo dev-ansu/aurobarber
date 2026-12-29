@@ -11,12 +11,16 @@ use App\Services\SaasPaymentProofStorage;
 use App\Services\SaasPaymentReviewService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -69,32 +73,85 @@ class SaasPaymentSubmissionResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('barbershop.name')->label('Barbearia')->searchable()->sortable()->weight('bold'),
-                TextColumn::make('saasPlan.name')->label('Plano')->placeholder('Personalizado'),
-                TextColumn::make('submitted_by_name')->label('Enviado por')->placeholder('—'),
-                TextColumn::make('amount')->label('Valor')->money('BRL')->sortable(),
-                TextColumn::make('proof_path')
-                    ->label('Arquivo')
-                    ->formatStateUsing(fn (?string $state, SaasPaymentSubmission $record): string => app(SaasPaymentProofStorage::class)->exists($record) ? 'Disponível' : 'Arquivo ausente')
-                    ->badge()
-                    ->color(fn (?string $state, SaasPaymentSubmission $record): string => app(SaasPaymentProofStorage::class)->exists($record) ? 'success' : 'danger'),
-                TextColumn::make('status')
-                    ->label('Situação')
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'pending' => 'Pendente',
-                        'approved' => 'Aprovado',
-                        'rejected' => 'Recusado',
-                        default => $state,
-                    })
-                    ->color(fn (string $state): string => match ($state) {
-                        'pending' => 'warning',
-                        'approved' => 'success',
-                        'rejected' => 'danger',
-                        default => 'gray',
-                    }),
-                TextColumn::make('created_at')->label('Enviado em')->dateTime('d/m/Y H:i')->sortable(),
-                TextColumn::make('review_note')->label('Observação')->wrap()->placeholder('—'),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('barbershop.name')
+                            ->label('Barbearia')
+                            ->searchable()
+                            ->sortable()
+                            ->weight('bold'),
+
+                        TextColumn::make('saasPlan.name')
+                            ->label('Plano')
+                            ->size('xs')
+                            ->color('gray')
+                            ->placeholder('Personalizado'),
+                    ])->space(1),
+
+                    Stack::make([
+                        TextColumn::make('amount')
+                            ->label('Valor')
+                            ->money('BRL')
+                            ->weight('bold')
+                            ->color('success')
+                            ->alignEnd()
+                            ->sortable(),
+
+                        TextColumn::make('status')
+                            ->label('Situação')
+                            ->badge()
+                            ->alignEnd()
+                            ->formatStateUsing(fn (string $state): string => match ($state) {
+                                'pending' => 'Pendente',
+                                'approved' => 'Aprovado',
+                                'rejected' => 'Recusado',
+                                default => $state,
+                            })
+                            ->color(fn (string $state): string => match ($state) {
+                                'pending' => 'warning',
+                                'approved' => 'success',
+                                'rejected' => 'danger',
+                                default => 'gray',
+                            }),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
+
+                Panel::make([
+                    Split::make([
+                        Stack::make([
+                            TextColumn::make('submitted_by_name')
+                                ->label('Enviado por')
+                                ->prefix('Enviado por: ')
+                                ->size('xs')
+                                ->color('gray')
+                                ->placeholder('—'),
+
+                            TextColumn::make('created_at')
+                                ->label('Enviado em')
+                                ->prefix('Em: ')
+                                ->dateTime('d/m/Y H:i')
+                                ->size('xs')
+                                ->color('gray')
+                                ->sortable(),
+                        ])->space(1),
+
+                        Stack::make([
+                            TextColumn::make('proof_path')
+                                ->label('Arquivo')
+                                ->formatStateUsing(fn (?string $state, SaasPaymentSubmission $record): string => app(SaasPaymentProofStorage::class)->exists($record) ? 'Comprovante disponível' : 'Arquivo ausente')
+                                ->badge()
+                                ->color(fn (?string $state, SaasPaymentSubmission $record): string => app(SaasPaymentProofStorage::class)->exists($record) ? 'success' : 'danger'),
+
+                            TextColumn::make('review_note')
+                                ->label('Observação')
+                                ->prefix('Obs: ')
+                                ->size('xs')
+                                ->color('gray')
+                                ->wrap()
+                                ->placeholder('—'),
+                        ])->space(1),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->filters([
                 SelectFilter::make('status')->label('Situação')->options([
@@ -106,7 +163,10 @@ class SaasPaymentSubmissionResource extends Resource
             ->recordActions([
                 Action::make('view_proof')
                     ->label('Abrir comprovante')
+                    ->tooltip('Abrir comprovante')
+                    ->iconButton()
                     ->icon('heroicon-m-arrow-top-right-on-square')
+                    ->color('info')
                     ->disabled(fn (SaasPaymentSubmission $record): bool => ! app(SaasPaymentProofStorage::class)->exists($record))
                     ->url(fn (SaasPaymentSubmission $record): string => URL::temporarySignedRoute(
                         'saas.billing.proofs.show',
@@ -114,62 +174,68 @@ class SaasPaymentSubmissionResource extends Resource
                         ['submission' => $record->id],
                     ))
                     ->openUrlInNewTab(),
-                Action::make('approve')
-                    ->label('Confirmar e renovar')
-                    ->icon('heroicon-m-check-circle')
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->visible(fn (SaasPaymentSubmission $record): bool => $record->status === 'pending')
-                    ->form([
-                        TextInput::make('confirmed_amount')
-                            ->label('Valor recebido confirmado')
-                            ->numeric()
-                            ->prefix('R$')
-                            ->minValue(0.01)
-                            ->step(0.01)
-                            ->default(fn (SaasPaymentSubmission $record): string => (string) $record->amount)
-                            ->required(),
-                        TextInput::make('renewal_days')
-                            ->label('Dias de renovação')
-                            ->numeric()
-                            ->integer()
-                            ->minValue(1)
-                            ->default(fn (SaasPaymentSubmission $record): int => $record->barbershop?->effectiveRenewalDays() ?? 30)
-                            ->required(),
-                        DatePicker::make('received_on')
-                            ->label('Data do recebimento')
-                            ->native(false)
-                            ->default(now()->toDateString())
-                            ->maxDate(now())
-                            ->required(),
-                    ])
-                    ->action(function (SaasPaymentSubmission $record, array $data, SaasPaymentReviewService $review): void {
-                        $days = (int) ($data['renewal_days'] ?? 30);
-                        $review->approve($record, (string) $data['confirmed_amount'], (string) $data['received_on'], $days);
 
-                        Notification::make()
-                            ->title('Recebimento confirmado e licença renovada!')
-                            ->body("O valor foi registrado nos recebimentos SaaS e a licença foi renovada por {$days} dias.")
-                            ->success()
-                            ->persistent()
-                            ->send();
-                    }),
-                Action::make('reject')
-                    ->label('Recusar')
-                    ->icon('heroicon-m-x-circle')
-                    ->color('danger')
-                    ->visible(fn (SaasPaymentSubmission $record): bool => $record->status === 'pending')
-                    ->form([
-                        Textarea::make('reason')->label('Motivo da recusa')->required()->maxLength(2000)->columnSpanFull(),
-                    ])
-                    ->action(function (SaasPaymentSubmission $record, array $data, SaasPaymentReviewService $review): void {
-                        $review->reject($record, (string) $data['reason']);
+                ActionGroup::make([
+                    Action::make('approve')
+                        ->label('Confirmar e renovar')
+                        ->icon('heroicon-m-check-circle')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->visible(fn (SaasPaymentSubmission $record): bool => $record->status === 'pending')
+                        ->form([
+                            TextInput::make('confirmed_amount')
+                                ->label('Valor recebido confirmado')
+                                ->numeric()
+                                ->prefix('R$')
+                                ->minValue(0.01)
+                                ->step(0.01)
+                                ->default(fn (SaasPaymentSubmission $record): string => (string) $record->amount)
+                                ->required(),
+                            TextInput::make('renewal_days')
+                                ->label('Dias de renovação')
+                                ->numeric()
+                                ->integer()
+                                ->minValue(1)
+                                ->default(fn (SaasPaymentSubmission $record): int => $record->barbershop?->effectiveRenewalDays() ?? 30)
+                                ->required(),
+                            DatePicker::make('received_on')
+                                ->label('Data do recebimento')
+                                ->native(false)
+                                ->default(now()->toDateString())
+                                ->maxDate(now())
+                                ->required(),
+                        ])
+                        ->action(function (SaasPaymentSubmission $record, array $data, SaasPaymentReviewService $review): void {
+                            $days = (int) ($data['renewal_days'] ?? 30);
+                            $review->approve($record, (string) $data['confirmed_amount'], (string) $data['received_on'], $days);
 
-                        Notification::make()
-                            ->title('Comprovante recusado')
-                            ->warning()
-                            ->send();
-                    }),
+                            Notification::make()
+                                ->title('Recebimento confirmado e licença renovada!')
+                                ->body("O valor foi registrado nos recebimentos SaaS e a licença foi renovada por {$days} dias.")
+                                ->success()
+                                ->persistent()
+                                ->send();
+                        }),
+                    Action::make('reject')
+                        ->label('Recusar')
+                        ->icon('heroicon-m-x-circle')
+                        ->color('danger')
+                        ->visible(fn (SaasPaymentSubmission $record): bool => $record->status === 'pending')
+                        ->form([
+                            Textarea::make('reason')->label('Motivo da recusa')->required()->maxLength(2000)->columnSpanFull(),
+                        ])
+                        ->action(function (SaasPaymentSubmission $record, array $data, SaasPaymentReviewService $review): void {
+                            $review->reject($record, (string) $data['reason']);
+
+                            Notification::make()
+                                ->title('Comprovante recusado')
+                                ->warning()
+                                ->send();
+                        }),
+                ])
+                    ->tooltip('Ações')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->color('gray'),
             ]);
     }
 

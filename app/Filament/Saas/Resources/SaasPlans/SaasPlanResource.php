@@ -22,6 +22,8 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
@@ -131,20 +133,48 @@ class SaasPlanResource extends Resource
         return $table
             ->defaultSort('sort_order')
             ->columns([
-                TextColumn::make('name')->label('Plano')->weight('bold')->searchable()->sortable(),
-                TextColumn::make('badge')->label('Selo')->badge()->color('warning')->placeholder('—'),
-                TextColumn::make('monthly_price')->label('Mensalidade')->money('BRL')->sortable(),
-                TextColumn::make('renewal_days')->label('Renovação')->formatStateUsing(fn (int $state): string => "{$state} dias"),
-                TextColumn::make('barbershops_count')->counts('barbershops')->label('Barbearias'),
-                TextColumn::make('is_active')
-                    ->label('Status')
-                    ->badge()
-                    ->formatStateUsing(fn (bool $state): string => $state ? 'Publicado' : 'Oculto')
-                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('name')
+                            ->label('Plano')
+                            ->weight('bold')
+                            ->searchable()
+                            ->sortable()
+                            ->description(fn (SaasPlan $record): ?string => filled($record->badge) ? $record->badge : null),
+
+                        TextColumn::make('renewal_days')
+                            ->label('Renovação')
+                            ->size('xs')
+                            ->color('gray')
+                            ->formatStateUsing(fn (int $state, SaasPlan $record): string => "{$state} dias • {$record->barbershops_count} barbearia(s)"),
+                    ])->space(1),
+
+                    Stack::make([
+                        TextColumn::make('monthly_price')
+                            ->label('Mensalidade')
+                            ->money('BRL')
+                            ->weight('bold')
+                            ->color('success')
+                            ->alignEnd()
+                            ->sortable(),
+
+                        TextColumn::make('is_active')
+                            ->label('Status')
+                            ->badge()
+                            ->alignEnd()
+                            ->formatStateUsing(fn (bool $state): string => $state ? 'Publicado' : 'Oculto')
+                            ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
             ])
+            ->modifyQueryUsing(fn ($query) => $query->withCount('barbershops'))
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar plano'),
                 DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Excluir plano')
                     ->visible(fn (SaasPlan $record): bool => ! $record->barbershops()->withTrashed()->exists()),
             ])
             ->headerActions([

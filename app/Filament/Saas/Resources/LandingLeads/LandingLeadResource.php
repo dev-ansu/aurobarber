@@ -10,6 +10,7 @@ use App\Models\LandingLead;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -20,6 +21,9 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -154,51 +158,89 @@ class LandingLeadResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')
-                    ->label('Responsável')
-                    ->description(fn (LandingLead $record): string => $record->email)
-                    ->searchable()
-                    ->sortable()
-                    ->weight('bold'),
-                TextColumn::make('barbershop_name')
-                    ->label('Barbearia')
-                    ->description(fn (LandingLead $record): ?string => $record->chairs_count ? "{$record->chairs_count} cadeiras" : null)
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('phone')
-                    ->label('WhatsApp')
-                    ->copyable()
-                    ->copyMessage('Telefone copiado')
-                    ->icon('heroicon-m-phone'),
-                TextColumn::make('city')
-                    ->label('Cidade')
-                    ->searchable(),
-                TextColumn::make('selected_plan')
-                    ->label('Plano')
-                    ->badge()
-                    ->color('amber'),
-                TextColumn::make('status')
-                    ->label('Status')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'novo' => 'danger',
-                        'em_contato' => 'warning',
-                        'demonstracao' => 'info',
-                        'convertido' => 'success',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'novo' => 'Novo',
-                        'em_contato' => 'Em Contato',
-                        'demonstracao' => 'Demonstração',
-                        'convertido' => 'Convertido',
-                        'arquivado' => 'Arquivado',
-                        default => ucfirst($state),
-                    }),
-                TextColumn::make('created_at')
-                    ->label('Recebido em')
-                    ->dateTime('d/m/Y H:i')
-                    ->sortable(),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('name')
+                            ->label('Responsável')
+                            ->searchable()
+                            ->sortable()
+                            ->weight('bold'),
+
+                        TextColumn::make('barbershop_name')
+                            ->label('Barbearia')
+                            ->size('xs')
+                            ->color('gray')
+                            ->searchable()
+                            ->sortable()
+                            ->description(fn (LandingLead $record): ?string => $record->chairs_count ? "{$record->chairs_count} cadeiras" : null),
+                    ])->space(1),
+
+                    Stack::make([
+                        TextColumn::make('status')
+                            ->label('Status')
+                            ->badge()
+                            ->alignEnd()
+                            ->color(fn (string $state): string => match ($state) {
+                                'novo' => 'danger',
+                                'em_contato' => 'warning',
+                                'demonstracao' => 'info',
+                                'convertido' => 'success',
+                                default => 'gray',
+                            })
+                            ->formatStateUsing(fn (string $state): string => match ($state) {
+                                'novo' => 'Novo',
+                                'em_contato' => 'Em Contato',
+                                'demonstracao' => 'Demonstração',
+                                'convertido' => 'Convertido',
+                                'arquivado' => 'Arquivado',
+                                default => ucfirst($state),
+                            }),
+
+                        TextColumn::make('created_at')
+                            ->label('Recebido em')
+                            ->dateTime('d/m/Y H:i')
+                            ->size('xs')
+                            ->color('gray')
+                            ->alignEnd()
+                            ->sortable(),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
+
+                Panel::make([
+                    Split::make([
+                        Stack::make([
+                            TextColumn::make('phone')
+                                ->label('WhatsApp')
+                                ->copyable()
+                                ->copyMessage('Telefone copiado')
+                                ->icon('heroicon-m-phone')
+                                ->size('xs'),
+
+                            TextColumn::make('email')
+                                ->label('E-mail')
+                                ->icon('heroicon-m-envelope')
+                                ->size('xs')
+                                ->color('gray')
+                                ->placeholder('—'),
+                        ])->space(1),
+
+                        Stack::make([
+                            TextColumn::make('city')
+                                ->label('Cidade')
+                                ->prefix('Cidade: ')
+                                ->size('xs')
+                                ->color('gray')
+                                ->searchable()
+                                ->placeholder('—'),
+
+                            TextColumn::make('selected_plan')
+                                ->label('Plano')
+                                ->badge()
+                                ->color('amber')
+                                ->placeholder('Não informado'),
+                        ])->space(1),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -211,22 +253,30 @@ class LandingLeadResource extends Resource
                     ]),
             ])
             ->defaultSort('created_at', 'desc')
-            ->actions([
+            ->recordActions([
                 Action::make('whatsapp')
                     ->label('WhatsApp')
+                    ->tooltip('Abrir conversa no WhatsApp')
+                    ->iconButton()
                     ->icon('heroicon-m-chat-bubble-left-right')
                     ->color('success')
                     ->url(fn (LandingLead $record): string => $record->getWhatsAppUrl(), shouldOpenInNewTab: true),
-                Action::make('mark_in_contact')
-                    ->label('Marcar em Contato')
-                    ->icon('heroicon-m-check')
-                    ->color('warning')
-                    ->visible(fn (LandingLead $record): bool => $record->status === 'novo')
-                    ->action(function (LandingLead $record): void {
-                        $record->update(['status' => 'em_contato']);
-                    }),
-                EditAction::make(),
-                DeleteAction::make(),
+
+                ActionGroup::make([
+                    Action::make('mark_in_contact')
+                        ->label('Marcar em Contato')
+                        ->icon('heroicon-m-check')
+                        ->color('warning')
+                        ->visible(fn (LandingLead $record): bool => $record->status === 'novo')
+                        ->action(function (LandingLead $record): void {
+                            $record->update(['status' => 'em_contato']);
+                        }),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ])
+                    ->tooltip('Mais ações')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->color('gray'),
             ]);
     }
 

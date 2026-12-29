@@ -28,6 +28,8 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
@@ -146,31 +148,48 @@ class PageResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('title')
-                    ->label('Título')
-                    ->searchable()
-                    ->sortable()
-                    ->weight('bold'),
-                TextColumn::make('slug')
-                    ->label('URL (Slug)')
-                    ->badge()
-                    ->color('warning')
-                    ->searchable()
-                    ->sortable()
-                    ->formatStateUsing(fn ($state) => $state === '/' ? '/ (Home)' : '/'.ltrim((string) $state, '/')),
-                IconColumn::make('is_published')
-                    ->label('Publicado')
-                    ->boolean()
-                    ->sortable(),
-                TextColumn::make('updated_at')
-                    ->label('Última Atualização')
-                    ->dateTime('d/m/Y H:i')
-                    ->sortable(),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('title')
+                            ->label('Título')
+                            ->searchable()
+                            ->sortable()
+                            ->weight('bold'),
+
+                        TextColumn::make('slug')
+                            ->label('URL (Slug)')
+                            ->badge()
+                            ->color('warning')
+                            ->searchable()
+                            ->sortable()
+                            ->formatStateUsing(fn ($state) => $state === '/' ? '/ (Home)' : '/'.ltrim((string) $state, '/')),
+                    ])->space(1),
+
+                    Stack::make([
+                        IconColumn::make('is_published')
+                            ->label('Publicado')
+                            ->boolean()
+                            ->alignEnd()
+                            ->sortable(),
+
+                        TextColumn::make('updated_at')
+                            ->label('Última Atualização')
+                            ->dateTime('d/m/Y H:i')
+                            ->size('xs')
+                            ->color('gray')
+                            ->alignEnd()
+                            ->sortable(),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
             ])
             ->defaultSort('updated_at', 'desc')
-            ->actions([
-                EditAction::make(),
-                DeleteAction::make(),
+            ->recordActions([
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar página'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Excluir página'),
             ]);
     }
 

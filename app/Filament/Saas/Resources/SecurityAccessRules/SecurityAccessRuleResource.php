@@ -18,6 +18,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -99,59 +102,86 @@ class SecurityAccessRuleResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('type')
-                    ->label('Tipo')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'whitelist' => 'success',
-                        'blacklist' => 'danger',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'whitelist' => '🛡️ Whitelist',
-                        'blacklist' => '🚫 Blacklist',
-                        default => $state,
-                    }),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('label')
+                            ->label('Identificação')
+                            ->searchable()
+                            ->weight('bold')
+                            ->description(fn (SecurityAccessRule $record): ?string => $record->notes),
 
-                TextColumn::make('label')
-                    ->label('Identificação')
-                    ->searchable()
-                    ->weight('bold')
-                    ->description(fn (SecurityAccessRule $record): ?string => $record->notes),
+                        TextColumn::make('ip_address')
+                            ->label('IP')
+                            ->fontFamily('mono')
+                            ->size('xs')
+                            ->color('gray')
+                            ->copyable()
+                            ->placeholder('Qualquer IP')
+                            ->searchable(),
+                    ])->space(1),
 
-                TextColumn::make('ip_address')
-                    ->label('IP')
-                    ->fontFamily('mono')
-                    ->copyable()
-                    ->placeholder('Qualquer IP')
-                    ->searchable(),
+                    Stack::make([
+                        TextColumn::make('type')
+                            ->label('Tipo')
+                            ->badge()
+                            ->alignEnd()
+                            ->color(fn (string $state): string => match ($state) {
+                                'whitelist' => 'success',
+                                'blacklist' => 'danger',
+                                default => 'gray',
+                            })
+                            ->formatStateUsing(fn (string $state): string => match ($state) {
+                                'whitelist' => '🛡️ Whitelist',
+                                'blacklist' => '🚫 Blacklist',
+                                default => $state,
+                            }),
 
-                TextColumn::make('user.name')
-                    ->label('Usuário')
-                    ->placeholder('Global (Todos)')
-                    ->description(fn (SecurityAccessRule $record): ?string => $record->user?->email),
+                        TextColumn::make('match_count')
+                            ->label('Acionamentos')
+                            ->badge()
+                            ->color('info')
+                            ->alignEnd()
+                            ->suffix(' matches')
+                            ->sortable(),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
 
-                IconColumn::make('is_active')
-                    ->label('Ativo')
-                    ->boolean(),
+                Panel::make([
+                    Split::make([
+                        Stack::make([
+                            TextColumn::make('user.name')
+                                ->label('Usuário')
+                                ->prefix('Usuário: ')
+                                ->size('xs')
+                                ->color('gray')
+                                ->placeholder('Global (Todos)'),
 
-                TextColumn::make('match_count')
-                    ->label('Acionamentos')
-                    ->badge()
-                    ->color('info')
-                    ->sortable(),
+                            IconColumn::make('is_active')
+                                ->label('Ativo')
+                                ->boolean(),
+                        ])->space(1),
 
-                TextColumn::make('last_matched_at')
-                    ->label('Último Bloqueio/Match')
-                    ->dateTime('d/m/Y H:i')
-                    ->placeholder('Nunca')
-                    ->sortable(),
+                        Stack::make([
+                            TextColumn::make('last_matched_at')
+                                ->label('Último Bloqueio/Match')
+                                ->prefix('Último match: ')
+                                ->dateTime('d/m/Y H:i')
+                                ->size('xs')
+                                ->color('gray')
+                                ->placeholder('Nunca')
+                                ->sortable(),
 
-                TextColumn::make('expires_at')
-                    ->label('Expira em')
-                    ->dateTime('d/m/Y H:i')
-                    ->placeholder('Permanente')
-                    ->sortable(),
+                            TextColumn::make('expires_at')
+                                ->label('Expira em')
+                                ->prefix('Expira: ')
+                                ->dateTime('d/m/Y H:i')
+                                ->size('xs')
+                                ->color('gray')
+                                ->placeholder('Permanente')
+                                ->sortable(),
+                        ])->space(1),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->filters([
                 SelectFilter::make('type')
@@ -167,9 +197,13 @@ class SecurityAccessRuleResource extends Resource
                         '0' => 'Inativas',
                     ]),
             ])
-            ->actions([
-                EditAction::make(),
-                DeleteAction::make(),
+            ->recordActions([
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar regra'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Excluir regra'),
             ]);
     }
 

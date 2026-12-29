@@ -10,6 +10,7 @@ use App\Services\LocalBackupManager;
 use App\Services\TenantService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteAction;
@@ -22,6 +23,9 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -367,157 +371,182 @@ class BarbershopResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name')
-                    ->label('Barbearia')
-                    ->searchable()
-                    ->sortable()
-                    ->weight('bold')
-                    ->description(function (Barbershop $record): string {
-                        $desc = $record->publicDisplayUrl();
-                        if ($record->isBranch()) {
-                            $parentName = $record->parent?->name ?? 'Matriz';
-                            $desc .= " • ↳ Filial de {$parentName}";
-                        } elseif ($record->relationLoaded('branches') && $record->branches->isNotEmpty()) {
-                            $count = $record->branches->count();
-                            $desc .= " • Matriz com {$count} ".($count === 1 ? 'filial' : 'filiais');
-                        }
+                Split::make([
+                    Stack::make([
+                        Tables\Columns\TextColumn::make('name')
+                            ->label('Barbearia')
+                            ->searchable()
+                            ->sortable()
+                            ->weight('bold')
+                            ->description(function (Barbershop $record): string {
+                                $desc = $record->publicDisplayUrl();
+                                if ($record->isBranch()) {
+                                    $parentName = $record->parent?->name ?? 'Matriz';
+                                    $desc .= " • ↳ Filial de {$parentName}";
+                                } elseif ($record->relationLoaded('branches') && $record->branches->isNotEmpty()) {
+                                    $count = $record->branches->count();
+                                    $desc .= " • Matriz ({$count} ".($count === 1 ? 'filial' : 'filiais').')';
+                                }
 
-                        return $desc;
-                    }),
+                                return $desc;
+                            }),
 
-                Tables\Columns\TextColumn::make('unit_type')
-                    ->label('Tipo')
-                    ->badge()
-                    ->state(function (Barbershop $record): string {
-                        if ($record->isBranch()) {
-                            return 'Filial';
-                        }
-                        $count = $record->relationLoaded('branches')
-                            ? $record->branches->count()
-                            : $record->branches()->count();
+                        Tables\Columns\TextColumn::make('owner.name')
+                            ->label('Proprietário')
+                            ->icon('heroicon-m-user')
+                            ->size('xs')
+                            ->color('gray')
+                            ->placeholder('Sem proprietário vinculado')
+                            ->searchable(),
+                    ])->space(1),
 
-                        return $count > 0 ? "Matriz ({$count} filiais)" : 'Matriz';
-                    })
-                    ->color(fn (Barbershop $record): string => match (true) {
-                        $record->isBranch() => 'warning',
-                        ($record->relationLoaded('branches') ? $record->branches->count() : $record->branches()->count()) > 0 => 'info',
-                        default => 'gray',
-                    })
-                    ->description(fn (Barbershop $record): ?string => $record->isBranch() && $record->parent ? "Matriz: {$record->parent->name}" : null),
+                    Stack::make([
+                        Tables\Columns\TextColumn::make('license_status')
+                            ->label('Status Licença')
+                            ->badge()
+                            ->alignEnd()
+                            ->color(fn (Barbershop $record): string => match ($record->license_status) {
+                                'active' => $record->isInGracePeriod() ? 'warning' : 'success',
+                                'trial' => 'primary',
+                                'suspended', 'cancelled' => 'danger',
+                                default => 'gray',
+                            })
+                            ->formatStateUsing(function (Barbershop $record): string {
+                                if ($record->isSuspended()) {
+                                    return 'Suspensa';
+                                }
+                                if ($record->isInGracePeriod()) {
+                                    return 'Em Carência';
+                                }
 
-                Tables\Columns\TextColumn::make('owner.name')
-                    ->label('Proprietário')
-                    ->description(fn (Barbershop $record): string => $record->owner?->email ?? '-')
-                    ->searchable(),
+                                return match ($record->license_status) {
+                                    'active' => 'Ativa',
+                                    'trial' => 'Em Teste',
+                                    'cancelled' => 'Cancelada',
+                                    default => $record->license_status ?? 'Ativa',
+                                };
+                            })
+                            ->description(function (Barbershop $record): ?string {
+                                if ($record->isInGracePeriod()) {
+                                    return "Tolerância: {$record->graceDaysRemaining()}d";
+                                }
 
-                Tables\Columns\TextColumn::make('license_status')
-                    ->label('Status Licença')
-                    ->badge()
-                    ->color(fn (Barbershop $record): string => match ($record->license_status) {
-                        'active' => $record->isInGracePeriod() ? 'warning' : 'success',
-                        'trial' => 'primary',
-                        'suspended', 'cancelled' => 'danger',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(function (Barbershop $record): string {
-                        if ($record->isSuspended()) {
-                            return 'Suspensa';
-                        }
-                        if ($record->isInGracePeriod()) {
-                            return 'Em Carência';
-                        }
+                                return null;
+                            }),
 
-                        return match ($record->license_status) {
-                            'active' => 'Ativa',
-                            'trial' => 'Em Teste',
-                            'cancelled' => 'Cancelada',
-                            default => $record->license_status ?? 'Ativa',
-                        };
-                    })
-                    ->description(function (Barbershop $record): ?string {
-                        if ($record->isInGracePeriod()) {
-                            return "Tolerância: {$record->graceDaysRemaining()}d restantes";
-                        }
+                        Tables\Columns\TextColumn::make('license_expires_at')
+                            ->label('Vencimento')
+                            ->date('d/m/Y')
+                            ->size('xs')
+                            ->alignEnd()
+                            ->sortable()
+                            ->description(function (Barbershop $record): string {
+                                if (! $record->license_expires_at) {
+                                    return 'Sem data';
+                                }
+                                $days = $record->daysRemaining();
+                                if ($days < 0) {
+                                    return abs($days).'d atrasado';
+                                }
+                                if ($days === 0) {
+                                    return 'Vence hoje!';
+                                }
 
-                        return null;
-                    }),
+                                return "Restam {$days}d";
+                            }),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
 
-                Tables\Columns\TextColumn::make('license_expires_at')
-                    ->label('Vencimento')
-                    ->date('d/m/Y')
-                    ->sortable()
-                    ->description(function (Barbershop $record): string {
-                        if (! $record->license_expires_at) {
-                            return 'Sem data';
-                        }
-                        $days = $record->daysRemaining();
-                        if ($days < 0) {
-                            return abs($days).' dias atrasado';
-                        }
-                        if ($days === 0) {
-                            return 'Vence hoje!';
-                        }
+                Panel::make([
+                    Split::make([
+                        Stack::make([
+                            Tables\Columns\TextColumn::make('owner.email')
+                                ->label('E-mail')
+                                ->prefix('E-mail: ')
+                                ->size('xs')
+                                ->color('gray')
+                                ->placeholder('—'),
 
-                        return "Restam {$days} dias";
-                    }),
+                            Tables\Columns\TextColumn::make('city')
+                                ->label('Cidade')
+                                ->prefix('Cidade: ')
+                                ->size('xs')
+                                ->color('gray')
+                                ->placeholder('—'),
 
-                Tables\Columns\TextColumn::make('saasPlan.name')
-                    ->label('Plano')
-                    ->badge()
-                    ->color('primary')
-                    ->placeholder('Personalizado')
-                    ->sortable(),
+                            Tables\Columns\TextColumn::make('unit_type')
+                                ->label('Tipo')
+                                ->badge()
+                                ->state(function (Barbershop $record): string {
+                                    if ($record->isBranch()) {
+                                        return 'Filial';
+                                    }
+                                    $count = $record->relationLoaded('branches')
+                                        ? $record->branches->count()
+                                        : $record->branches()->count();
 
-                Tables\Columns\TextColumn::make('units_quota')
-                    ->label('Unidades')
-                    ->badge()
-                    ->state(function (Barbershop $record): string {
-                        if ($record->isBranch()) {
-                            return 'Filial (Rede)';
-                        }
-                        if ($record->hasUnrestrictedAccess()) {
-                            return 'VIP (Ilimitado)';
-                        }
-                        $allowed = $record->getAllowedUnits();
-                        $current = $record->getCurrentUnitsCount();
+                                    return $count > 0 ? "Matriz ({$count} filiais)" : 'Matriz';
+                                })
+                                ->color(fn (Barbershop $record): string => match (true) {
+                                    $record->isBranch() => 'warning',
+                                    ($record->relationLoaded('branches') ? $record->branches->count() : $record->branches()->count()) > 0 => 'info',
+                                    default => 'gray',
+                                }),
+                        ])->space(1),
 
-                        return "{$current}/{$allowed} un.";
-                    })
-                    ->color(fn (Barbershop $record): string => match (true) {
-                        $record->isBranch() => 'gray',
-                        $record->hasUnrestrictedAccess() => 'success',
-                        default => ($record->getCurrentUnitsCount() >= $record->getAllowedUnits() ? 'warning' : 'info'),
-                    })
-                    ->description(function (Barbershop $record): ?string {
-                        if ($record->isBranch() && $record->parent) {
-                            return "Cota Matriz: {$record->getCurrentUnitsCount()}/{$record->getAllowedUnits()} un.";
-                        }
+                        Stack::make([
+                            Tables\Columns\TextColumn::make('saasPlan.name')
+                                ->label('Plano')
+                                ->prefix('Plano: ')
+                                ->badge()
+                                ->color('primary')
+                                ->placeholder('Personalizado')
+                                ->sortable(),
 
-                        return null;
-                    }),
+                            Tables\Columns\TextColumn::make('monthly_price')
+                                ->label('Mensalidade')
+                                ->prefix('Mensalidade: ')
+                                ->size('xs')
+                                ->weight('bold')
+                                ->formatStateUsing(function (Barbershop $record, $state): string {
+                                    if ($record->isBranch()) {
+                                        return 'Incluso na Matriz';
+                                    }
 
-                Tables\Columns\TextColumn::make('monthly_price')
-                    ->label('Mensalidade')
-                    ->formatStateUsing(function (Barbershop $record, $state): string {
-                        if ($record->isBranch()) {
-                            return 'Incluso na Matriz';
-                        }
+                                    return 'R$ '.number_format((float) $state, 2, ',', '.');
+                                })
+                                ->color(fn (Barbershop $record): ?string => $record->isBranch() ? 'gray' : 'success')
+                                ->sortable(),
 
-                        return 'R$ '.number_format((float) $state, 2, ',', '.');
-                    })
-                    ->color(fn (Barbershop $record): ?string => $record->isBranch() ? 'gray' : null)
-                    ->sortable(),
+                            Tables\Columns\TextColumn::make('units_quota')
+                                ->label('Unidades')
+                                ->badge()
+                                ->state(function (Barbershop $record): string {
+                                    if ($record->isBranch()) {
+                                        return 'Filial (Rede)';
+                                    }
+                                    if ($record->hasUnrestrictedAccess()) {
+                                        return 'VIP (Ilimitado)';
+                                    }
+                                    $allowed = $record->getAllowedUnits();
+                                    $current = $record->getCurrentUnitsCount();
 
-                Tables\Columns\TextColumn::make('schema_name')
-                    ->label('Isolamento DB')
-                    ->badge()
-                    ->formatStateUsing(fn (?string $state): string => $state ? "Schema: {$state}" : 'Public (Compartilhado)')
-                    ->color(fn (?string $state): string => $state ? 'success' : 'gray')
-                    ->toggleable(),
+                                    return "{$current}/{$allowed} un.";
+                                })
+                                ->color(fn (Barbershop $record): string => match (true) {
+                                    $record->isBranch() => 'gray',
+                                    $record->hasUnrestrictedAccess() => 'success',
+                                    default => ($record->getCurrentUnitsCount() >= $record->getAllowedUnits() ? 'warning' : 'info'),
+                                }),
 
-                Tables\Columns\TextColumn::make('city')
-                    ->label('Cidade')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                            Tables\Columns\TextColumn::make('schema_name')
+                                ->label('Isolamento DB')
+                                ->badge()
+                                ->formatStateUsing(fn (?string $state): string => $state ? "Schema: {$state}" : 'Public (Compartilhado)')
+                                ->color(fn (?string $state): string => $state ? 'success' : 'gray'),
+                        ])->space(1),
+                    ])->from('md'),
+                ])->collapsible(),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('unit_type')
@@ -543,10 +572,10 @@ class BarbershopResource extends Resource
                     ->searchable()
                     ->preload(),
             ])
-            ->actions([
+            ->recordActions([
                 Action::make('open_panel')
-                    ->label('Acessar Painel ↗')
-                    ->tooltip('Acessar Painel')
+                    ->label('Acessar Painel')
+                    ->tooltip('Acessar Painel da Barbearia')
                     ->iconButton()
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->color('info')
@@ -554,257 +583,261 @@ class BarbershopResource extends Resource
                     ->url(fn (Barbershop $record): string => route('tenant.sso.issue', ['barbershopId' => $record->getKey()]))
                     ->openUrlInNewTab(),
 
-                Action::make('reset_demo')
-                    ->label('Resetar Demo')
-                    ->tooltip('Resetar Ambiente Demo')
-                    ->iconButton()
-                    ->icon('heroicon-m-arrow-path')
-                    ->color('warning')
-                    ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
-                    ->requiresConfirmation()
-                    ->modalHeading('Resetar Ambiente de Demonstração?')
-                    ->modalDescription('Todos os agendamentos, clientes, vendas, usuários extras e alterações da barbearia demo serão limpos e restaurados para o estado inicial.')
-                    ->modalSubmitActionLabel('Resetar Agora')
-                    ->action(function (): void {
-                        Artisan::call('aurobarber:seed-demo-barbershop', ['--reset' => true]);
-
-                        Notification::make()
-                            ->title('Ambiente de Demonstração resetado!')
-                            ->body('Dados fictícios, usuários padrão e configurações da demo foram restaurados.')
-                            ->success()
-                            ->send();
-                    }),
-
-                Action::make('demo_autologin_link')
-                    ->label('Link Auto-Login')
-                    ->tooltip('Link de Auto-Login Demo')
-                    ->iconButton()
-                    ->icon('heroicon-m-link')
-                    ->color('success')
-                    ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
-                    ->modalHeading('Link Seguro de Auto-Login da Demonstração')
-                    ->modalDescription('Compartilhe o link abaixo com clientes interessados para entrada direta no painel demo em 1 clique (assinado criptograficamente).')
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Fechar')
-                    ->form([
-                        Forms\Components\TextInput::make('owner_signed_url')
-                            ->label('Link Direto (Proprietário — 1 clique)')
-                            ->default(fn (): string => URL::signedRoute('demo.signed-login', ['perfil' => 'owner']))
-                            ->readOnly()
-                            ->columnSpanFull(),
-                        Forms\Components\TextInput::make('barber_signed_url')
-                            ->label('Link Direto (Barbeiro — 1 clique)')
-                            ->default(fn (): string => URL::signedRoute('demo.signed-login', ['perfil' => 'barber']))
-                            ->readOnly()
-                            ->columnSpanFull(),
-                        Forms\Components\TextInput::make('chooser_url')
-                            ->label('Página de Escolha de Perfil (/demo/painel)')
-                            ->default(fn (): string => url('/demo/painel'))
-                            ->readOnly()
-                            ->columnSpanFull(),
-                    ]),
-
-                Action::make('change_due_date')
-                    ->label('Vencimento')
-                    ->tooltip('Definir Vencimento')
-                    ->iconButton()
-                    ->icon('heroicon-m-calendar')
-                    ->color('warning')
-                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
-                    ->modalHeading(fn (Barbershop $record): string => "Definir Vencimento: {$record->name}")
-                    ->modalDescription('Defina uma data de vencimento específica combinada com o cliente.')
-                    ->modalSubmitActionLabel('Salvar Vencimento')
-                    ->form([
-                        Forms\Components\DatePicker::make('new_expires_at')
-                            ->label('Nova Data de Vencimento')
-                            ->default(fn (Barbershop $record) => $record->license_expires_at?->format('Y-m-d') ?? now()->addDays(30)->format('Y-m-d'))
-                            ->required()
-                            ->helperText('O sistema aplicará a carência de 5 dias automaticamente a partir desta data.')
-                            ->columnSpanFull(),
-
-                        Forms\Components\Toggle::make('reactivate')
-                            ->label('Reativar acesso da barbearia imediatamente')
-                            ->default(true)
-                            ->columnSpanFull(),
-                    ])
-                    ->action(function (Barbershop $record, array $data): void {
-                        $record->license_expires_at = Carbon::parse($data['new_expires_at'])->endOfDay();
-                        if (! empty($data['reactivate'])) {
-                            $record->license_status = 'active';
-                            $record->is_active = true;
-                            $record->suspended_at = null;
-                            $record->suspension_reason = null;
-                        }
-                        $record->save();
-
-                        Notification::make()
-                            ->title('Vencimento atualizado!')
-                            ->body("Novo vencimento de {$record->name}: {$record->license_expires_at->format('d/m/Y')}")
-                            ->success()
-                            ->send();
-                    }),
-
-                Action::make('renew_30')
-                    ->label('Renovar +30d')
-                    ->icon('heroicon-m-arrow-path')
-                    ->color('success')
-                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
-                    ->requiresConfirmation()
-                    ->modalHeading('Renovar Licença por +30 Dias')
-                    ->modalDescription(fn (Barbershop $record): string => "Deseja renovar a licença de {$record->name}? O novo vencimento será ".(($record->license_expires_at && $record->license_expires_at->isFuture()) ? $record->license_expires_at->copy()->addDays(30)->format('d/m/Y') : now()->addDays(30)->format('d/m/Y')).'.')
-                    ->action(function (Barbershop $record): void {
-                        $record->renew(30);
-                        Notification::make()
-                            ->title('Licença renovada por +30 dias!')
-                            ->body("Novo vencimento registrado: {$record->license_expires_at->format('d/m/Y')}")
-                            ->success()
-                            ->send();
-                    }),
-
-                Action::make('toggle_status')
-                    ->label(fn (Barbershop $record): string => $record->isSuspended() ? 'Reativar' : 'Suspender')
-                    ->icon(fn (Barbershop $record): string => $record->isSuspended() ? 'heroicon-m-check-circle' : 'heroicon-m-no-symbol')
-                    ->color(fn (Barbershop $record): string => $record->isSuspended() ? 'success' : 'danger')
-                    ->visible(fn (Barbershop $record): bool => ! $record->trashed())
-                    ->requiresConfirmation()
-                    ->modalHeading(fn (Barbershop $record): string => $record->isSuspended() ? "Reativar Sistema: {$record->name}" : "Suspender Sistema: {$record->name}")
-                    ->modalDescription(fn (Barbershop $record): string => $record->isSuspended() ? "O acesso da barbearia {$record->name} será liberado imediatamente." : "O acesso da barbearia {$record->name} será bloqueado por inadimplência.")
-                    ->action(function (Barbershop $record): void {
-                        if ($record->isSuspended()) {
-                            $record->activate();
-                            Notification::make()
-                                ->title('Barbearia reativada!')
-                                ->body('O acesso ao sistema foi restabelecido.')
-                                ->success()
-                                ->send();
-                        } else {
-                            $record->suspend('Suspensão manual por inadimplência via Painel SaaS');
-                            Notification::make()
-                                ->title('Barbearia suspensa!')
-                                ->body('O acesso ao painel foi bloqueado.')
-                                ->warning()
-                                ->send();
-                        }
-                    }),
-
-                Action::make('backup_barbershop')
-                    ->label('Backup')
-                    ->icon('heroicon-m-arrow-down-tray')
-                    ->color('info')
-                    ->action(function (Barbershop $record, LocalBackupManager $backupManager): void {
-                        try {
-                            $schema = ! empty($record->schema_name) ? $record->schema_name : null;
-                            $filename = $backupManager->create(false, $schema);
-                            Notification::make()
-                                ->title('Backup gerado com sucesso!')
-                                ->body("Arquivo: {$filename}")
-                                ->success()
-                                ->send();
-                        } catch (\Throwable $e) {
-                            Notification::make()
-                                ->title('Erro ao gerar backup')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
-
                 EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar Barbearia')
                     ->visible(fn (Barbershop $record): bool => ! $record->trashed()),
-                DeleteAction::make()
-                    ->label('Lixeira')
-                    ->modalHeading(fn (Barbershop $record): string => "Exclusão Administrativa: {$record->name}")
-                    ->modalDescription(fn (Barbershop $record): string => "Esta ação moverá a barbearia {$record->name} para a lixeira e desativará os acessos. Antes da exclusão, um BACKUP PREVENTIVO COMPLETO será gerado automaticamente. Para prosseguir, confirme o impacto e digite exatamente: EXCLUIR ".($record->slug ?: 'BARBEARIA'))
-                    ->modalSubmitActionLabel('Gerar Backup e Mover para Lixeira')
-                    ->form(fn (Barbershop $record): array => [
-                        Forms\Components\Checkbox::make('understands_impact')
-                            ->label('Entendo que o lojista, profissionais e clientes perderão acesso imediato ao painel.')
-                            ->accepted()
-                            ->required()
-                            ->columnSpanFull(),
-                        Forms\Components\TextInput::make('confirmation_text')
-                            ->label('Confirmação textual obrigatória')
-                            ->placeholder('EXCLUIR '.($record->slug ?: 'BARBEARIA'))
-                            ->helperText('Digite a frase indicada acima diferenciando maiúsculas de minúsculas.')
-                            ->required()
-                            ->columnSpanFull(),
-                    ])
-                    ->before(function (array $data, Barbershop $record): void {
-                        $expected = 'EXCLUIR '.($record->slug ?: 'BARBEARIA');
-                        if (! hash_equals($expected, trim((string) ($data['confirmation_text'] ?? '')))) {
-                            throw ValidationException::withMessages([
-                                'confirmation_text' => 'O texto digitado não corresponde à frase de confirmação.',
-                            ]);
-                        }
 
-                        try {
-                            $schema = ! empty($record->schema_name) ? $record->schema_name : null;
-                            $filename = app(LocalBackupManager::class)->create(false, $schema);
+                ActionGroup::make([
+                    Action::make('renew_30')
+                        ->label('Renovar +30d')
+                        ->icon('heroicon-m-arrow-path')
+                        ->color('success')
+                        ->visible(fn (Barbershop $record): bool => ! $record->trashed())
+                        ->requiresConfirmation()
+                        ->modalHeading('Renovar Licença por +30 Dias')
+                        ->modalDescription(fn (Barbershop $record): string => "Deseja renovar a licença de {$record->name}? O novo vencimento será ".(($record->license_expires_at && $record->license_expires_at->isFuture()) ? $record->license_expires_at->copy()->addDays(30)->format('d/m/Y') : now()->addDays(30)->format('d/m/Y')).'.')
+                        ->action(function (Barbershop $record): void {
+                            $record->renew(30);
                             Notification::make()
-                                ->title('Backup preventivo gerado antes da exclusão!')
-                                ->body("Arquivo de segurança salvo: {$filename}. Pode ser restaurado na lixeira a qualquer momento.")
+                                ->title('Licença renovada por +30 dias!')
+                                ->body("Novo vencimento registrado: {$record->license_expires_at->format('d/m/Y')}")
                                 ->success()
-                                ->persistent()
                                 ->send();
-                        } catch (\Throwable $e) {
-                            throw new \RuntimeException('Falha ao gerar o backup preventivo obrigatório: '.$e->getMessage().'. A exclusão foi abortada por segurança.');
-                        }
-                    })
-                    ->after(function (Barbershop $record): void {
-                        if ($record->owner_id && ($owner = User::find($record->owner_id))) {
-                            $hasOtherActiveShops = $owner->ownedBarbershops()->withoutTrashed()->where('id', '!=', $record->id)->exists()
-                                || $owner->barbershops()->withoutTrashed()->where('barbershops.id', '!=', $record->id)->exists();
+                        }),
 
-                            if (! $hasOtherActiveShops && $owner->role !== 'master_admin') {
-                                $owner->update(['is_active' => false]);
+                    Action::make('change_due_date')
+                        ->label('Definir Vencimento')
+                        ->icon('heroicon-m-calendar')
+                        ->color('warning')
+                        ->visible(fn (Barbershop $record): bool => ! $record->trashed())
+                        ->modalHeading(fn (Barbershop $record): string => "Definir Vencimento: {$record->name}")
+                        ->modalDescription('Defina uma data de vencimento específica combinada com o cliente.')
+                        ->modalSubmitActionLabel('Salvar Vencimento')
+                        ->form([
+                            Forms\Components\DatePicker::make('new_expires_at')
+                                ->label('Nova Data de Vencimento')
+                                ->default(fn (Barbershop $record) => $record->license_expires_at?->format('Y-m-d') ?? now()->addDays(30)->format('Y-m-d'))
+                                ->required()
+                                ->helperText('O sistema aplicará a carência de 5 dias automaticamente a partir desta data.')
+                                ->columnSpanFull(),
+
+                            Forms\Components\Toggle::make('reactivate')
+                                ->label('Reativar acesso da barbearia imediatamente')
+                                ->default(true)
+                                ->columnSpanFull(),
+                        ])
+                        ->action(function (Barbershop $record, array $data): void {
+                            $record->license_expires_at = Carbon::parse($data['new_expires_at'])->endOfDay();
+                            if (! empty($data['reactivate'])) {
+                                $record->license_status = 'active';
+                                $record->is_active = true;
+                                $record->suspended_at = null;
+                                $record->suspension_reason = null;
                             }
-                        }
-                    }),
-                RestoreAction::make()
-                    ->label('Restaurar')
-                    ->after(function (Barbershop $record): void {
-                        if ($record->owner_id && ($owner = User::find($record->owner_id))) {
-                            $owner->update(['is_active' => true]);
-                        }
-                    }),
-                ForceDeleteAction::make()
-                    ->label('Purgar Permanentemente')
-                    ->icon('heroicon-m-fire')
-                    ->color('danger')
-                    ->modalHeading(fn (Barbershop $record): string => "Purgar Barbearia Permanentemente: {$record->name}")
-                    ->modalDescription(fn (Barbershop $record): string => "ATENÇÃO: esta ação é irreversível! Será removido o schema PostgreSQL isolado ({$record->schema_name}), os arquivos de storage, o registro da barbearia e a conta do proprietário (caso não tenha outras barbearias nem seja master_admin).")
-                    ->modalSubmitActionLabel('Sim, Purgar Tudo')
-                    ->before(function (Barbershop $record): void {
-                        if (! empty($record->schema_name)) {
-                            app(TenantService::class)->dropTenant($record->schema_name);
-                        }
+                            $record->save();
 
-                        $record->users()->detach();
-                    })
-                    ->after(function (Barbershop $record): void {
-                        if ($record->owner_id && ($owner = User::find($record->owner_id))) {
-                            $hasOtherShops = $owner->ownedBarbershops()->withTrashed()->where('id', '!=', $record->id)->exists()
-                                || $owner->barbershops()->withTrashed()->where('barbershops.id', '!=', $record->id)->exists();
+                            Notification::make()
+                                ->title('Vencimento atualizado!')
+                                ->body("Novo vencimento de {$record->name}: {$record->license_expires_at->format('d/m/Y')}")
+                                ->success()
+                                ->send();
+                        }),
 
-                            if (! $hasOtherShops && $owner->role !== 'master_admin') {
-                                $owner->barbershops()->detach();
-                                $owner->delete();
+                    Action::make('toggle_status')
+                        ->label(fn (Barbershop $record): string => $record->isSuspended() ? 'Reativar' : 'Suspender')
+                        ->icon(fn (Barbershop $record): string => $record->isSuspended() ? 'heroicon-m-check-circle' : 'heroicon-m-no-symbol')
+                        ->color(fn (Barbershop $record): string => $record->isSuspended() ? 'success' : 'danger')
+                        ->visible(fn (Barbershop $record): bool => ! $record->trashed())
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (Barbershop $record): string => $record->isSuspended() ? "Reativar Sistema: {$record->name}" : "Suspender Sistema: {$record->name}")
+                        ->modalDescription(fn (Barbershop $record): string => $record->isSuspended() ? "O acesso da barbearia {$record->name} será liberado imediatamente." : "O acesso da barbearia {$record->name} será bloqueado por inadimplência.")
+                        ->action(function (Barbershop $record): void {
+                            if ($record->isSuspended()) {
+                                $record->activate();
+                                Notification::make()
+                                    ->title('Barbearia reativada!')
+                                    ->body('O acesso ao sistema foi restabelecido.')
+                                    ->success()
+                                    ->send();
+                            } else {
+                                $record->suspend('Suspensão manual por inadimplência via Painel SaaS');
+                                Notification::make()
+                                    ->title('Barbearia suspensa!')
+                                    ->body('O acesso ao painel foi bloqueado.')
+                                    ->warning()
+                                    ->send();
                             }
-                        }
+                        }),
 
-                        Notification::make()
-                            ->title('Barbearia purgada permanentemente!')
-                            ->body("Schema, arquivos e registros de {$record->name} foram removidos.")
-                            ->success()
-                            ->send();
-                    }),
+                    Action::make('backup_barbershop')
+                        ->label('Gerar Backup')
+                        ->icon('heroicon-m-arrow-down-tray')
+                        ->color('info')
+                        ->action(function (Barbershop $record, LocalBackupManager $backupManager): void {
+                            try {
+                                $schema = ! empty($record->schema_name) ? $record->schema_name : null;
+                                $filename = $backupManager->create(false, $schema);
+                                Notification::make()
+                                    ->title('Backup gerado com sucesso!')
+                                    ->body("Arquivo: {$filename}")
+                                    ->success()
+                                    ->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()
+                                    ->title('Erro ao gerar backup')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
+                            }
+                        }),
+
+                    Action::make('reset_demo')
+                        ->label('Resetar Demo')
+                        ->icon('heroicon-m-arrow-path')
+                        ->color('warning')
+                        ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
+                        ->requiresConfirmation()
+                        ->modalHeading('Resetar Ambiente de Demonstração?')
+                        ->modalDescription('Todos os agendamentos, clientes, vendas, usuários extras e alterações da barbearia demo serão limpos e restaurados para o estado inicial.')
+                        ->modalSubmitActionLabel('Resetar Agora')
+                        ->action(function (): void {
+                            Artisan::call('aurobarber:seed-demo-barbershop', ['--reset' => true]);
+
+                            Notification::make()
+                                ->title('Ambiente de Demonstração resetado!')
+                                ->body('Dados fictícios, usuários padrão e configurações da demo foram restaurados.')
+                                ->success()
+                                ->send();
+                        }),
+
+                    Action::make('demo_autologin_link')
+                        ->label('Link Auto-Login Demo')
+                        ->icon('heroicon-m-link')
+                        ->color('success')
+                        ->visible(fn (Barbershop $record): bool => $record->isDemo() && ! $record->trashed())
+                        ->modalHeading('Link Seguro de Auto-Login da Demonstração')
+                        ->modalDescription('Compartilhe o link abaixo com clientes interessados para entrada direta no painel demo em 1 clique (assinado criptograficamente).')
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Fechar')
+                        ->form([
+                            Forms\Components\TextInput::make('owner_signed_url')
+                                ->label('Link Direto (Proprietário — 1 clique)')
+                                ->default(fn (): string => URL::signedRoute('demo.signed-login', ['perfil' => 'owner']))
+                                ->readOnly()
+                                ->columnSpanFull(),
+                            Forms\Components\TextInput::make('barber_signed_url')
+                                ->label('Link Direto (Barbeiro — 1 clique)')
+                                ->default(fn (): string => URL::signedRoute('demo.signed-login', ['perfil' => 'barber']))
+                                ->readOnly()
+                                ->columnSpanFull(),
+                            Forms\Components\TextInput::make('chooser_url')
+                                ->label('Página de Escolha de Perfil (/demo/painel)')
+                                ->default(fn (): string => url('/demo/painel'))
+                                ->readOnly()
+                                ->columnSpanFull(),
+                        ]),
+
+                    DeleteAction::make()
+                        ->label('Mover para Lixeira')
+                        ->modalHeading(fn (Barbershop $record): string => "Exclusão Administrativa: {$record->name}")
+                        ->modalDescription(fn (Barbershop $record): string => "Esta ação moverá a barbearia {$record->name} para a lixeira e desativará os acessos. Antes da exclusão, um BACKUP PREVENTIVO COMPLETO será gerado automaticamente. Para prosseguir, confirme o impacto e digite exatamente: EXCLUIR ".($record->slug ?: 'BARBEARIA'))
+                        ->modalSubmitActionLabel('Gerar Backup e Mover para Lixeira')
+                        ->form(fn (Barbershop $record): array => [
+                            Forms\Components\Checkbox::make('understands_impact')
+                                ->label('Entendo que o lojista, profissionais e clientes perderão acesso imediato ao painel.')
+                                ->accepted()
+                                ->required()
+                                ->columnSpanFull(),
+                            Forms\Components\TextInput::make('confirmation_text')
+                                ->label('Confirmação textual obrigatória')
+                                ->placeholder('EXCLUIR '.($record->slug ?: 'BARBEARIA'))
+                                ->helperText('Digite a frase indicada acima diferenciando maiúsculas de minúsculas.')
+                                ->required()
+                                ->columnSpanFull(),
+                        ])
+                        ->before(function (array $data, Barbershop $record): void {
+                            $expected = 'EXCLUIR '.($record->slug ?: 'BARBEARIA');
+                            if (! hash_equals($expected, trim((string) ($data['confirmation_text'] ?? '')))) {
+                                throw ValidationException::withMessages([
+                                    'confirmation_text' => 'O texto digitado não corresponde à frase de confirmação.',
+                                ]);
+                            }
+
+                            try {
+                                $schema = ! empty($record->schema_name) ? $record->schema_name : null;
+                                $filename = app(LocalBackupManager::class)->create(false, $schema);
+                                Notification::make()
+                                    ->title('Backup preventivo gerado antes da exclusão!')
+                                    ->body("Arquivo de segurança salvo: {$filename}. Pode ser restaurado na lixeira a qualquer momento.")
+                                    ->success()
+                                    ->persistent()
+                                    ->send();
+                            } catch (\Throwable $e) {
+                                throw new \RuntimeException('Falha ao gerar o backup preventivo obrigatório: '.$e->getMessage().'. A exclusão foi abortada por segurança.');
+                            }
+                        })
+                        ->after(function (Barbershop $record): void {
+                            if ($record->owner_id && ($owner = User::find($record->owner_id))) {
+                                $hasOtherActiveShops = $owner->ownedBarbershops()->withoutTrashed()->where('id', '!=', $record->id)->exists()
+                                    || $owner->barbershops()->withoutTrashed()->where('barbershops.id', '!=', $record->id)->exists();
+
+                                if (! $hasOtherActiveShops && $owner->role !== 'master_admin') {
+                                    $owner->update(['is_active' => false]);
+                                }
+                            }
+                        }),
+
+                    RestoreAction::make()
+                        ->label('Restaurar')
+                        ->after(function (Barbershop $record): void {
+                            if ($record->owner_id && ($owner = User::find($record->owner_id))) {
+                                $owner->update(['is_active' => true]);
+                            }
+                        }),
+
+                    ForceDeleteAction::make()
+                        ->label('Purgar Permanentemente')
+                        ->icon('heroicon-m-fire')
+                        ->color('danger')
+                        ->modalHeading(fn (Barbershop $record): string => "Purgar Barbearia Permanentemente: {$record->name}")
+                        ->modalDescription(fn (Barbershop $record): string => "ATENÇÃO: esta ação é irreversível! Será removido o schema PostgreSQL isolado ({$record->schema_name}), os arquivos de storage, o registro da barbearia e a conta do proprietário (caso não tenha outras barbearias nem seja master_admin).")
+                        ->modalSubmitActionLabel('Sim, Purgar Tudo')
+                        ->before(function (Barbershop $record): void {
+                            if (! empty($record->schema_name)) {
+                                app(TenantService::class)->dropTenant($record->schema_name);
+                            }
+
+                            $record->users()->detach();
+                        })
+                        ->after(function (Barbershop $record): void {
+                            if ($record->owner_id && ($owner = User::find($record->owner_id))) {
+                                $hasOtherShops = $owner->ownedBarbershops()->withTrashed()->where('id', '!=', $record->id)->exists()
+                                    || $owner->barbershops()->withTrashed()->where('barbershops.id', '!=', $record->id)->exists();
+
+                                if (! $hasOtherShops && $owner->role !== 'master_admin') {
+                                    $owner->barbershops()->detach();
+                                    $owner->delete();
+                                }
+                            }
+
+                            Notification::make()
+                                ->title('Barbearia purgada permanentemente!')
+                                ->body("Schema, arquivos e registros de {$record->name} foram removidos.")
+                                ->success()
+                                ->send();
+                        }),
+                ])
+                    ->tooltip('Mais ações')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->color('gray'),
             ]);
     }
 
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['parent', 'branches'])
+            ->with(['parent', 'branches', 'owner', 'saasPlan'])
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);
