@@ -1,5 +1,19 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-29 — Painel SaaS Master 100% Mobile-First, Radar de Conversão, Alertas WhatsApp e Cupons (`SaasCoupon`)
+
+- **Tabelas 100% Mobile-First no Painel Master (`theme.css` + 9 Resources + Dashboard + Backups + Logs):**
+  - Restringido `position: sticky; right: 0` da coluna de ações em `resources/css/filament/admin/theme.css` para `@media (min-width: 1024px)` e habilitado `flex-wrap: wrap` no mobile.
+  - Refatoradas todas as tabelas Filament do Master (`BarbershopResource`, `SaasPaymentSubmissionResource`, `SaasPaymentReceiptResource`, `SaasPlanResource`, `SaasPlanChangeRequestResource`, `LandingLeadResource`, `SecurityAccessRuleResource`, `PageResource`, `SaasLogs`) para cards expansíveis (`Split`/`Stack`/`Panel`) e ações compactas (`iconButton` + `ActionGroup`).
+  - Adaptadas as tabelas Blade de `resources/views/filament/saas/pages/dashboard.blade.php` e `resources/views/filament/saas/pages/backups.blade.php` (lista de backups e ambientes sandbox) com visualização em cartões `< lg`, tabela completa `>= lg` e modais Bottom Sheet no mobile.
+- **Visão Financeira Enxuta & Radar de Conversão (`SaasDashboard`):**
+  - Adicionados cards de **MRR Atual (Ativas)**, **Recebido no Mês** (`SaasPaymentReceipt`) e **Vencem em 7 Dias**.
+  - Adicionado **Radar de Trials** (com troca segura `TenantService::switchToTenant()` + `finally switchToPublic()` para contar serviços, profissionais e agendamentos) e **Leads Aguardando Retorno** com ações 1-clique (*WhatsApp* e *Marcar em Contato*).
+- **Alertas em Tempo Real no WhatsApp Master (`SaasMasterAlertService`):**
+  - Criado `App\Services\SaasMasterAlertService` usando a instância do WhatsApp do Sistema (`EvolutionApiService`), conectado a `LandingLeadService`, `SelfServiceTrialController`, `TenantSaasPaymentController`, `SaasSatisfactionSurveyController` e `CheckWhatsAppInstancesHealthCommand`, com painel de configuração e teste em `SaasSupportSettings`.
+- **Cupons & Condições Comerciais (`SaasCoupon`):**
+  - Criada migration global `2026_12_29_180000_create_saas_coupons_table`, model `App\Models\SaasCoupon` (`UsesPublicSchema`) e `SaasCouponResource` (mobile-first, aplicação direta em barbearias e histórico em `license_notes`), com suíte `tests/Feature/Aurobarber/SaasMasterGrowthFeaturesTest.php`.
+
 ## 2026-12-20 — PWA Nível App Nativo, Ícones White-Label (`brand/icon.svg`) & Redesign Mobile-First (Dashboard, Agenda e Caixa)
 
 - **Redesign Dark Minimalista da Landing Page & Micro-Animações em Alpine.js:**

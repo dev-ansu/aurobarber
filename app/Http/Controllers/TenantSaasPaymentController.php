@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Filament\Pages\ClientSubscriptionPage;
 use App\Models\Barbershop;
 use App\Models\SaasPaymentSubmission;
+use App\Services\SaasMasterAlertService;
 use App\Services\SaasPaymentProofStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,7 +68,7 @@ class TenantSaasPaymentController extends Controller
         }
 
         try {
-            DB::transaction(fn () => SaasPaymentSubmission::query()->create([
+            $submission = DB::transaction(fn () => SaasPaymentSubmission::query()->create([
                 'barbershop_id' => $barbershop->id,
                 'saas_plan_id' => $barbershop->saas_plan_id,
                 'submitted_by_name' => $user->name,
@@ -80,6 +81,8 @@ class TenantSaasPaymentController extends Controller
             app(SaasPaymentProofStorage::class)->delete($path);
             throw $exception;
         }
+
+        app(SaasMasterAlertService::class)->notifyNewPixSubmission($submission, $barbershop);
 
         $request->session()->forget('saas_early_payment_authorized_'.$barbershop->id);
 

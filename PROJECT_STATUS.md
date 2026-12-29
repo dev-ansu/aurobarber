@@ -1,15 +1,22 @@
 # Status do Projeto — AuroBarber
 
-Última atualização: **2026-12-20**
+Última atualização: **2026-12-29**
 
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (193 testes Pest, 1.269 asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (198 testes Pest, 1.300+ asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Painel SaaS Master 100% Mobile-First + Radar de Conversão + Alertas WhatsApp + Cupons (`SaasCoupon`):**
+  - Restringido o `position: sticky` da coluna de ações das tabelas Filament apenas para desktop (`@media (min-width: 1024px)`) em `resources/css/filament/admin/theme.css`, corrigindo a sobreposição que ocultava dados no PWA mobile.
+  - Convertidas 100% das tabelas do Painel Master para cards mobile-first (`Split`/`Stack`/`Panel` + `ActionGroup`/`iconButton` em `BarbershopResource`, `SaasPaymentSubmissionResource`, `SaasPaymentReceiptResource`, `SaasPlanResource`, `SaasPlanChangeRequestResource`, `LandingLeadResource`, `SecurityAccessRuleResource`, `PageResource`, `SaasLogs` e cartões responsivos `< lg` em `dashboard.blade.php` e `backups.blade.php` com modais Bottom Sheet).
+  - Adicionados ao `SaasDashboard` a **Visão Financeira Enxuta** (MRR atual, Recebido no Mês e Vencimentos em 7 dias) e o **Radar de Conversão** (Trials parados com contagem segura multi-schema de serviços/equipe/agendamentos + Leads novos aguardando retorno com abordagem 1-clique no WhatsApp).
+  - Criado `App\Services\SaasMasterAlertService` (configurável em `SaasSupportSettings` com botão de teste) enviando alertas em tempo real via WhatsApp do Sistema para Novo Lead, Novo Trial, Comprovante Pix, Pesquisa Respondida e Desconexão de WhatsApp de cliente.
+  - Criada tabela global `public.saas_coupons`, model `App\Models\SaasCoupon` (`UsesPublicSchema`) e resource mobile-first `SaasCouponResource` (desconto %, R\$ fixo ou +dias grátis com aplicação direta em barbearias e registro em `license_notes`), cobertos por `tests/Feature/Aurobarber/SaasMasterGrowthFeaturesTest.php`.
 
 - **Pesquisa de Satisfação do AuroBarber + Prova Social na Landing Page (`SaasSatisfactionSurvey`):**
   - Criada tabela global `public.saas_satisfaction_surveys`, model `App\Models\SaasSatisfactionSurvey` (`UsesPublicSchema`), resource `SaasSatisfactionSurveyResource` no Painel SaaS Master (criação por barbearia, envio no WhatsApp, cópia do link, moderação Publicar/Ocultar com consentimento LGPD, cards expansíveis e ações icon-only) e página pública mobile-first `/avaliar-aurobarber/{token}` (`throttle:public-rating`, honeypot e trava contra reenvio).

@@ -52,6 +52,184 @@
             </div>
         </div>
 
+        {{-- 2B. VISÃO FINANCEIRA ENXUTA (MRR, RECEBIDO NO MÊS E VENCIMENTOS 7D) --}}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">MRR Atual (Ativas)</span>
+                <div class="mt-2 text-2xl font-bold text-gray-950 dark:text-white">
+                    R$ {{ number_format($mrrAmount, 2, ',', '.') }}
+                </div>
+                <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">receita mensal recorrente ativa</span>
+            </div>
+
+            <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                <span class="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">Recebido no Mês</span>
+                <div class="mt-2 text-2xl font-bold text-gray-950 dark:text-white">
+                    R$ {{ number_format($receivedThisMonth, 2, ',', '.') }}
+                </div>
+                <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">pagamentos SaaS validados em {{ now()->format('m/Y') }}</span>
+            </div>
+
+            <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                <span class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">Vencem em 7 Dias</span>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-2xl font-bold text-amber-600 dark:text-amber-400">{{ $expiringSoonCount }}</span>
+                    <span class="text-sm font-semibold text-gray-600 dark:text-gray-300">
+                        (R$ {{ number_format($expiringSoonAmount, 2, ',', '.') }})
+                    </span>
+                </div>
+                <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">renovações previstas na semana</span>
+            </div>
+        </div>
+
+        {{-- 2C. RADAR DE CONVERSÃO (TRIALS PARADOS & LEADS AGUARDANDO RETORNO) --}}
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {{-- Trials em Acompanhamento --}}
+            <div class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                <div class="flex items-center justify-between gap-2 border-b border-gray-200 px-5 py-4 dark:border-white/10">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-950 dark:text-white">Radar de Trials (Onboarding)</h3>
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Acompanhe quem ainda não agendou para ajudar no WhatsApp.</p>
+                    </div>
+                    <x-filament::badge color="{{ count($stalledTrials) > 0 ? 'primary' : 'gray' }}">
+                        {{ count($stalledTrials) }}
+                    </x-filament::badge>
+                </div>
+
+                <div class="divide-y divide-gray-200 dark:divide-white/10">
+                    @forelse($stalledTrials as $trial)
+                        <div class="space-y-2.5 p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold text-gray-950 dark:text-white">{{ $trial['name'] }}</div>
+                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                        {{ $trial['owner_name'] }} • criado há {{ $trial['days_since_creation'] }}d • restam {{ max(0, $trial['days_remaining']) }}d
+                                    </div>
+                                </div>
+                                @if($trial['needs_attention'])
+                                    <x-filament::badge color="warning">Sem agendamento</x-filament::badge>
+                                @else
+                                    <x-filament::badge color="success">Ativo</x-filament::badge>
+                                @endif
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2 rounded-lg bg-gray-50 p-2.5 text-center text-xs dark:bg-white/5">
+                                <div>
+                                    <span class="block font-bold text-gray-950 dark:text-white">{{ $trial['services_count'] }}</span>
+                                    <span class="text-[10px] text-gray-500 dark:text-gray-400">Serviços</span>
+                                </div>
+                                <div>
+                                    <span class="block font-bold text-gray-950 dark:text-white">{{ $trial['professionals_count'] }}</span>
+                                    <span class="text-[10px] text-gray-500 dark:text-gray-400">Equipe</span>
+                                </div>
+                                <div>
+                                    <span class="block font-bold {{ $trial['appointments_count'] > 0 ? 'text-success-600 dark:text-success-400' : 'text-amber-600 dark:text-amber-400' }}">{{ $trial['appointments_count'] }}</span>
+                                    <span class="text-[10px] text-gray-500 dark:text-gray-400">Agend.</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                @if($trial['wa_url'])
+                                    <x-filament::button
+                                        tag="a"
+                                        href="{{ $trial['wa_url'] }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        size="xs"
+                                        color="success"
+                                        icon="heroicon-m-chat-bubble-left-right"
+                                    >
+                                        Ajudar no WhatsApp
+                                    </x-filament::button>
+                                @endif
+                                <x-filament::button
+                                    tag="a"
+                                    href="{{ $trial['sso_url'] }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    size="xs"
+                                    color="info"
+                                    outlined
+                                    icon="heroicon-m-arrow-top-right-on-square"
+                                >
+                                    Abrir Painel
+                                </x-filament::button>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="px-5 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
+                            Nenhuma barbearia em período de teste no momento.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+
+            {{-- Leads Aguardando Retorno --}}
+            <div class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                <div class="flex items-center justify-between gap-2 border-b border-gray-200 px-5 py-4 dark:border-white/10">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-950 dark:text-white">Leads Aguardando Retorno</h3>
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Contatos novos da Landing Page prontos para abordagem.</p>
+                    </div>
+                    <x-filament::badge color="{{ count($pendingLeads) > 0 ? 'danger' : 'gray' }}">
+                        {{ count($pendingLeads) }}
+                    </x-filament::badge>
+                </div>
+
+                <div class="divide-y divide-gray-200 dark:divide-white/10">
+                    @forelse($pendingLeads as $lead)
+                        <div class="space-y-2.5 p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-semibold text-gray-950 dark:text-white">{{ $lead['name'] }}</div>
+                                    <div class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                        {{ $lead['barbershop_name'] }} • {{ $lead['city'] }}
+                                    </div>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <x-filament::badge color="{{ $lead['is_overdue'] ? 'danger' : 'warning' }}">
+                                        {{ $lead['age_label'] }}
+                                    </x-filament::badge>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                <span class="font-mono">{{ $lead['phone'] }}</span>
+                                <x-filament::badge color="primary">{{ $lead['selected_plan'] }}</x-filament::badge>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <x-filament::button
+                                    tag="a"
+                                    href="{{ $lead['wa_url'] }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    size="xs"
+                                    color="success"
+                                    icon="heroicon-m-chat-bubble-left-right"
+                                >
+                                    Chamar no WhatsApp
+                                </x-filament::button>
+                                <x-filament::button
+                                    size="xs"
+                                    color="warning"
+                                    outlined
+                                    icon="heroicon-m-check"
+                                    wire:click="markLeadInContact({{ $lead['id'] }})"
+                                >
+                                    Marcar em Contato
+                                </x-filament::button>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="px-5 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
+                            Nenhum lead pendente de primeiro contato.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
         {{-- 3. TABELA DE BARBEARIAS & LICENCIAMENTO --}}
         <div class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-white/10">

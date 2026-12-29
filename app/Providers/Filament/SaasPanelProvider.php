@@ -20,6 +20,7 @@ use App\Filament\Saas\Resources\CmsPages\PageResource;
 use App\Filament\Saas\Resources\LandingLeads\LandingLeadResource;
 use App\Filament\Saas\Resources\Payments\SaasPaymentSubmissionResource;
 use App\Filament\Saas\Resources\PlanChangeRequests\SaasPlanChangeRequestResource;
+use App\Filament\Saas\Resources\SaasCoupons\SaasCouponResource;
 use App\Filament\Saas\Resources\SaasPaymentReceipts\SaasPaymentReceiptResource;
 use App\Filament\Saas\Resources\SaasPlans\SaasPlanResource;
 use App\Filament\Saas\Resources\SatisfactionSurveys\SaasSatisfactionSurveyResource;
@@ -181,6 +182,7 @@ class SaasPanelProvider extends PanelProvider
                 SaasPaymentSubmissionResource::class,
                 SaasPaymentReceiptResource::class,
                 SaasPlanChangeRequestResource::class,
+                SaasCouponResource::class,
                 SecurityAccessRuleResource::class,
             ])
             ->middleware([

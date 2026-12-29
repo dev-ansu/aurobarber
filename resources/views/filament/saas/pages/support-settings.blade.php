@@ -112,5 +112,55 @@
                 </div>
             </x-filament::section>
         </div>
+        {{-- 4. ALERTAS EM TEMPO REAL NO WHATSAPP MASTER --}}
+        <x-filament::section
+            heading="Alertas em Tempo Real (WhatsApp Master)"
+            description="Receba aviso instantâneo no WhatsApp via instância do sistema quando entrar Novo Lead, Novo Trial, Comprovante Pix, Avaliação ou desconexão de WhatsApp."
+        >
+            <form wire:submit="saveMasterAlerts" class="space-y-4">
+                <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3.5 dark:border-white/10 dark:bg-white/5">
+                    <input
+                        type="checkbox"
+                        wire:model="masterAlertsEnabled"
+                        class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                    />
+                    <div>
+                        <span class="block text-sm font-semibold text-gray-950 dark:text-white">Ativar alertas em tempo real no WhatsApp</span>
+                        <span class="block text-xs text-gray-500 dark:text-gray-400">Usa a instância configurada em "WhatsApp do Sistema".</span>
+                    </div>
+                </label>
+
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                        WhatsApp exclusivo para alertas (opcional)
+                    </label>
+                    <input
+                        type="tel"
+                        wire:model="masterAlertPhone"
+                        placeholder="Deixe vazio para usar o número de suporte acima"
+                        class="block h-11 w-full rounded-lg border border-gray-300 bg-white px-3.5 font-mono text-sm text-gray-950 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-gray-500"
+                    />
+                    @error('masterAlertPhone')
+                        <p class="text-xs font-semibold text-danger-600 dark:text-danger-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 border-t border-gray-200 pt-4 dark:border-white/10">
+                    <x-filament::button type="submit" color="primary" icon="heroicon-m-check">
+                        Salvar Preferências de Alerta
+                    </x-filament::button>
+
+                    <x-filament::button
+                        type="button"
+                        color="info"
+                        outlined
+                        icon="heroicon-m-paper-airplane"
+                        wire:click="sendTestAlert"
+                    >
+                        Enviar Alerta de Teste
+                    </x-filament::button>
+                </div>
+            </form>
+        </x-filament::section>
     </div>
 </x-filament-panels::page>

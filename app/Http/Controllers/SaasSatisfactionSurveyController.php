@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\SaasSatisfactionSurvey;
+use App\Services\SaasMasterAlertService;
 use App\Services\TenantService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,6 +74,10 @@ class SaasSatisfactionSurveyController extends Controller
             'status' => SaasSatisfactionSurvey::STATUS_ANSWERED,
             'answered_at' => now(),
         ]);
+
+        app(SaasMasterAlertService::class)->notifySurveyAnswered($survey->fresh() ?? $survey);
+
+        app(\App\Services\SaasMasterAlertService::class)->notifySurveyAnswered($survey->fresh() ?? $survey);
 
         return redirect()
             ->route('saas.survey.show', ['token' => $survey->token])

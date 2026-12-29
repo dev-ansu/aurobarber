@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Models\Barbershop;
 use App\Services\EvolutionApiService;
+use App\Services\SaasMasterAlertService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -65,6 +66,9 @@ class CheckWhatsAppInstancesHealthCommand extends Command
                     }
 
                     $barbershop->forceFill($updates)->saveQuietly();
+                    if ($shouldStampAlert) {
+                        app(SaasMasterAlertService::class)->notifyWhatsAppDisconnected($barbershop);
+                    }
                     $disconnected++;
                 }
             } catch (Throwable $e) {

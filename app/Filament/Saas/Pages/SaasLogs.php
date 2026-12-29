@@ -9,6 +9,8 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -45,26 +47,40 @@ class SaasLogs extends Page implements HasTable
         return $table
             ->records(fn (): array => $this->getLogFiles())
             ->columns([
-                TextColumn::make('name')
-                    ->label('Arquivo de Log')
-                    ->fontFamily('mono')
-                    ->weight('bold'),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('name')
+                            ->label('Arquivo de Log')
+                            ->fontFamily('mono')
+                            ->weight('bold'),
 
-                TextColumn::make('size')
-                    ->label('Tamanho'),
+                        TextColumn::make('modified_at')
+                            ->label('Última Modificação')
+                            ->size('xs')
+                            ->color('gray'),
+                    ])->space(1),
 
-                TextColumn::make('modified_at')
-                    ->label('Última Modificação'),
+                    Stack::make([
+                        TextColumn::make('active')
+                            ->label('Status')
+                            ->badge()
+                            ->alignEnd()
+                            ->formatStateUsing(fn (bool $state): string => $state ? 'Ativo' : 'Arquivado')
+                            ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
 
-                TextColumn::make('active')
-                    ->label('Status')
-                    ->badge()
-                    ->formatStateUsing(fn (bool $state): string => $state ? 'Log do Dia / Ativo' : 'Arquivado')
-                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
+                        TextColumn::make('size')
+                            ->label('Tamanho')
+                            ->size('xs')
+                            ->weight('semibold')
+                            ->alignEnd(),
+                    ])->space(1)->grow(false),
+                ])->from('xs'),
             ])
             ->recordActions([
                 Action::make('inspectLog')
-                    ->label('Inspecionar Últimas Linhas')
+                    ->label('Inspecionar')
+                    ->tooltip('Inspecionar últimas linhas')
+                    ->iconButton()
                     ->icon('heroicon-o-eye')
                     ->color('info')
                     ->modalHeading(fn (array $record): string => 'Log: '.$record['name'])
@@ -83,6 +99,8 @@ class SaasLogs extends Page implements HasTable
 
                 Action::make('clearLog')
                     ->label(fn (array $record): string => $record['active'] ? 'Limpar' : 'Excluir')
+                    ->tooltip(fn (array $record): string => $record['active'] ? 'Limpar log atual' : 'Excluir arquivo de log')
+                    ->iconButton()
                     ->icon('heroicon-m-trash')
                     ->color('danger')
                     ->requiresConfirmation()

@@ -61,8 +61,9 @@ class LandingLeadService
             'ip' => $ip,
         ]);
 
-        // 5. Notificação por e-mail ao administrador (Resend SMTP)
+        // 5. Notificação por e-mail ao administrador (Resend SMTP) e alerta em tempo real no WhatsApp Master
         $this->notifyAdmin($lead);
+        app(SaasMasterAlertService::class)->notifyNewLead($lead);
 
         return $lead;
     }

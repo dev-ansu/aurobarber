@@ -11,6 +11,7 @@ use App\Rules\Turnstile;
 use App\Rules\ValidBrazilianWhatsApp;
 use App\Rules\ValidBusinessEmail;
 use App\Services\EvolutionApiService;
+use App\Services\SaasMasterAlertService;
 use App\Services\TrialProvisioningService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -201,6 +202,10 @@ class SelfServiceTrialController extends Controller
             'saas_plan_id' => $pending['saas_plan_id'] ?? null,
             'password_hash' => $pending['password_hash'],
         ]);
+
+        app(SaasMasterAlertService::class)->notifyNewTrial($barbershop, $owner);
+
+        app(\App\Services\SaasMasterAlertService::class)->notifyNewTrial($barbershop, $owner);
 
         Cache::forget($this->cacheKey($token));
         $request->session()->forget(self::SESSION_KEY);

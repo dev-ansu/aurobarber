@@ -145,7 +145,98 @@
                     </p>
                 </div>
             @else
-                <div class="overflow-x-auto">
+                {{-- LISTA DE BACKUPS EM CARDS MOBILE-FIRST (< lg) --}}
+                <div class="divide-y divide-gray-200 dark:divide-white/10 lg:hidden">
+                    @foreach($backups as $item)
+                        <div class="space-y-3 p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <div class="font-semibold text-gray-950 dark:text-white">{{ $item['barbershop_name'] }}</div>
+                                    @if(!$item['is_global'])
+                                        <span class="block font-mono text-xs text-gray-500 dark:text-gray-400">slug: /{{ $item['scope'] }}</span>
+                                    @endif
+                                </div>
+                                <div class="shrink-0">
+                                    @if($item['is_global'])
+                                        <x-filament::badge color="warning">🌐 GLOBAL</x-filament::badge>
+                                    @else
+                                        <x-filament::badge color="success">💈 BARBEARIA</x-filament::badge>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="rounded-lg bg-gray-50 p-3 text-xs dark:bg-white/5 space-y-2">
+                                <div class="break-all font-mono text-[11px] text-gray-700 dark:text-gray-200">
+                                    {{ $item['filename'] }}
+                                </div>
+                                <div class="flex items-center justify-between border-t border-gray-200/80 pt-2 dark:border-white/10">
+                                    <span class="font-semibold text-gray-950 dark:text-white">{{ $item['size_formatted'] }}</span>
+                                    <span class="text-gray-500 dark:text-gray-400">{{ $item['created_at_formatted'] }}</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <x-filament::button
+                                    size="xs"
+                                    color="success"
+                                    outlined
+                                    class="w-full justify-center"
+                                    icon="heroicon-m-shield-check"
+                                    wire:click="createSandbox('{{ $item['filename'] }}')"
+                                    wire:confirm="Deseja inicializar uma Sandbox isolada para validar este backup em um schema seguro? Nenhum dado de produção será alterado."
+                                    wire:loading.attr="disabled"
+                                    wire:target="createSandbox('{{ $item['filename'] }}')"
+                                >
+                                    Sandbox
+                                </x-filament::button>
+
+                                <x-filament::button
+                                    size="xs"
+                                    color="info"
+                                    outlined
+                                    class="w-full justify-center"
+                                    icon="heroicon-m-beaker"
+                                    wire:click="simulateBackup('{{ $item['filename'] }}')"
+                                    wire:loading.attr="disabled"
+                                    wire:target="simulateBackup('{{ $item['filename'] }}')"
+                                >
+                                    Simular
+                                </x-filament::button>
+
+                                <x-filament::button
+                                    size="xs"
+                                    color="warning"
+                                    outlined
+                                    class="w-full justify-center"
+                                    icon="heroicon-m-arrow-uturn-left"
+                                    wire:click="restoreBackup('{{ $item['filename'] }}')"
+                                    wire:confirm="Tem certeza de que deseja restaurar este backup? Uma cópia de segurança preventiva será gerada automaticamente antes da restauração."
+                                    wire:loading.attr="disabled"
+                                    wire:target="restoreBackup('{{ $item['filename'] }}')"
+                                >
+                                    Restaurar
+                                </x-filament::button>
+
+                                <x-filament::button
+                                    size="xs"
+                                    color="danger"
+                                    outlined
+                                    class="w-full justify-center"
+                                    icon="heroicon-m-trash"
+                                    wire:click="deleteBackup('{{ $item['filename'] }}')"
+                                    wire:confirm="Excluir este arquivo de backup permanentemente do disco da VPS?"
+                                    wire:loading.attr="disabled"
+                                    wire:target="deleteBackup('{{ $item['filename'] }}')"
+                                >
+                                    Excluir
+                                </x-filament::button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                {{-- TABELA DE BACKUPS DESKTOP (>= lg) --}}
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/5">
                         <thead class="bg-gray-50 dark:bg-white/5">
                             <tr>
@@ -272,7 +363,111 @@
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Clique em "Criar Sandbox" na tabela de backups acima para testar uma restauração isolada.</p>
                     </div>
                 @else
-                    <div class="overflow-x-auto">
+                    {{-- LISTA DE SANDBOX EM CARDS MOBILE-FIRST (< lg) --}}
+                    <div class="divide-y divide-gray-200 dark:divide-white/10 lg:hidden">
+                        @foreach($sandboxRuns as $run)
+                            @php
+                                $runStatusColor = match($run->status) {
+                                    'ready' => 'success',
+                                    'running' => 'warning',
+                                    'failed' => 'danger',
+                                    'cleaned' => 'gray',
+                                    default => 'info',
+                                };
+                                $runStatusLabel = match($run->status) {
+                                    'ready' => 'Pronta / Ativa',
+                                    'running' => 'Restaurando...',
+                                    'failed' => 'Falha',
+                                    'cleaned' => 'Destruída',
+                                    default => $run->status,
+                                };
+                                $humanColor = match($run->human_validation_status) {
+                                    'approved' => 'success',
+                                    'rejected' => 'danger',
+                                    default => 'warning',
+                                };
+                                $humanLabel = match($run->human_validation_status) {
+                                    'approved' => '✓ Aprovado',
+                                    'rejected' => '✗ Rejeitado',
+                                    default => '⏳ Pendente',
+                                };
+                                $tableCount = $run->automated_check_results['table_count'] ?? 0;
+                            @endphp
+                            <div class="space-y-3 p-4">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="break-all font-mono text-xs font-bold text-gray-950 dark:text-white">
+                                            {{ $run->target_schema ?? 'N/A' }}
+                                        </div>
+                                        <div class="mt-0.5 break-all font-mono text-[11px] text-gray-500 dark:text-gray-400">
+                                            {{ $run->backup_file }}
+                                        </div>
+                                    </div>
+                                    <div class="shrink-0">
+                                        <x-filament::badge :color="$runStatusColor" size="xs">
+                                            {{ $runStatusLabel }}
+                                        </x-filament::badge>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2.5 rounded-lg bg-gray-50 p-3 text-xs dark:bg-white/5">
+                                    <div>
+                                        <span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Smoke Test</span>
+                                        @if($run->automated_check_status === 'passed')
+                                            <span class="mt-0.5 block font-semibold text-success-600 dark:text-success-400">{{ $tableCount }} tabelas</span>
+                                        @else
+                                            <span class="mt-0.5 block text-gray-400">{{ $run->automated_check_status }}</span>
+                                        @endif
+                                    </div>
+
+                                    <div class="text-right">
+                                        <span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Laudo Humano</span>
+                                        <div class="mt-0.5 flex justify-end">
+                                            <x-filament::badge :color="$humanColor" size="xs">
+                                                {{ $humanLabel }}
+                                            </x-filament::badge>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-span-2 border-t border-gray-200/80 pt-2 text-[11px] text-gray-500 dark:border-white/10 dark:text-gray-400">
+                                        Criado em: {{ $run->created_at?->format('d/m/Y H:i') }}
+                                    </div>
+                                </div>
+
+                                <div class="grid {{ $run->status === 'ready' ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
+                                    <x-filament::button
+                                        size="xs"
+                                        color="info"
+                                        outlined
+                                        class="w-full justify-center"
+                                        icon="heroicon-m-clipboard-document-check"
+                                        wire:click="openAuditModal({{ $run->id }})"
+                                    >
+                                        Auditoria
+                                    </x-filament::button>
+
+                                    @if($run->status === 'ready')
+                                        <x-filament::button
+                                            size="xs"
+                                            color="danger"
+                                            outlined
+                                            class="w-full justify-center"
+                                            icon="heroicon-m-trash"
+                                            wire:click="cleanupSandbox({{ $run->id }})"
+                                            wire:confirm="Deseja destruir este schema sandbox e liberar espaço em disco?"
+                                            wire:loading.attr="disabled"
+                                            wire:target="cleanupSandbox({{ $run->id }})"
+                                        >
+                                            Destruir
+                                        </x-filament::button>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    {{-- TABELA DE SANDBOX DESKTOP (>= lg) --}}
+                    <div class="hidden overflow-x-auto lg:block">
                         <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/5">
                             <thead class="bg-gray-50 dark:bg-white/5">
                                 <tr>
@@ -385,8 +580,8 @@
                 $results = $sandbox->automated_check_results ?? [];
                 $entities = $results['entities'] ?? [];
             @endphp
-            <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-950/60 backdrop-blur-sm">
-                <div class="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10 space-y-5 p-6">
+            <div class="fixed inset-0 z-50 flex items-end justify-center bg-gray-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+                <div class="max-h-[92dvh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-t-2xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10 sm:rounded-2xl sm:p-6">
                     <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-white/10">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2">
