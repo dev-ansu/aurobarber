@@ -67,7 +67,132 @@
                 </a>
             </div>
 
-            <div class="overflow-x-auto">
+            {{-- LISTA EM CARDS MOBILE-FIRST (< lg) --}}
+            <div class="divide-y divide-gray-200 dark:divide-white/10 lg:hidden">
+                @forelse($recentBarbershops as $shop)
+                    <div class="space-y-3 p-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5 font-semibold text-gray-950 dark:text-white">
+                                    <span class="truncate">{{ $shop['name'] }}</span>
+                                    @if($shop['is_branch'])
+                                        <span class="inline-flex shrink-0 items-center rounded-md border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">
+                                            FILIAL
+                                        </span>
+                                    @elseif(($shop['branches_count'] ?? 0) > 0)
+                                        <span class="inline-flex shrink-0 items-center rounded-md border border-primary-500/20 bg-primary-500/10 px-1.5 py-0.5 text-[10px] font-bold text-primary-500">
+                                            MATRIZ ({{ $shop['branches_count'] }})
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
+                                    {{ $shop['slug'] }} • {{ $shop['city'] }}
+                                </div>
+                                @if($shop['is_branch'] && !empty($shop['parent_name']))
+                                    <div class="mt-0.5 truncate text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                        ↳ Matriz: {{ $shop['parent_name'] }}
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="flex shrink-0 flex-col items-end gap-0.5">
+                                @if($shop['is_suspended'])
+                                    <x-filament::badge color="danger">SUSPENSA</x-filament::badge>
+                                @elseif($shop['is_in_grace'])
+                                    <x-filament::badge color="warning">CARÊNCIA</x-filament::badge>
+                                    <span class="text-[10px] font-semibold text-warning-600 dark:text-warning-400">{{ $shop['grace_days_remaining'] }}d tol.</span>
+                                @else
+                                    <x-filament::badge color="success">ATIVA</x-filament::badge>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5 rounded-lg bg-gray-50 p-3 text-xs dark:bg-white/5">
+                            <div>
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Vencimento</span>
+                                <span class="mt-0.5 block font-mono font-semibold text-gray-950 dark:text-white">{{ $shop['expires_at_formatted'] }}</span>
+                                @if($shop['days_remaining'] < 0)
+                                    <span class="font-semibold text-danger-600 dark:text-danger-400">Vencida há {{ abs($shop['days_remaining']) }}d</span>
+                                @elseif($shop['days_remaining'] === 0)
+                                    <span class="font-semibold text-warning-600 dark:text-warning-400">Vence hoje!</span>
+                                @else
+                                    <span class="text-gray-500 dark:text-gray-400">Restam {{ $shop['days_remaining'] }}d</span>
+                                @endif
+                            </div>
+
+                            <div class="text-right">
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Mensalidade</span>
+                                @if($shop['is_branch'])
+                                    <span class="mt-0.5 block text-gray-500 dark:text-gray-400">Incluso na Matriz</span>
+                                @else
+                                    <span class="mt-0.5 block text-sm font-bold text-info-600 dark:text-info-400">R$ {{ $shop['monthly_price'] }}</span>
+                                @endif
+                            </div>
+
+                            <div class="col-span-2 border-t border-gray-200/80 pt-2 dark:border-white/10">
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Proprietário</span>
+                                <div class="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-2">
+                                    <span class="font-medium text-gray-950 dark:text-white">{{ $shop['owner_name'] }}</span>
+                                    <span class="truncate text-[11px] text-gray-500 dark:text-gray-400">{{ $shop['owner_email'] }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <x-filament::button
+                                size="xs"
+                                color="warning"
+                                outlined
+                                class="w-full justify-center"
+                                wire:click="openDueDateModal({{ $shop['id'] }})"
+                            >
+                                📅 Data
+                            </x-filament::button>
+
+                            <x-filament::button
+                                size="xs"
+                                color="success"
+                                outlined
+                                class="w-full justify-center"
+                                wire:click="renew30({{ $shop['id'] }})"
+                                wire:confirm="Deseja renovar a licença de '{{ $shop['name'] }}' por mais 30 dias?"
+                            >
+                                +30 Dias
+                            </x-filament::button>
+
+                            @if($shop['is_suspended'])
+                                <x-filament::button
+                                    size="xs"
+                                    color="success"
+                                    class="w-full justify-center"
+                                    wire:click="toggleStatus({{ $shop['id'] }})"
+                                    wire:confirm="Deseja REATIVAR o acesso de '{{ $shop['name'] }}'?"
+                                >
+                                    Reativar
+                                </x-filament::button>
+                            @else
+                                <x-filament::button
+                                    size="xs"
+                                    color="danger"
+                                    outlined
+                                    class="w-full justify-center"
+                                    wire:click="toggleStatus({{ $shop['id'] }})"
+                                    wire:confirm="Atenção: Deseja SUSPENDER '{{ $shop['name'] }}'? O acesso dos lojistas será bloqueado."
+                                >
+                                    Suspender
+                                </x-filament::button>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="px-6 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                        Nenhuma barbearia cadastrada no momento.
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- TABELA DESKTOP (>= lg) --}}
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/5">
                     <thead class="bg-gray-50 dark:bg-white/5">
                         <tr>
@@ -193,8 +318,8 @@
 
         {{-- MODAL DE AJUSTE DIRETO DE VENCIMENTO --}}
         @if($editingBarbershopId)
-            <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/60 p-4 backdrop-blur-sm">
-                <div class="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10">
+            <div class="fixed inset-0 z-50 flex items-end justify-center bg-gray-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+                <div class="flex w-full max-w-md flex-col gap-5 rounded-t-2xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10 sm:rounded-2xl sm:p-6">
                     <div>
                         <span class="text-xs font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400">Acordo de Pagamento</span>
                         <h3 class="mt-1 text-lg font-bold text-gray-950 dark:text-white">Alterar Vencimento: {{ $editingBarbershopName }}</h3>
