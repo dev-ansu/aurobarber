@@ -170,6 +170,7 @@ test('SEC-09: client portal OTP does not send WhatsApp to unknown phone numbers 
         'name' => 'Barbearia OTP Guard',
         'slug' => 'barbearia-otp-guard',
         'is_active' => true,
+        'has_unrestricted_access' => true,
         'whatsapp_instance_name' => 'barber_otp_guard',
         'whatsapp_status' => 'open',
     ]);

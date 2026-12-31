@@ -146,6 +146,7 @@ it('authenticates client via WhatsApp OTP, displays appointments and loyalty, an
         'slug' => 'barbearia-otp',
         'is_active' => true,
         'license_status' => 'active',
+        'has_unrestricted_access' => true,
         'whatsapp_status' => 'open',
         'whatsapp_instance_name' => 'aurobarber_otp',
         'loyalty_enabled' => true,

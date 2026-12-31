@@ -88,7 +88,7 @@ class WaitlistPage extends Page
         }
 
         $dateBr = $entry->desired_date?->format('d/m/Y') ?? '';
-        $bookingUrl = url("/{$tenant->slug}");
+        $bookingUrl = $tenant->publicUrl();
         $message = "✂️ Olá, *{$entry->client_name}*!\n\n"
             ."Surgiu uma vaga na *{$tenant->name}* para o dia *{$dateBr}*!\n"
             ."Garanta seu horário agora mesmo pelo link:\n{$bookingUrl}";

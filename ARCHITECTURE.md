@@ -20,7 +20,7 @@ Em produção (PostgreSQL), o sistema opera com **uma única conexão `pgsql`** 
 ### Classificação dos Models
 
 - **Schema `public` (`UsesPublicSchema` → `public.<tabela>`):**
-  `Barbershop`, `User`, `Role`, `Permission`, `SecurityEvent`, `UserTrustedDevice`, `LandingLead`, `Page`, `SaasPlan`, `SaasSetting`, `SaasBillingSetting`, `SaasBackupSetting`, `SaasPaymentSubmission`, `SaasPaymentReceipt`, `SaasPlanChangeRequest`, `SaasRestoreTestRun`, `SecurityAccessRule`.
+  `Barbershop`, `BarbershopModule`, `User`, `Role`, `Permission`, `SecurityEvent`, `UserTrustedDevice`, `LandingLead`, `Page`, `SaasModule`, `SaasPlan`, `SaasSetting`, `SaasBillingSetting`, `SaasBackupSetting`, `SaasPaymentSubmission`, `SaasPaymentReceipt`, `SaasPlanChangeRequest`, `SaasRestoreTestRun`, `SecurityAccessRule`.
 - **Schema do tenant (`UsesTenantSchema` → tabela não qualificada via `search_path`):**
   `Appointment`, `BarbershopClient`, `CashMovement`, `ClubPlan`, `ClientSubscription`, `CommissionPayout`, `FinancialType`, `Payable`, `Product`, `ProductSale`, `Professional`, `Service`, `WaitlistEntry`.
 

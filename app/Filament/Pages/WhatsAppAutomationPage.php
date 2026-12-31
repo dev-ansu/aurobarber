@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Models\Barbershop;
+use App\Models\SaasModule;
 use App\Services\EvolutionApiService;
+use App\Services\WhatsAppEntitlementService;
 use BackedEnum;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -223,6 +225,27 @@ class WhatsAppAutomationPage extends Page implements HasForms
         return (bool) $this->barbershop?->canUseWhatsAppAutomation();
     }
 
+    /** @return array<string, mixed> */
+    public function getEntitlementProperty(): array
+    {
+        if (! $this->barbershop) {
+            return [
+                'allowed' => false,
+                'source' => 'not_entitled',
+                'reason' => 'Barbearia não encontrada.',
+                'expires_at' => null,
+                'module_record' => null,
+            ];
+        }
+
+        return $this->barbershop->whatsappEntitlement();
+    }
+
+    public function getWhatsAppModulePriceProperty(): float
+    {
+        return (float) (SaasModule::whatsapp()?->monthly_price ?? 29.90);
+    }
+
     public function getIsDemoBarbershopProperty(): bool
     {
         return (bool) $this->barbershop?->isDemo();
@@ -244,12 +267,8 @@ class WhatsAppAutomationPage extends Page implements HasForms
         }
 
         if (! $shop || ! $shop->canUseWhatsAppAutomation()) {
-            Notification::make()
-                ->title('Recurso indisponível no plano atual')
-                ->warning()
-                ->send();
-
-            return;
+            app(WhatsAppEntitlementService::class)->recordBypassAttempt('whatsapp_page_connect', $shop);
+            abort(403, 'Módulo WhatsApp não contratado ou indisponível para esta barbearia.');
         }
 
         $evolution = app(EvolutionApiService::class);
@@ -306,6 +325,11 @@ class WhatsAppAutomationPage extends Page implements HasForms
                 ->send();
 
             return;
+        }
+
+        if (! $shop->canUseWhatsAppAutomation()) {
+            app(WhatsAppEntitlementService::class)->recordBypassAttempt('whatsapp_page_refresh_status', $shop);
+            abort(403, 'Módulo WhatsApp não contratado ou indisponível para esta barbearia.');
         }
 
         $instanceName = $shop->whatsappInstanceName();
@@ -378,13 +402,8 @@ class WhatsAppAutomationPage extends Page implements HasForms
         }
 
         if (! $shop || ! $shop->canUseWhatsAppAutomation()) {
-            Notification::make()
-                ->title('Recurso indisponível no plano atual')
-                ->body('A automação via WhatsApp está disponível a partir do plano Semestral Pro.')
-                ->warning()
-                ->send();
-
-            return;
+            app(WhatsAppEntitlementService::class)->recordBypassAttempt('whatsapp_page_send_test', $shop);
+            abort(403, 'Módulo WhatsApp não contratado ou indisponível para esta barbearia.');
         }
 
         if (! $shop->isWhatsAppConnected()) {
@@ -429,6 +448,11 @@ class WhatsAppAutomationPage extends Page implements HasForms
         $shop = $this->barbershop;
         if (! $shop) {
             return;
+        }
+
+        if (! $shop->isDemo() && ! $shop->canUseWhatsAppAutomation()) {
+            app(WhatsAppEntitlementService::class)->recordBypassAttempt('whatsapp_page_save_settings', $shop);
+            abort(403, 'Módulo WhatsApp não contratado ou indisponível para esta barbearia.');
         }
 
         $state = $this->form->getState();

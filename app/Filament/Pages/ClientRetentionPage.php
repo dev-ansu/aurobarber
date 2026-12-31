@@ -9,6 +9,7 @@ use App\Models\BarbershopClient;
 use App\Services\EvolutionApiService;
 use App\Services\SensitiveClientData;
 use App\Services\SensitiveClientDataAccess;
+use App\Services\WhatsAppEntitlementService;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -111,9 +112,10 @@ class ClientRetentionPage extends Page
         }
 
         if (! $shop || ! $shop->canUseWhatsAppAutomation()) {
+            app(WhatsAppEntitlementService::class)->recordBypassAttempt('client_retention_send_whatsapp', $shop);
             Notification::make()
-                ->title('Automação WhatsApp disponível a partir do Semestral Pro')
-                ->body('Faça upgrade em Planos de licenciamento para liberar disparos automáticos via WhatsApp.')
+                ->title('Módulo WhatsApp não ativo')
+                ->body('O módulo de WhatsApp é incluso no Plano Pro e pode ser contratado à parte nos demais planos.')
                 ->warning()
                 ->send();
 

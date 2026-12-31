@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Barbershop;
+use App\Models\BarbershopModule;
 use App\Models\Professional;
 use App\Models\SaasPlan;
 use App\Models\Service;
@@ -118,6 +119,14 @@ class TrialProvisioningService
             ]);
 
             app(TenantRoleService::class)->assignRoleForBarbershop($owner, $barbershop, 'barbershop_owner');
+
+            app(WhatsAppEntitlementService::class)->grantAddon(
+                barbershop: $barbershop,
+                expiresAt: $barbershop->license_expires_at,
+                source: BarbershopModule::SOURCE_TRIAL,
+                notes: 'Módulo WhatsApp liberado automaticamente durante o período de teste grátis.',
+                priceSnapshot: 0.00,
+            );
 
             return [$owner, $barbershop];
         });

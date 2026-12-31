@@ -11,6 +11,7 @@ use App\Models\ClientSubscription;
 use App\Models\ClubPlan;
 use App\Models\Service;
 use App\Services\EvolutionApiService;
+use App\Services\WhatsAppEntitlementService;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -407,9 +408,10 @@ class ClubManagementPage extends Page
         }
 
         if (! $shop->canUseWhatsAppAutomation()) {
+            app(WhatsAppEntitlementService::class)->recordBypassAttempt('club_management_send_reminder', $shop);
             Notification::make()
-                ->title('Automação WhatsApp disponível a partir do Semestral Pro')
-                ->body('Faça upgrade em Planos de licenciamento para enviar lembretes automáticos via WhatsApp.')
+                ->title('Módulo WhatsApp não ativo')
+                ->body('O módulo de WhatsApp é incluso no Plano Pro e pode ser contratado à parte nos demais planos.')
                 ->warning()
                 ->send();
 

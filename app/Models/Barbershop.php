@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\UsesPublicSchema;
+use App\Services\WhatsAppEntitlementService;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -537,6 +539,11 @@ class Barbershop extends Model
         return $this->hasMany(SaasPlanChangeRequest::class, 'barbershop_id');
     }
 
+    public function modules(): HasMany
+    {
+        return $this->hasMany(BarbershopModule::class, 'barbershop_id');
+    }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(Barbershop::class, 'parent_id');
@@ -658,26 +665,26 @@ class Barbershop extends Model
 
     public function canSendRealWhatsApp(): bool
     {
-        if ($this->isDemo()) {
-            return false;
-        }
-
         return $this->canUseWhatsAppAutomation();
     }
 
     public function canUseWhatsAppAutomation(): bool
     {
-        if ((bool) $this->has_unrestricted_access) {
-            return true;
-        }
+        return app(WhatsAppEntitlementService::class)->canUse($this);
+    }
 
-        if ($this->saas_plan_id === null) {
-            return true;
-        }
-
-        $plan = $this->relationLoaded('saasPlan') ? $this->saasPlan : $this->saasPlan()->first();
-
-        return $plan ? (bool) ($plan->whatsapp_enabled ?? true) : true;
+    /**
+     * @return array{
+     *     allowed: bool,
+     *     source: string,
+     *     reason: string,
+     *     expires_at: ?CarbonInterface,
+     *     module_record: ?BarbershopModule
+     * }
+     */
+    public function whatsappEntitlement(): array
+    {
+        return app(WhatsAppEntitlementService::class)->evaluate($this);
     }
 
     public function isWhatsAppConnected(): bool

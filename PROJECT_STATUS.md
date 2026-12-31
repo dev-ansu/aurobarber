@@ -1,15 +1,21 @@
 # Status do Projeto — AuroBarber
 
-Última atualização: **2026-12-29**
+Última atualização: **2026-12-31**
 
 ## Estado Geral
 
 - **Aplicação:** operacional em produção na `aurosoft-vps` (`/var/www/aurobarber`, PostgreSQL multi-schema).
-- **Suíte de testes automatizados:** 100% verde (198 testes Pest, 1.300+ asserções) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
+- **Suíte de testes automatizados:** 100% verde (205+ testes Pest) em SQLite + job dedicado de multi-tenancy PostgreSQL 16 + job `security-audit` (`composer audit` / `npm audit`) configurados no GitHub Actions (`.github/workflows/quality.yml`).
 
 ---
 
 ## Entregas Recentes Concluídas
+
+- **Módulo WhatsApp Separado (Add-on) & Validação Rigorosa Anti-Bypass (`SaasModule`, `BarbershopModule`, `WhatsAppEntitlementService`):**
+  - Criadas tabelas globais `public.saas_modules` (seed inicial `whatsapp` a R\$ 29,90/mês) e `public.barbershop_modules`, com models `App\Models\SaasModule` e `App\Models\BarbershopModule` (`UsesPublicSchema`), sem sobrescrever planos de produção.
+  - Criado serviço central **fail-closed** `App\Services\WhatsAppEntitlementService` validando licença ativa, inclusão padrão via `SaasPlan.whatsapp_enabled` (ex.: Plano Pro), contratação avulsa (`barbershop_modules`), liberação no período de teste grátis (`TrialProvisioningService`), revogação explícita e bloqueio de demo.
+  - Blindagem em profundidade contra bypass: barreira final na `EvolutionApiService` (`isInstanceEntitled()` em `createOrConnectInstance`, `connectInstance`, `fetchConnectionState` e `sendText`, preservando a instância do sistema), proteção server-side (`403` + `SecurityEvent`) em todas as actions Livewire da `WhatsAppAutomationPage`, paywall dedicado na UI do tenant, ação **Módulo WhatsApp** no Painel SaaS Master (`BarbershopResource`) e sincronização/desconexão automática de módulos expirados em `CheckWhatsAppInstancesHealthCommand`.
+  - Adicionada suíte dedicada `tests/Feature/Aurobarber/WhatsAppModuleEntitlementTest.php`.
 
 - **Painel SaaS Master 100% Mobile-First + Radar de Conversão + Alertas WhatsApp + Cupons (`SaasCoupon`):**
   - Restringido o `position: sticky` da coluna de ações das tabelas Filament apenas para desktop (`@media (min-width: 1024px)`) em `resources/css/filament/admin/theme.css`, corrigindo a sobreposição que ocultava dados no PWA mobile.

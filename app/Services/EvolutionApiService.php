@@ -62,6 +62,20 @@ class EvolutionApiService
         return $normalized === strtolower(Barbershop::demoInstanceName());
     }
 
+    public function isInstanceEntitled(string $instanceName): bool
+    {
+        $entitlement = app(WhatsAppEntitlementService::class);
+        $allowed = $entitlement->canUseByInstanceName($instanceName, $this->resolveSystemInstance());
+
+        if (! $allowed) {
+            $entitlement->recordBypassAttempt('evolution_api_blocked', null, [
+                'instance' => $instanceName,
+            ]);
+        }
+
+        return $allowed;
+    }
+
     /**
      * Cria ou reconecta a instância na Evolution API v2 e retorna o QR Code (base64) ou status atual.
      *
@@ -76,6 +90,16 @@ class EvolutionApiService
                 'qrcode' => null,
                 'pairing_code' => null,
                 'message' => 'Modo Demonstração: a conexão real de WhatsApp está desativada neste ambiente.',
+            ];
+        }
+
+        if (! $this->isInstanceEntitled($instanceName)) {
+            return [
+                'ok' => false,
+                'state' => 'disconnected',
+                'qrcode' => null,
+                'pairing_code' => null,
+                'message' => 'Módulo WhatsApp não contratado ou indisponível para esta barbearia.',
             ];
         }
 
@@ -170,6 +194,16 @@ class EvolutionApiService
             ];
         }
 
+        if (! $this->isInstanceEntitled($instanceName)) {
+            return [
+                'ok' => false,
+                'state' => 'disconnected',
+                'qrcode' => null,
+                'pairing_code' => null,
+                'message' => 'Módulo WhatsApp não contratado ou indisponível para esta barbearia.',
+            ];
+        }
+
         if (! $this->isConfigured()) {
             return [
                 'ok' => false,
@@ -225,7 +259,7 @@ class EvolutionApiService
      */
     public function fetchConnectionState(string $instanceName): string
     {
-        if ($this->isBlockedDemoInstance($instanceName) || ! $this->isConfigured()) {
+        if ($this->isBlockedDemoInstance($instanceName) || ! $this->isConfigured() || ! $this->isInstanceEntitled($instanceName)) {
             return 'disconnected';
         }
 
@@ -283,6 +317,13 @@ class EvolutionApiService
             return [
                 'ok' => false,
                 'message' => 'Modo Demonstração: disparos reais de WhatsApp estão desativados neste ambiente.',
+            ];
+        }
+
+        if (! $this->isInstanceEntitled($instanceName)) {
+            return [
+                'ok' => false,
+                'message' => 'Módulo WhatsApp não contratado ou indisponível para esta barbearia.',
             ];
         }
 

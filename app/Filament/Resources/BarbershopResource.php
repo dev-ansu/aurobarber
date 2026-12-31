@@ -4,10 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\BarbershopResource\Pages;
 use App\Models\Barbershop;
+use App\Models\BarbershopModule;
 use App\Models\SaasPlan;
 use App\Models\User;
+use App\Services\EvolutionApiService;
 use App\Services\LocalBackupManager;
 use App\Services\TenantService;
+use App\Services\WhatsAppEntitlementService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -640,6 +643,87 @@ class BarbershopResource extends Resource
                             Notification::make()
                                 ->title('Vencimento atualizado!')
                                 ->body("Novo vencimento de {$record->name}: {$record->license_expires_at->format('d/m/Y')}")
+                                ->success()
+                                ->send();
+                        }),
+
+                    Action::make('manage_whatsapp_module')
+                        ->label('Módulo WhatsApp')
+                        ->icon('heroicon-m-chat-bubble-left-right')
+                        ->color('success')
+                        ->visible(fn (Barbershop $record): bool => ! $record->trashed() && ! $record->isDemo())
+                        ->modalHeading(fn (Barbershop $record): string => "Módulo WhatsApp — {$record->name}")
+                        ->modalDescription(function (Barbershop $record): string {
+                            $ent = $record->whatsappEntitlement();
+
+                            return $ent['allowed']
+                                ? "Status atual: ATIVO ({$ent['reason']})."
+                                : "Status atual: BLOQUEADO ({$ent['reason']}).";
+                        })
+                        ->form([
+                            Forms\Components\Select::make('action_type')
+                                ->label('Ação')
+                                ->options([
+                                    'grant' => 'Ativar / Renovar Módulo WhatsApp à parte',
+                                    'revoke' => 'Revogar / Bloquear Módulo WhatsApp',
+                                ])
+                                ->default('grant')
+                                ->required()
+                                ->live(),
+                            Forms\Components\DatePicker::make('expires_at')
+                                ->label('Válido até (opcional — vazio = sem expiração)')
+                                ->native(false)
+                                ->displayFormat('d/m/Y')
+                                ->default(fn (): string => now()->addDays(30)->toDateString())
+                                ->visible(fn ($get): bool => $get('action_type') === 'grant'),
+                            Forms\Components\Textarea::make('notes')
+                                ->label('Observação / Motivo')
+                                ->rows(2)
+                                ->maxLength(500),
+                        ])
+                        ->action(function (Barbershop $record, array $data): void {
+                            abort_unless(auth()->user() instanceof User && auth()->user()->role === 'master_admin', 403);
+
+                            $service = app(WhatsAppEntitlementService::class);
+
+                            if (($data['action_type'] ?? 'grant') === 'revoke') {
+                                $service->revokeAddon($record, auth()->id(), $data['notes'] ?? 'Revogado via Painel SaaS');
+
+                                if ($record->whatsapp_status === 'open' && ! empty($record->whatsapp_instance_name)) {
+                                    app(EvolutionApiService::class)->logoutInstance($record->whatsapp_instance_name);
+                                }
+
+                                $record->forceFill([
+                                    'whatsapp_status' => 'disconnected',
+                                    'whatsapp_connected_at' => null,
+                                ])->saveQuietly();
+
+                                Notification::make()
+                                    ->title('Módulo WhatsApp revogado!')
+                                    ->body("O acesso ao WhatsApp de {$record->name} foi bloqueado e a instância desconectada.")
+                                    ->warning()
+                                    ->send();
+
+                                return;
+                            }
+
+                            $expiresAt = ! empty($data['expires_at'])
+                                ? Carbon::parse($data['expires_at'])->endOfDay()
+                                : null;
+
+                            $service->grantAddon(
+                                barbershop: $record,
+                                expiresAt: $expiresAt,
+                                source: BarbershopModule::SOURCE_ADDON_PAID,
+                                grantedByUserId: auth()->id(),
+                                notes: $data['notes'] ?? 'Ativado via Painel SaaS',
+                            );
+
+                            Notification::make()
+                                ->title('Módulo WhatsApp ativado!')
+                                ->body($expiresAt
+                                    ? "Módulo liberado para {$record->name} até {$expiresAt->format('d/m/Y')}."
+                                    : "Módulo liberado para {$record->name} sem data de expiração.")
                                 ->success()
                                 ->send();
                         }),

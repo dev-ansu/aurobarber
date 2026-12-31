@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Models\Barbershop;
 use App\Services\EvolutionApiService;
 use App\Services\SaasMasterAlertService;
+use App\Services\WhatsAppEntitlementService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -17,8 +18,13 @@ class CheckWhatsAppInstancesHealthCommand extends Command
 
     protected $description = 'Verifica o estado de conexão das instâncias WhatsApp ativas e sinaliza desconexões no painel';
 
-    public function handle(EvolutionApiService $evolution): int
+    public function handle(EvolutionApiService $evolution, WhatsAppEntitlementService $entitlement): int
     {
+        $syncStats = $entitlement->syncExpiredModulesAndDisconnect($evolution);
+        if ($syncStats['expired_marked'] > 0 || $syncStats['disconnected'] > 0) {
+            $this->line("Módulos expirados: {$syncStats['expired_marked']} | Instâncias revogadas desconectadas: {$syncStats['disconnected']}.");
+        }
+
         if (! $evolution->isConfigured()) {
             $this->line('Evolution API não configurada. Verificação ignorada.');
 
