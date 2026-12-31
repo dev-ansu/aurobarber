@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Barbershop;
+use App\Models\SecurityEvent;
 use App\Models\User;
 use App\Services\TenantService;
 use App\Services\TenantSsoService;
@@ -53,11 +54,13 @@ class TenantSwitchSsoController extends Controller
     public function consume(Request $request, string $token, TenantSsoService $ssoService, TenantService $tenantService): RedirectResponse
     {
         if (! $request->hasValidRelativeSignature()) {
+            $this->logSsoSecurityEvent($request, 'sso_invalid_signature');
             abort(403, 'Link de acesso expirado ou inválido.');
         }
 
         $payload = $ssoService->consumeToken($token);
         if (! $payload) {
+            $this->logSsoSecurityEvent($request, 'sso_token_replayed_or_expired');
             abort(403, 'Link de acesso já utilizado ou expirado.');
         }
 
@@ -70,6 +73,7 @@ class TenantSwitchSsoController extends Controller
             ->first();
 
         if (! $user || ! $user->is_active || ! $target || ! $user->canAccessTenant($target)) {
+            $this->logSsoSecurityEvent($request, 'sso_unauthorized_target', $user?->id, $target?->id);
             abort(403, 'Acesso não autorizado para esta unidade.');
         }
 
@@ -77,6 +81,7 @@ class TenantSwitchSsoController extends Controller
         $currentHost = strtolower(trim(explode(':', $request->getHost())[0]));
         $hostTenant = $tenantService->resolveTenantFromHost($currentHost);
         if ($hostTenant instanceof Barbershop && $hostTenant->getKey() !== $target->getKey()) {
+            $this->logSsoSecurityEvent($request, 'sso_host_mismatch', $user->id, $target->id);
             abort(403, 'Domínio incompatível com a unidade de destino.');
         }
 
@@ -90,5 +95,25 @@ class TenantSwitchSsoController extends Controller
         $request->session()->forget('url.intended');
 
         return redirect()->to($target->panelUrl((string) ($payload['path'] ?? '')));
+    }
+
+    private function logSsoSecurityEvent(Request $request, string $eventType, ?int $userId = null, ?int $barbershopId = null): void
+    {
+        try {
+            SecurityEvent::query()->create([
+                'user_id' => $userId,
+                'barbershop_id' => $barbershopId,
+                'event_type' => $eventType,
+                'severity' => 'high',
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 255),
+                'metadata' => [
+                    'host' => $request->getHost(),
+                    'path' => $request->path(),
+                ],
+            ]);
+        } catch (\Throwable) {
+            // Não impede o bloqueio HTTP 403 se o log falhar
+        }
     }
 }

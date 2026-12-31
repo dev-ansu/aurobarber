@@ -121,12 +121,12 @@
 
     <div x-data="bookingApp('{{ $barbershop->slug }}', {{ Js::from($catalogServices) }}, {{ Js::from($catalogProducts) }}, {{ Js::from($portalClient) }})">
         {{-- CONTEÚDO PRINCIPAL EM 2 COLUNAS (IDENTIDADE AUROBARBER) --}}
-        <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8 w-full">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <main class="max-w-6xl mx-auto px-3.5 py-4 sm:px-4 sm:py-8 w-full">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
                 {{-- COLUNA PRINCIPAL (ESQUERDA — 8 COLS) --}}
                 <div class="lg:col-span-8 min-w-0">
                     {{-- CABEÇALHO + BANNER HERO DA BARBEARIA --}}
-                    <div class="mb-5 overflow-hidden rounded-3xl border border-slate-800/90 bg-slate-900/70 shadow-xl sm:mb-6">
+                    <div class="mb-4 overflow-hidden rounded-3xl border border-slate-800/90 bg-slate-900/70 shadow-xl sm:mb-6">
                         <div class="relative overflow-hidden p-4 sm:p-7"
                              @if ($resolvedBannerUrl)
                                  style="background-image: linear-gradient(to bottom, rgba(2, 6, 23, 0.58), rgba(2, 6, 23, 0.96)), url('{{ $resolvedBannerUrl }}'); background-size: cover; background-position: center;"
@@ -273,6 +273,16 @@
                                         <span class="rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">{{ $ratingCount }}</span>
                                     </button>
                                 @endif
+
+                                {{-- Atalho rápido para Informações/Horários no mobile --}}
+                                <button
+                                    type="button"
+                                    @click="document.getElementById('barbershop-info-sidebar')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+                                    class="border-b-2 border-transparent px-3 py-3.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5 cursor-pointer lg:hidden"
+                                >
+                                    <span>ℹ️</span>
+                                    <span>Horários &amp; Info</span>
+                                </button>
                             </nav>
                         </div>
                     </div>
@@ -303,16 +313,16 @@
                                             x-model="serviceSearch"
                                             @input="visibleLimit = 6"
                                             placeholder="Buscar serviço (ex: degradê, barba, combo...)"
-                                            class="w-full rounded-2xl border border-slate-800 bg-slate-900/80 pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition"
+                                            class="w-full rounded-2xl border border-slate-800 bg-slate-900/80 pl-10 pr-4 py-2.5 text-base sm:text-sm text-white placeholder-slate-500 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition"
                                         />
                                     </div>
-                                    <div class="flex items-center gap-1.5 shrink-0">
+                                    <div class="grid grid-cols-3 gap-1.5 sm:flex sm:items-center shrink-0">
                                         <span class="text-[11px] text-slate-500 mr-1 hidden sm:inline">Ordenar:</span>
                                         <button
                                             type="button"
                                             @click="serviceSort = 'default'"
                                             :class="serviceSort === 'default' ? 'border-brand bg-brand/15 text-brand font-bold' : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'"
-                                            class="rounded-xl border px-3 py-2 text-xs transition cursor-pointer"
+                                            class="rounded-xl border px-3 py-2 text-xs text-center transition cursor-pointer"
                                         >
                                             Padrão
                                         </button>
@@ -320,7 +330,7 @@
                                             type="button"
                                             @click="serviceSort = 'name'"
                                             :class="serviceSort === 'name' ? 'border-brand bg-brand/15 text-brand font-bold' : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'"
-                                            class="rounded-xl border px-3 py-2 text-xs transition cursor-pointer"
+                                            class="rounded-xl border px-3 py-2 text-xs text-center transition cursor-pointer"
                                         >
                                             Nome
                                         </button>
@@ -328,7 +338,7 @@
                                             type="button"
                                             @click="serviceSort = 'price'"
                                             :class="serviceSort === 'price' ? 'border-brand bg-brand/15 text-brand font-bold' : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'"
-                                            class="rounded-xl border px-3 py-2 text-xs transition cursor-pointer"
+                                            class="rounded-xl border px-3 py-2 text-xs text-center transition cursor-pointer"
                                         >
                                             Valor
                                         </button>
@@ -336,12 +346,12 @@
                                 </div>
 
                                 @if ($availableCategories->count() > 1)
-                                    <div class="flex flex-wrap items-center gap-2">
+                                    <div class="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0">
                                         <button
                                             type="button"
                                             @click="serviceCategory = 'all'; visibleLimit = 6"
                                             :class="serviceCategory === 'all' ? 'bg-brand text-slate-950 font-black border-brand' : 'bg-slate-900/70 text-slate-300 border-slate-800 hover:border-slate-700'"
-                                            class="rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer"
+                                            class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer"
                                         >
                                             Todos ({{ $catalogServices->count() }})
                                         </button>
@@ -350,7 +360,7 @@
                                                 type="button"
                                                 @click="serviceCategory = '{{ $cat['key'] }}'; visibleLimit = 6"
                                                 :class="serviceCategory === '{{ $cat['key'] }}' ? 'bg-brand text-slate-950 font-black border-brand' : 'bg-slate-900/70 text-slate-300 border-slate-800 hover:border-slate-700'"
-                                                class="rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer"
+                                                class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs transition cursor-pointer"
                                             >
                                                 {{ $cat['label'] }}
                                             </button>
@@ -729,7 +739,7 @@
                 </div>
 
                 {{-- SIDEBAR LATERAL STICKY (DIREITA — 4 COLS NO DESKTOP) --}}
-                <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+                <aside id="barbershop-info-sidebar" class="scroll-mt-20 lg:col-span-4 lg:sticky lg:top-24 space-y-4">
                     <div class="rounded-3xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6 space-y-6 shadow-xl">
                         {{-- LOCALIZAÇÃO --}}
                         @if ($barbershop->address || $barbershop->city)

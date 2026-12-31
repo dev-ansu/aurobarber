@@ -11,7 +11,7 @@
         <x-barbershop-header :barbershop="$barbershop" />
     </x-slot:topBar>
 
-    <main class="max-w-4xl mx-auto px-4 py-8 w-full space-y-6"
+    <main class="max-w-4xl mx-auto px-3.5 py-5 sm:px-4 sm:py-8 w-full space-y-5 sm:space-y-6"
           x-data="{
               recentLocal: [],
               init() {
@@ -109,14 +109,14 @@
                             <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
                                 👑 Assinatura Ativa
                             </span>
-                            <h3 class="text-lg font-black text-white mt-2">{{ $activeSubscription->clubPlan?->name ?? 'Clube de Assinatura' }}</h3>
+                            <h3 class="text-lg font-black text-white mt-2">{{ $activeSubscription->plan?->name ?? 'Clube de Assinatura' }}</h3>
                             <p class="text-xs text-slate-300 mt-1">
-                                Válido até <strong class="text-white">{{ $activeSubscription->ends_at?->format('d/m/Y') }}</strong>
+                                Válido até <strong class="text-white">{{ $activeSubscription->expires_at?->format('d/m/Y') }}</strong>
                             </p>
                         </div>
                         <div class="text-xs text-slate-400">
-                            @if ($activeSubscription->clubPlan?->monthly_limit)
-                                Usos neste ciclo: <strong class="text-brand">{{ (int) $activeSubscription->uses_in_current_cycle }} / {{ (int) $activeSubscription->clubPlan->monthly_limit }}</strong>
+                            @if ($activeSubscription->plan?->monthly_limit)
+                                Usos neste ciclo: <strong class="text-brand">{{ $activeSubscription->usedVisitsInCurrentCycle() }} / {{ (int) $activeSubscription->plan->monthly_limit }}</strong>
                             @else
                                 Uso <strong class="text-emerald-300">ilimitado</strong> nos serviços inclusos.
                             @endif

@@ -68,9 +68,9 @@ class ClientPortalController extends Controller
                         ->where('barbershop_id', $barbershop->id)
                         ->where('barbershop_client_id', $clientProfile->id)
                         ->where('status', 'active')
-                        ->whereDate('ends_at', '>=', now()->toDateString())
-                        ->with('clubPlan')
-                        ->latest('ends_at')
+                        ->whereDate('expires_at', '>=', now()->toDateString())
+                        ->with('plan')
+                        ->latest('expires_at')
                         ->first();
                 } catch (\Throwable) {
                     $activeSubscription = null;

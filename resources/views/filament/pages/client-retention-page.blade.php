@@ -7,19 +7,19 @@
     @endphp
 
     <div x-data="{ activeTab: @entangle('activeTab') }" class="space-y-6">
-        {{-- Navegação em Abas (Design System AuroBarber) --}}
-        <div class="flex flex-wrap border-b border-gray-200 dark:border-gray-800">
+        {{-- Navegação em Abas (Design System AuroBarber — Mobile-First deslizável) --}}
+        <div class="auro-no-scrollbar -mx-1 flex items-center overflow-x-auto border-b border-gray-200 px-1 dark:border-gray-800 sm:mx-0 sm:px-0">
             <button
                 type="button"
                 x-on:click="activeTab = 'sumidos'"
                 :class="activeTab === 'sumidos'
                     ? 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400'
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-                class="flex cursor-pointer items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition"
+                class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
             >
-                <x-filament::icon icon="heroicon-m-clock" class="h-5 w-5" />
+                <x-filament::icon icon="heroicon-m-clock" class="h-4 w-4 sm:h-5 sm:w-5" />
                 <span>Clientes Sumidos</span>
-                <span class="rounded-full bg-warning-100 px-2 py-0.5 text-xs font-bold text-warning-700 dark:bg-warning-950 dark:text-warning-300">
+                <span class="rounded-full bg-warning-100 px-2 py-0.5 text-[11px] font-bold text-warning-700 dark:bg-warning-950 dark:text-warning-300">
                     {{ $inactiveClients->count() }}
                 </span>
             </button>
@@ -30,11 +30,11 @@
                 :class="activeTab === 'aniversariantes'
                     ? 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400'
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-                class="flex cursor-pointer items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition"
+                class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
             >
-                <x-filament::icon icon="heroicon-m-cake" class="h-5 w-5" />
-                <span>Aniversariantes (próximos 7 dias)</span>
-                <span class="rounded-full bg-success-100 px-2 py-0.5 text-xs font-bold text-success-700 dark:bg-success-950 dark:text-success-300">
+                <x-filament::icon icon="heroicon-m-cake" class="h-4 w-4 sm:h-5 sm:w-5" />
+                <span>Aniversariantes (7d)</span>
+                <span class="rounded-full bg-success-100 px-2 py-0.5 text-[11px] font-bold text-success-700 dark:bg-success-950 dark:text-success-300">
                     {{ $birthdays->count() }}
                 </span>
             </button>
@@ -52,7 +52,7 @@
                     <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Sem visita há pelo menos:</label>
                     <select
                         wire:model.live="inactiveDays"
-                        class="fi-input block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-white/10 dark:bg-gray-900 dark:text-white"
+                        class="fi-input block h-10 w-full rounded-xl border border-gray-300 bg-white px-3 text-base text-gray-900 dark:border-white/10 dark:bg-gray-900 dark:text-white sm:h-9 sm:rounded-lg sm:text-sm"
                     >
                         <option value="15">15 dias</option>
                         <option value="20">20 dias</option>

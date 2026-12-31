@@ -11,6 +11,20 @@
 
 ## Entregas Recentes Concluídas
 
+- **Auditoria de Segurança, Correção de Bugs & Polimento Mobile-First (Hardening 2026-12-31):**
+  - **Isolamento multi-tenant (`routes/web.php`):** envolvidas as 4 rotas públicas de avaliação pós-atendimento (`/{slug}/avaliar/{token}` e `/avaliar/{token}`) em `try { ... } finally { $tenantService->switchToPublic(); }`, eliminando risco de vazamento de `search_path`.
+  - **Anti-abuso e anti-DoS:** adicionados `throttle:15,1` no envio de comprovante Pix (`tenant.billing.payments.store`), `throttle:30,1` nos relatórios A4 imprimíveis, `throttle:60,1` no portal do cliente (`client.portal.index`), limite máximo de 366 dias na projeção do `CashFlowForecast` e `abort_unless(static::canAccess(), 403)` nos métodos Livewire de `CashFlowForecast` e `ReportsPage`.
+  - **Cabeçalhos HTTP e Auditoria SSO:** adicionados `X-Permitted-Cross-Domain-Policies: none` e `Cross-Origin-Opener-Policy: same-origin-allow-popups` em `SecurityHeaders` e registro automático de `SecurityEvent` em falhas/replays/trocas de host no `TenantSwitchSsoController`.
+  - **Bugs corrigidos:** removida duplicação do alerta WhatsApp em `SaasSatisfactionSurveyController::submit()` e corrigida a consulta/exibição da assinatura ativa do Clube em `ClientPortalController` + `public/client-portal.blade.php` (`expires_at`, `plan` e `usedVisitsInCurrentCycle()`).
+  - **Mobile-First complementar:** abas deslizáveis sem quebra de linha e KPIs compactos em `club-management-page.blade.php` e `client-retention-page.blade.php`, cobertos por `tests/Feature/Aurobarber/SecurityHardeningAndBugfixRegressionTest.php`.
+
+- **Reformulação Mobile-First (DRE Mensal, Fluxo de Caixa, Relatórios, Contas Recebidas, Assinatura e Vitrine Pública `/{slug}`):**
+  - `monthly-dre-page.blade.php`: seletor de competência compacto em linha única no mobile, KPIs em grade `2x2` e demonstrativo estruturado em cartões hierárquicos expansíveis (`sm:hidden`, preservando tabela completa no desktop/impressão).
+  - `cash-flow-forecast.blade.php`: chips de período em faixa horizontal deslizável, datas `De`/`Até` em 2 colunas, 5 KPIs em grade `2x2` com destaque para *Saldo final estimado* e timeline diária em cartões mobile (`sm:hidden`).
+  - `reports-page.blade.php`: presets em segmented control `grid-cols-3`, abas em faixa horizontal deslizável e cartões mobile-first (`sm:hidden`) para *Ranking da Equipe*, *Serviços Mais Lucrativos* e *Clientes Ausentes*.
+  - `received-payments-page.blade.php` e `client-subscription-page.blade.php`: filtros avançados recolhíveis no mobile com contador de filtros ativos, KPIs `2x2` e histórico de comprovantes em cartões mobile (`sm:hidden`).
+  - `barbershop-public.blade.php`: hero mais compacto no mobile, atalho rápido `Horários & Info` na barra de abas rolando até a sidebar, campo de busca anti-zoom iOS (`text-base sm:text-sm`), ordenação em grade `grid-cols-3` e chips de categoria em faixa horizontal deslizável.
+
 - **Módulo WhatsApp Separado (Add-on) & Validação Rigorosa Anti-Bypass (`SaasModule`, `BarbershopModule`, `WhatsAppEntitlementService`):**
   - Criadas tabelas globais `public.saas_modules` (seed inicial `whatsapp` a R\$ 29,90/mês) e `public.barbershop_modules`, com models `App\Models\SaasModule` e `App\Models\BarbershopModule` (`UsesPublicSchema`), sem sobrescrever planos de produção.
   - Criado serviço central **fail-closed** `App\Services\WhatsAppEntitlementService` validando licença ativa, inclusão padrão via `SaasPlan.whatsapp_enabled` (ex.: Plano Pro), contratação avulsa (`barbershop_modules`), liberação no período de teste grátis (`TrialProvisioningService`), revogação explícita e bloqueio de demo.

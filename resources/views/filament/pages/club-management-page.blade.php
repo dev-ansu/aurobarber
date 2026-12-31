@@ -31,19 +31,19 @@
             </div>
         @endif
 
-        {{-- Navegação em Abas (Design System AuroBarber) --}}
-        <div class="flex flex-wrap border-b border-gray-200 dark:border-gray-800">
+        {{-- Navegação em Abas (Design System AuroBarber — Mobile-First deslizável) --}}
+        <div class="auro-no-scrollbar -mx-1 flex items-center overflow-x-auto border-b border-gray-200 px-1 dark:border-gray-800 sm:mx-0 sm:px-0">
             <button
                 type="button"
                 x-on:click="activeTab = 'assinantes'"
                 :class="activeTab === 'assinantes'
                     ? 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400'
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-                class="flex cursor-pointer items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition"
+                class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
             >
-                <x-filament::icon icon="heroicon-m-users" class="h-5 w-5" />
-                <span>Assinantes do Clube</span>
-                <span class="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
+                <x-filament::icon icon="heroicon-m-users" class="h-4 w-4 sm:h-5 sm:w-5" />
+                <span>Assinantes</span>
+                <span class="rounded-full bg-primary-100 px-2 py-0.5 text-[11px] font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
                     {{ $activeSubscriptions->count() }}
                 </span>
             </button>
@@ -54,9 +54,9 @@
                 :class="activeTab === 'novo_assinante'
                     ? 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400'
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-                class="flex cursor-pointer items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition"
+                class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
             >
-                <x-filament::icon icon="heroicon-m-user-plus" class="h-5 w-5" />
+                <x-filament::icon icon="heroicon-m-user-plus" class="h-4 w-4 sm:h-5 sm:w-5" />
                 <span>Novo Assinante</span>
             </button>
 
@@ -66,28 +66,28 @@
                 :class="activeTab === 'planos'
                     ? 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400'
                     : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-                class="flex cursor-pointer items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition"
+                class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
             >
-                <x-filament::icon icon="heroicon-m-sparkles" class="h-5 w-5" />
-                <span>Planos do Clube ({{ $plans->count() }})</span>
+                <x-filament::icon icon="heroicon-m-sparkles" class="h-4 w-4 sm:h-5 sm:w-5" />
+                <span>Planos ({{ $plans->count() }})</span>
             </button>
         </div>
 
         {{-- ABA 1: ASSINANTES --}}
-        <div x-show="activeTab === 'assinantes'" class="space-y-6">
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <x-filament::section>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Assinantes Ativos</p>
-                    <p class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">{{ $activeSubscriptions->count() }}</p>
-                </x-filament::section>
-                <x-filament::section>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Receita Mensal Recorrente</p>
-                    <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">R$ {{ number_format($mrr, 2, ',', '.') }}</p>
-                </x-filament::section>
-                <x-filament::section>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Vencendo em 7 dias</p>
-                    <p class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">{{ $expiringSoon }}</p>
-                </x-filament::section>
+        <div x-show="activeTab === 'assinantes'" class="space-y-4 sm:space-y-6">
+            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
+                <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                    <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Ativos</p>
+                    <p class="mt-1 text-xl font-black text-gray-950 dark:text-white sm:text-2xl">{{ $activeSubscriptions->count() }}</p>
+                </div>
+                <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                    <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Receita Mensal</p>
+                    <p class="mt-1 text-xl font-black text-emerald-600 dark:text-emerald-400 sm:text-2xl">R$ {{ number_format($mrr, 2, ',', '.') }}</p>
+                </div>
+                <div class="col-span-2 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:col-span-1 sm:p-5">
+                    <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Vencendo em 7 dias</p>
+                    <p class="mt-1 text-xl font-black text-amber-600 dark:text-amber-400 sm:text-2xl">{{ $expiringSoon }}</p>
+                </div>
             </div>
 
             <x-filament::section>

@@ -47,6 +47,8 @@ class CashFlowForecast extends Page
 
     public function mount(): void
     {
+        abort_unless(static::canAccess(), 403);
+
         $this->periodStart = Carbon::today()->toDateString();
         $this->periodEnd = Carbon::today()->addDays(30)->toDateString();
         $this->loadReport();
@@ -54,6 +56,8 @@ class CashFlowForecast extends Page
 
     public function loadReport(): void
     {
+        abort_unless(static::canAccess(), 403);
+
         try {
             $start = Carbon::parse($this->periodStart);
             $end = Carbon::parse($this->periodEnd);
@@ -62,6 +66,16 @@ class CashFlowForecast extends Page
                 Notification::make()
                     ->title('Período inválido')
                     ->body('A data final deve ser igual ou posterior à inicial.')
+                    ->warning()
+                    ->send();
+
+                return;
+            }
+
+            if ($start->diffInDays($end) > 366) {
+                Notification::make()
+                    ->title('Período muito extenso')
+                    ->body('Selecione um intervalo de no máximo 366 dias para gerar a projeção.')
                     ->warning()
                     ->send();
 
@@ -87,6 +101,7 @@ class CashFlowForecast extends Page
 
     public function setQuickPeriod(string $period): void
     {
+        abort_unless(static::canAccess(), 403);
         $today = Carbon::today();
 
         match ($period) {

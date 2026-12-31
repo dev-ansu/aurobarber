@@ -508,7 +508,41 @@
                     </div>
                 @else
                     <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
-                        <div class="overflow-x-auto">
+                        {{-- Cartões Mobile-First --}}
+                        <div class="divide-y divide-gray-200 dark:divide-gray-800 sm:hidden">
+                            @foreach($submissions as $item)
+                                <article class="space-y-2 p-3.5">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="truncate text-sm font-bold text-gray-900 dark:text-white">
+                                                {{ $item->saasPlan?->name ?: 'Assinatura' }}
+                                            </p>
+                                            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                                {{ $item->created_at?->format('d/m/Y H:i') }}
+                                            </p>
+                                        </div>
+                                        <span class="shrink-0 text-sm font-black text-gray-900 dark:text-white">
+                                            R$ {{ number_format((float) $item->amount, 2, ',', '.') }}
+                                        </span>
+                                    </div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        @if($item->status === 'approved')
+                                            <x-filament::badge color="success">Aprovado</x-filament::badge>
+                                        @elseif($item->status === 'rejected')
+                                            <x-filament::badge color="danger">Recusado</x-filament::badge>
+                                        @else
+                                            <x-filament::badge color="warning">Aguardando validação</x-filament::badge>
+                                        @endif
+                                        @if($item->review_note)
+                                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ $item->review_note }}</span>
+                                        @endif
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+
+                        {{-- Tabela Desktop --}}
+                        <div class="hidden overflow-x-auto sm:block">
                             <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
                                 <thead class="bg-gray-50 dark:bg-gray-800/60">
                                     <tr>

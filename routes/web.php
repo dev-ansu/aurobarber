@@ -93,6 +93,7 @@ Route::get('/{gatePort}', [SaasGateController::class, 'enterByPort'])
 Route::middleware('auth')->group(function () {
     Route::post('/{tenant}/assinatura/comprovante', [TenantSaasPaymentController::class, 'store'])
         ->where('tenant', '[A-Za-z0-9\-]+')
+        ->middleware('throttle:15,1')
         ->name('tenant.billing.payments.store');
 
     Route::get('/saas/cobranca/comprovantes/{submission}', [SaasPaymentProofController::class, 'show'])
@@ -259,21 +260,25 @@ Route::get('/{slug}/avaliar/{token}', function (string $slug, string $token) {
         ->where('is_active', true)
         ->firstOrFail();
 
-    if (! empty($barbershop->schema_name)) {
-        $tenantService->switchToTenant($barbershop->schema_name);
+    try {
+        if (! empty($barbershop->schema_name)) {
+            $tenantService->switchToTenant($barbershop->schema_name);
+        }
+
+        $appointment = Appointment::query()
+            ->where('barbershop_id', $barbershop->id)
+            ->where('is_blocked_slot', false)
+            ->where('public_token', $token)
+            ->firstOrFail();
+
+        abort_if($appointment->status !== 'completed', 404);
+
+        $appointment->load(['barbershop', 'professional', 'service', 'services']);
+
+        return view('public.rate-appointment', compact('appointment'));
+    } finally {
+        $tenantService->switchToPublic();
     }
-
-    $appointment = Appointment::query()
-        ->where('barbershop_id', $barbershop->id)
-        ->where('is_blocked_slot', false)
-        ->where('public_token', $token)
-        ->firstOrFail();
-
-    abort_if($appointment->status !== 'completed', 404);
-
-    $appointment->load(['barbershop', 'professional', 'service', 'services']);
-
-    return view('public.rate-appointment', compact('appointment'));
 })->middleware(['throttle:public-rating'])->name('appointment.rate.show');
 
 Route::post('/{slug}/avaliar/{token}', function (Request $request, string $slug, string $token) {
@@ -285,43 +290,47 @@ Route::post('/{slug}/avaliar/{token}', function (Request $request, string $slug,
         ->where('is_active', true)
         ->firstOrFail();
 
-    if (! empty($barbershop->schema_name)) {
-        $tenantService->switchToTenant($barbershop->schema_name);
+    try {
+        if (! empty($barbershop->schema_name)) {
+            $tenantService->switchToTenant($barbershop->schema_name);
+        }
+
+        $appointment = Appointment::query()
+            ->where('barbershop_id', $barbershop->id)
+            ->where('is_blocked_slot', false)
+            ->where('public_token', $token)
+            ->firstOrFail();
+
+        abort_if($appointment->status !== 'completed', 404);
+
+        if ($appointment->rated_at !== null) {
+            return back()->with('rated_success', true)->with('already_rated', true);
+        }
+
+        $validated = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'rating_comment' => 'nullable|string|max:500',
+            'website_url' => 'nullable|string|max:0', // Honeypot
+            'cf-turnstile-response' => [
+                config('services.turnstile.site_key') ? 'required' : 'nullable',
+                new Turnstile('rating'),
+            ],
+        ], [
+            'cf-turnstile-response.required' => 'A verificação de segurança é obrigatória.',
+        ]);
+
+        $appointment->update([
+            'rating' => $validated['rating'],
+            'rating_comment' => $validated['rating_comment'] ?? null,
+            'rated_at' => now(),
+        ]);
+
+        $barbershop->refreshCachedRatings();
+
+        return back()->with('rated_success', true);
+    } finally {
+        $tenantService->switchToPublic();
     }
-
-    $appointment = Appointment::query()
-        ->where('barbershop_id', $barbershop->id)
-        ->where('is_blocked_slot', false)
-        ->where('public_token', $token)
-        ->firstOrFail();
-
-    abort_if($appointment->status !== 'completed', 404);
-
-    if ($appointment->rated_at !== null) {
-        return back()->with('rated_success', true)->with('already_rated', true);
-    }
-
-    $validated = $request->validate([
-        'rating' => 'required|integer|min:1|max:5',
-        'rating_comment' => 'nullable|string|max:500',
-        'website_url' => 'nullable|string|max:0', // Honeypot
-        'cf-turnstile-response' => [
-            config('services.turnstile.site_key') ? 'required' : 'nullable',
-            new Turnstile('rating'),
-        ],
-    ], [
-        'cf-turnstile-response.required' => 'A verificação de segurança é obrigatória.',
-    ]);
-
-    $appointment->update([
-        'rating' => $validated['rating'],
-        'rating_comment' => $validated['rating_comment'] ?? null,
-        'rated_at' => now(),
-    ]);
-
-    $barbershop->refreshCachedRatings();
-
-    return back()->with('rated_success', true);
 })->middleware(['throttle:public-rating'])->name('appointment.rate.submit');
 
 // 3. Rotas Públicas de Agendamento da Barbearia (ex: barber.aurosoft.com.br/marinho)
@@ -362,7 +371,7 @@ Route::post('/{slug}/lista-espera', [BookingController::class, 'joinWaitlist'])
     ->name('barbershop.waitlist.store');
 
 // 3.1.2 Relatórios Financeiros Imprimíveis (Páginas A4 dedicadas sem sidebar/header)
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'throttle:30,1'])->group(function () {
     Route::get('/{slug}/relatorios/contas-recebidas/imprimir', [FinancialReportPrintController::class, 'receivedPayments'])
         ->name('reports.received-payments.print');
 
@@ -372,6 +381,7 @@ Route::middleware(['auth'])->group(function () {
 
 // 3.2 Portal do Cliente ("Meus Agendamentos" — OTP WhatsApp + consulta por protocolo)
 Route::get('/{slug}/meus-agendamentos', [ClientPortalController::class, 'index'])
+    ->middleware('throttle:60,1')
     ->name('client.portal.index');
 
 Route::post('/{slug}/meus-agendamentos/enviar-codigo', [ClientPortalController::class, 'requestOtp'])
@@ -425,7 +435,7 @@ Route::post('/lista-espera', function () use ($resolveHostTenant) {
 
 Route::get('/meus-agendamentos', function () use ($resolveHostTenant) {
     return app()->call([app(ClientPortalController::class), 'index'], ['slug' => $resolveHostTenant()->slug]);
-})->name('subdomain.client.portal.index');
+})->middleware('throttle:60,1')->name('subdomain.client.portal.index');
 
 Route::post('/meus-agendamentos/enviar-codigo', function () use ($resolveHostTenant) {
     return app()->call([app(ClientPortalController::class), 'requestOtp'], ['slug' => $resolveHostTenant()->slug]);
@@ -463,64 +473,72 @@ Route::get('/avaliar/{token}', function (string $token) use ($resolveHostTenant)
     $barbershop = $resolveHostTenant();
     $tenantService = app(TenantService::class);
 
-    if (! empty($barbershop->schema_name)) {
-        $tenantService->switchToTenant($barbershop->schema_name);
+    try {
+        if (! empty($barbershop->schema_name)) {
+            $tenantService->switchToTenant($barbershop->schema_name);
+        }
+
+        $appointment = Appointment::query()
+            ->where('barbershop_id', $barbershop->id)
+            ->where('is_blocked_slot', false)
+            ->where('public_token', $token)
+            ->firstOrFail();
+
+        abort_if($appointment->status !== 'completed', 404);
+
+        $appointment->load(['barbershop', 'professional', 'service', 'services']);
+
+        return view('public.rate-appointment', compact('appointment'));
+    } finally {
+        $tenantService->switchToPublic();
     }
-
-    $appointment = Appointment::query()
-        ->where('barbershop_id', $barbershop->id)
-        ->where('is_blocked_slot', false)
-        ->where('public_token', $token)
-        ->firstOrFail();
-
-    abort_if($appointment->status !== 'completed', 404);
-
-    $appointment->load(['barbershop', 'professional', 'service', 'services']);
-
-    return view('public.rate-appointment', compact('appointment'));
 })->middleware(['throttle:public-rating'])->name('subdomain.appointment.rate.show');
 
 Route::post('/avaliar/{token}', function (Request $request, string $token) use ($resolveHostTenant) {
     $barbershop = $resolveHostTenant();
     $tenantService = app(TenantService::class);
 
-    if (! empty($barbershop->schema_name)) {
-        $tenantService->switchToTenant($barbershop->schema_name);
+    try {
+        if (! empty($barbershop->schema_name)) {
+            $tenantService->switchToTenant($barbershop->schema_name);
+        }
+
+        $appointment = Appointment::query()
+            ->where('barbershop_id', $barbershop->id)
+            ->where('is_blocked_slot', false)
+            ->where('public_token', $token)
+            ->firstOrFail();
+
+        abort_if($appointment->status !== 'completed', 404);
+
+        if ($appointment->rated_at !== null) {
+            return back()->with('rated_success', true)->with('already_rated', true);
+        }
+
+        $validated = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'rating_comment' => 'nullable|string|max:500',
+            'website_url' => 'nullable|string|max:0',
+            'cf-turnstile-response' => [
+                config('services.turnstile.site_key') ? 'required' : 'nullable',
+                new Turnstile('rating'),
+            ],
+        ], [
+            'cf-turnstile-response.required' => 'A verificação de segurança é obrigatória.',
+        ]);
+
+        $appointment->update([
+            'rating' => $validated['rating'],
+            'rating_comment' => $validated['rating_comment'] ?? null,
+            'rated_at' => now(),
+        ]);
+
+        $barbershop->refreshCachedRatings();
+
+        return back()->with('rated_success', true);
+    } finally {
+        $tenantService->switchToPublic();
     }
-
-    $appointment = Appointment::query()
-        ->where('barbershop_id', $barbershop->id)
-        ->where('is_blocked_slot', false)
-        ->where('public_token', $token)
-        ->firstOrFail();
-
-    abort_if($appointment->status !== 'completed', 404);
-
-    if ($appointment->rated_at !== null) {
-        return back()->with('rated_success', true)->with('already_rated', true);
-    }
-
-    $validated = $request->validate([
-        'rating' => 'required|integer|min:1|max:5',
-        'rating_comment' => 'nullable|string|max:500',
-        'website_url' => 'nullable|string|max:0',
-        'cf-turnstile-response' => [
-            config('services.turnstile.site_key') ? 'required' : 'nullable',
-            new Turnstile('rating'),
-        ],
-    ], [
-        'cf-turnstile-response.required' => 'A verificação de segurança é obrigatória.',
-    ]);
-
-    $appointment->update([
-        'rating' => $validated['rating'],
-        'rating_comment' => $validated['rating_comment'] ?? null,
-        'rated_at' => now(),
-    ]);
-
-    $barbershop->refreshCachedRatings();
-
-    return back()->with('rated_success', true);
 })->middleware(['throttle:public-rating'])->name('subdomain.appointment.rate.submit');
 
 // Rota de Agendamento / Página Dinâmica CMS (sempre por último para não engolir /{slug}/slots ou /{slug}/agendamento/...)

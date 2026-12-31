@@ -1,5 +1,29 @@
 # Changelog Técnico — AuroBarber
 
+## 2026-12-31 — Auditoria de Segurança, Fix de Bugs & Hardening Anti-Abuso
+
+- **Segurança & Isolamento Multi-Tenant:**
+  - `routes/web.php`: adicionados blocos `try/finally { $tenantService->switchToPublic(); }` nas 4 rotas de avaliação pós-atendimento (`GET/POST /{slug}/avaliar/{token}` e `/avaliar/{token}`) e adicionados `throttle:15,1` em `tenant.billing.payments.store`, `throttle:30,1` nos relatórios imprimíveis e `throttle:60,1` em `client.portal.index`.
+  - `app/Http/Middleware/SecurityHeaders.php`: adicionados headers `X-Permitted-Cross-Domain-Policies: none` e `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
+  - `app/Http/Controllers/TenantSwitchSsoController.php`: registro em `SecurityEvent` (severidade `high`) para assinaturas SSO inválidas, tokens expirados/reutilizados, alvos não autorizados e divergência de host.
+  - `app/Filament/Pages/CashFlowForecast.php` e `app/Filament/Pages/ReportsPage.php`: reforçada verificação `abort_unless(static::canAccess(), 403)` nos métodos Livewire e limite máximo de 366 dias no fluxo de caixa projetado (anti-DoS).
+- **Bugs Corrigidos:**
+  - `app/Http/Controllers/SaasSatisfactionSurveyController.php`: removida chamada duplicada de `SaasMasterAlertService::notifySurveyAnswered()`.
+  - `app/Http/Controllers/ClientPortalController.php` e `resources/views/public/client-portal.blade.php`: corrigidos coluna `ends_at` -> `expires_at`, relação `clubPlan` -> `plan` e contador `uses_in_current_cycle` -> `usedVisitsInCurrentCycle()`.
+- **Polimento Mobile-First:**
+  - `resources/views/filament/pages/club-management-page.blade.php` e `resources/views/filament/pages/client-retention-page.blade.php`: abas deslizáveis horizontais no mobile, KPIs em grade `grid-cols-2` e select anti-zoom iOS (`text-base sm:text-sm`).
+  - Adicionada suíte `tests/Feature/Aurobarber/SecurityHardeningAndBugfixRegressionTest.php`.
+
+## 2026-12-31 — Reformulação Mobile-First (DRE Mensal, Fluxo de Caixa, Relatórios, Contas Recebidas, Assinatura e Vitrine `/{slug}`)
+
+- **Páginas Financeiras & Relatórios 100% Mobile-First:**
+  - `resources/views/filament/pages/monthly-dre-page.blade.php`: seletor de competência compacto em linha única no mobile, KPIs em grade `grid-cols-2` e DRE estruturada em cartões hierárquicos expansíveis via Alpine.js (`sm:hidden`), preservando a tabela completa em `hidden sm:block print:block`.
+  - `resources/views/filament/pages/cash-flow-forecast.blade.php`: presets em faixa horizontal deslizável (`auro-no-scrollbar`), inputs de data `grid-cols-2`, KPIs em `grid-cols-2` com destaque `col-span-2` para *Saldo final estimado* e movimentações diárias em cartões mobile (`sm:hidden`).
+  - `resources/views/filament/pages/reports-page.blade.php`: presets em segmented control `grid-cols-3`, abas deslizáveis sem quebra de linha e cartões mobile (`sm:hidden`) para *Ranking da Equipe*, *Serviços Mais Lucrativos* e *Clientes Ausentes*.
+  - `resources/views/filament/pages/received-payments-page.blade.php` e `resources/views/filament/pages/client-subscription-page.blade.php`: filtros avançados recolhíveis no mobile com contador de filtros ativos, KPIs `grid-cols-2` e histórico de comprovantes em cartões mobile (`sm:hidden`).
+- **Vitrine Pública da Barbearia (`/{slug}`) Otimizada para Mobile:**
+  - `resources/views/barbershop-public.blade.php`: espaçamento superior mais compacto no mobile, atalho `Horários & Info` (`lg:hidden`) na barra de abas rolando suavemente até `#barbershop-info-sidebar`, busca com `text-base sm:text-sm` (anti-zoom iOS), ordenação em `grid-cols-3` e chips de categoria em faixa horizontal deslizável.
+
 ## 2026-12-29 — Painel SaaS Master 100% Mobile-First, Radar de Conversão, Alertas WhatsApp e Cupons (`SaasCoupon`)
 
 - **Tabelas 100% Mobile-First no Painel Master (`theme.css` + 9 Resources + Dashboard + Backups + Logs):**

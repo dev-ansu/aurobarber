@@ -8,51 +8,72 @@
         $share = fn ($value): string => $gross > 0 ? $pct(((float) $value / $gross) * 100) : '0,0%';
     @endphp
 
-    <div class="space-y-6">
-        {{-- 1. Seletor de Competência --}}
+    <div class="space-y-4 sm:space-y-6">
+        {{-- 1. Seletor de Competência (Mobile-First) --}}
         <x-filament::section class="print:hidden">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex flex-wrap items-center gap-2">
-                    <x-filament::button size="sm" color="gray" icon="heroicon-m-chevron-left" wire:click="previousMonth">
-                        Mês Anterior
+            @php
+                $tenantSlug = filament()->getTenant()?->slug;
+                $drePrintUrl = $tenantSlug
+                    ? route('reports.monthly-dre.print', [
+                        'slug' => $tenantSlug,
+                        'month' => $selectedMonth ?: now()->format('Y-m'),
+                    ])
+                    : '#';
+            @endphp
+
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                {{-- Navegação de mês compacta em linha única no mobile --}}
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <x-filament::button
+                        size="sm"
+                        color="gray"
+                        icon="heroicon-m-chevron-left"
+                        wire:click="previousMonth"
+                        aria-label="Mês Anterior"
+                        class="shrink-0"
+                    >
+                        <span class="hidden sm:inline">Mês Anterior</span>
                     </x-filament::button>
 
                     <input
                         type="month"
                         wire:model.live="selectedMonth"
                         aria-label="Selecionar mês de competência"
-                        class="block h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                        class="block h-10 min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 text-base font-semibold text-gray-950 shadow-sm outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white sm:h-9 sm:w-auto sm:flex-none sm:rounded-lg sm:text-sm"
                     />
 
-                    <x-filament::button size="sm" color="gray" icon="heroicon-m-chevron-right" icon-position="after" wire:click="nextMonth">
-                        Próximo Mês
-                    </x-filament::button>
-
-                    <x-filament::button size="sm" color="primary" wire:click="setCurrentMonth">
-                        Mês Atual
+                    <x-filament::button
+                        size="sm"
+                        color="gray"
+                        icon="heroicon-m-chevron-right"
+                        icon-position="after"
+                        wire:click="nextMonth"
+                        aria-label="Próximo Mês"
+                        class="shrink-0"
+                    >
+                        <span class="hidden sm:inline">Próximo Mês</span>
                     </x-filament::button>
                 </div>
 
-                @php
-                    $tenantSlug = filament()->getTenant()?->slug;
-                    $drePrintUrl = $tenantSlug
-                        ? route('reports.monthly-dre.print', [
-                            'slug' => $tenantSlug,
-                            'month' => $selectedMonth ?: now()->format('Y-m'),
-                        ])
-                        : '#';
-                @endphp
-                <x-filament::button
-                    tag="a"
-                    :href="$drePrintUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    size="sm"
-                    color="gray"
-                    icon="heroicon-o-printer"
-                >
-                    Imprimir / PDF
-                </x-filament::button>
+                {{-- Ações secundárias (2 colunas no mobile / inline no desktop) --}}
+                <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                    <x-filament::button size="sm" color="primary" wire:click="setCurrentMonth" class="justify-center">
+                        Mês Atual
+                    </x-filament::button>
+
+                    <x-filament::button
+                        tag="a"
+                        :href="$drePrintUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        size="sm"
+                        color="gray"
+                        icon="heroicon-o-printer"
+                        class="justify-center"
+                    >
+                        Imprimir / PDF
+                    </x-filament::button>
+                </div>
             </div>
         </x-filament::section>
 
@@ -64,80 +85,230 @@
             </p>
         </div>
 
-        {{-- 2. Cards de Resumo --}}
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <x-filament::section>
-                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Receita Bruta</p>
-                <p class="mt-2 text-2xl font-bold text-success-600 dark:text-success-400">
+        {{-- 2. Cards de Resumo (2x2 no mobile, 4 colunas no desktop) --}}
+        <section class="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
+            <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Receita Bruta</p>
+                <p class="mt-1 text-lg font-black text-success-600 dark:text-success-400 sm:mt-2 sm:text-2xl">
                     {{ $money($dre['gross_revenue']) }}
                 </p>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400 sm:text-xs">
                     @if ($dre['gross_revenue_delta_pct'] !== null)
                         <span class="{{ $dre['gross_revenue_delta_pct'] >= 0 ? 'text-success-600 dark:text-success-400' : 'text-danger-600 dark:text-danger-400' }} font-semibold">
                             {{ $dre['gross_revenue_delta_pct'] >= 0 ? '+' : '' }}{{ $pct($dre['gross_revenue_delta_pct']) }}
                         </span>
                         vs. {{ $prev['label'] }}
                     @else
-                        Competência {{ $dre['period_label'] }}
+                        {{ $dre['period_label'] }}
                     @endif
                 </p>
-            </x-filament::section>
+            </div>
 
-            <x-filament::section>
-                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Margem de Contribuição</p>
-                <p class="mt-2 text-2xl font-bold text-gray-950 dark:text-white">
+            <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Margem Contrib.</p>
+                <p class="mt-1 text-lg font-black text-gray-950 dark:text-white sm:mt-2 sm:text-2xl">
                     {{ $money($dre['contribution_margin']) }}
                 </p>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    {{ $pct($dre['contribution_margin_pct']) }} da receita (após comissões e CMV)
+                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400 sm:text-xs">
+                    {{ $pct($dre['contribution_margin_pct']) }} da receita
                 </p>
-            </x-filament::section>
+            </div>
 
-            <x-filament::section>
-                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Despesas Operacionais</p>
-                <p class="mt-2 text-2xl font-bold text-danger-600 dark:text-danger-400">
+            <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Despesas Oper.</p>
+                <p class="mt-1 text-lg font-black text-danger-600 dark:text-danger-400 sm:mt-2 sm:text-2xl">
                     {{ $money($dre['operating_expenses_total']) }}
                 </p>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    {{ $dre['paid_payables_count'] }} conta(s) paga(s) · {{ $share($dre['operating_expenses_total']) }} da receita
+                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400 sm:text-xs">
+                    {{ $dre['paid_payables_count'] }} paga(s) · {{ $share($dre['operating_expenses_total']) }}
                 </p>
-            </x-filament::section>
+            </div>
 
-            <x-filament::section>
-                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Lucro Líquido Real</p>
-                <p class="mt-2 text-2xl font-bold {{ $dre['net_profit'] >= 0 ? 'text-primary-600 dark:text-primary-400' : 'text-danger-600 dark:text-danger-400' }}">
+            <div class="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:p-5">
+                <p class="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:text-xs">Lucro Líquido</p>
+                <p class="mt-1 text-lg font-black {{ $dre['net_profit'] >= 0 ? 'text-primary-600 dark:text-primary-400' : 'text-danger-600 dark:text-danger-400' }} sm:mt-2 sm:text-2xl">
                     {{ $money($dre['net_profit']) }}
                 </p>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Margem líquida {{ $pct($dre['net_margin_pct']) }}
+                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400 sm:text-xs">
+                    Margem {{ $pct($dre['net_margin_pct']) }}
                     @if ($dre['net_profit_delta_pct'] !== null)
                         · <span class="{{ $dre['net_profit_delta_pct'] >= 0 ? 'text-success-600 dark:text-success-400' : 'text-danger-600 dark:text-danger-400' }} font-semibold">
                             {{ $dre['net_profit_delta_pct'] >= 0 ? '+' : '' }}{{ $pct($dre['net_profit_delta_pct']) }}
                         </span>
                     @endif
                 </p>
-            </x-filament::section>
+            </div>
         </section>
 
-        {{-- 3. Tabela DRE Estruturada --}}
-        <section class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 p-5 dark:border-white/10">
+        {{-- 3. Demonstrativo de Resultado (Cartões Hierárquicos Mobile + Tabela Desktop) --}}
+        <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 p-4 dark:border-white/10 sm:p-5">
                 <div>
-                    <h3 class="font-semibold text-gray-950 dark:text-white">
+                    <h3 class="text-sm font-bold text-gray-950 dark:text-white sm:text-base">
                         Demonstrativo de Resultado — {{ $dre['period_label'] }}
                     </h3>
                     <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                        Visão gerencial consolidada por competência mensal (recebimentos, comissões, CMV e despesas pagas por categoria contábil).
+                        Visão gerencial consolidada por competência mensal.
                     </p>
                 </div>
                 @if ($prev)
-                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                    <span class="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-gray-600 dark:bg-white/5 dark:text-gray-400">
                         Comparativo: {{ $prev['label'] }}
                     </span>
                 @endif
             </div>
 
-            <div class="overflow-x-auto">
+            {{-- Visão Mobile-First (Cartões expansíveis sem scroll horizontal) --}}
+            <div class="divide-y divide-gray-200 dark:divide-white/10 sm:hidden print:hidden">
+                {{-- (+) Receita Bruta Total --}}
+                <div x-data="{ open: false }" class="bg-success-50/40 dark:bg-success-500/5">
+                    <button
+                        type="button"
+                        @click="open = !open"
+                        class="flex w-full items-center justify-between gap-3 p-4 text-left"
+                    >
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-gray-950 dark:text-white">(+) Receita Bruta Total</p>
+                            <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                                100,0% da receita
+                                @if ($prev)
+                                    · Ant: {{ $money($prev['gross_revenue']) }}
+                                @endif
+                            </p>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-2">
+                            <span class="text-sm font-black text-success-600 dark:text-success-400">{{ $money($dre['gross_revenue']) }}</span>
+                            <x-filament::icon
+                                icon="heroicon-m-chevron-down"
+                                class="h-4 w-4 text-gray-400 transition-transform"
+                                x-bind:class="open ? 'rotate-180' : ''"
+                            />
+                        </div>
+                    </button>
+                    <div x-show="open" x-cloak class="space-y-2 border-t border-gray-200/70 bg-white/70 px-4 py-3 text-xs dark:border-white/5 dark:bg-gray-950/40">
+                        @foreach ([
+                            'Atendimentos (Serviços + Produtos)' => $dre['revenue_by_origin']['appointment'] ?? 0,
+                            'Produtos (Vendas de Balcão)' => $dre['revenue_by_origin']['product'] ?? 0,
+                            'Clube de Assinatura' => $dre['revenue_by_origin']['club'] ?? 0,
+                            'Entradas Avulsas' => $dre['revenue_by_origin']['manual'] ?? 0,
+                        ] as $originLabel => $originVal)
+                            <div class="flex items-center justify-between gap-2 text-gray-600 dark:text-gray-300">
+                                <span class="truncate">{{ $originLabel }}</span>
+                                <span class="shrink-0 font-semibold">
+                                    {{ $money($originVal) }}
+                                    <span class="font-normal text-gray-400">({{ $share($originVal) }})</span>
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- (−) Comissões da Equipe --}}
+                <div class="flex items-center justify-between gap-3 p-4">
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">(−) Comissões da Equipe</p>
+                        <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                            {{ $share($dre['commissions_total']) }}
+                            @if ($prev)
+                                · Ant: − {{ $money($prev['commissions_total']) }}
+                            @endif
+                        </p>
+                    </div>
+                    <span class="shrink-0 text-sm font-bold text-warning-600 dark:text-warning-400">− {{ $money($dre['commissions_total']) }}</span>
+                </div>
+
+                {{-- (−) CMV --}}
+                <div class="flex items-center justify-between gap-3 p-4">
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">(−) Custo de Produtos (CMV)</p>
+                        <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                            {{ $share($dre['cmv_total']) }}
+                            @if ($prev)
+                                · Ant: − {{ $money($prev['cmv_total']) }}
+                            @endif
+                        </p>
+                    </div>
+                    <span class="shrink-0 text-sm font-bold text-warning-600 dark:text-warning-400">− {{ $money($dre['cmv_total']) }}</span>
+                </div>
+
+                {{-- (=) Margem de Contribuição --}}
+                <div class="flex items-center justify-between gap-3 bg-gray-50 p-4 dark:bg-white/5">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-gray-950 dark:text-white">(=) Margem de Contribuição</p>
+                        <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                            {{ $pct($dre['contribution_margin_pct']) }}
+                            @if ($prev)
+                                · Ant: {{ $money($prev['gross_revenue'] - $prev['commissions_total'] - $prev['cmv_total']) }}
+                            @endif
+                        </p>
+                    </div>
+                    <span class="shrink-0 text-sm font-black text-gray-950 dark:text-white">{{ $money($dre['contribution_margin']) }}</span>
+                </div>
+
+                {{-- (−) Despesas Operacionais --}}
+                <div x-data="{ open: false }" class="bg-danger-50/40 dark:bg-danger-500/5">
+                    <button
+                        type="button"
+                        @click="open = !open"
+                        class="flex w-full items-center justify-between gap-3 p-4 text-left"
+                    >
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-gray-950 dark:text-white">(−) Despesas Operacionais</p>
+                            <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                                {{ $share($dre['operating_expenses_total']) }} · {{ $dre['paid_payables_count'] }} paga(s)
+                                @if ($prev)
+                                    · Ant: − {{ $money($prev['operating_expenses_total']) }}
+                                @endif
+                            </p>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-2">
+                            <span class="text-sm font-black text-danger-600 dark:text-danger-400">− {{ $money($dre['operating_expenses_total']) }}</span>
+                            <x-filament::icon
+                                icon="heroicon-m-chevron-down"
+                                class="h-4 w-4 text-gray-400 transition-transform"
+                                x-bind:class="open ? 'rotate-180' : ''"
+                            />
+                        </div>
+                    </button>
+                    <div x-show="open" x-cloak class="space-y-2 border-t border-gray-200/70 bg-white/70 px-4 py-3 text-xs dark:border-white/5 dark:bg-gray-950/40">
+                        @forelse ($dre['expenses_by_category'] as $row)
+                            <div class="flex items-center justify-between gap-2 text-gray-600 dark:text-gray-300">
+                                <span class="truncate">
+                                    {{ $row['category'] }}
+                                    <span class="text-gray-400">({{ $row['count'] }})</span>
+                                </span>
+                                <span class="shrink-0 font-semibold">
+                                    − {{ $money($row['total']) }}
+                                    <span class="font-normal text-gray-400">({{ $pct($row['share_of_revenue_pct']) }})</span>
+                                </span>
+                            </div>
+                        @empty
+                            <p class="italic text-gray-500 dark:text-gray-400">
+                                Nenhuma despesa operacional paga registrada nesta competência.
+                            </p>
+                        @endforelse
+                    </div>
+                </div>
+
+                {{-- (=) Lucro Líquido Real --}}
+                <div class="flex items-center justify-between gap-3 bg-primary-50/60 p-4 dark:bg-primary-500/10">
+                    <div class="min-w-0">
+                        <p class="text-sm font-black text-gray-950 dark:text-white">(=) Lucro Líquido Real</p>
+                        <p class="mt-0.5 text-[11px] text-gray-600 dark:text-gray-300">
+                            Margem {{ $pct($dre['net_margin_pct']) }}
+                            @if ($prev)
+                                · Ant: {{ $money($prev['net_profit']) }}
+                            @endif
+                        </p>
+                    </div>
+                    <span class="shrink-0 text-base font-black {{ $dre['net_profit'] >= 0 ? 'text-primary-600 dark:text-primary-400' : 'text-danger-600 dark:text-danger-400' }}">
+                        {{ $money($dre['net_profit']) }}
+                    </span>
+                </div>
+            </div>
+
+            {{-- Visão Desktop / Impressão --}}
+            <div class="hidden overflow-x-auto sm:block print:block">
                 <table class="w-full divide-y divide-gray-200 text-left text-sm dark:divide-white/10">
                     <thead class="bg-gray-50 text-xs uppercase tracking-wider text-gray-500 dark:bg-white/5 dark:text-gray-400">
                         <tr>

@@ -77,8 +77,6 @@ class SaasSatisfactionSurveyController extends Controller
 
         app(SaasMasterAlertService::class)->notifySurveyAnswered($survey->fresh() ?? $survey);
 
-        app(\App\Services\SaasMasterAlertService::class)->notifySurveyAnswered($survey->fresh() ?? $survey);
-
         return redirect()
             ->route('saas.survey.show', ['token' => $survey->token])
             ->with('survey_submitted', true);

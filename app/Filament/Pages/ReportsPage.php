@@ -25,7 +25,9 @@ class ReportsPage extends Page
 
     public static function canAccess(): bool
     {
-        return ! auth()->user()?->isRestrictedBarber();
+        return auth()->check()
+            && filament()->getTenant() !== null
+            && ! auth()->user()?->isRestrictedBarber();
     }
 
     public function getMaxContentWidth(): Width|string|null
@@ -45,11 +47,15 @@ class ReportsPage extends Page
 
     public function mount(): void
     {
+        abort_unless(static::canAccess(), 403);
+
         $this->applyPreset('month');
     }
 
     public function applyPreset(string $preset): void
     {
+        abort_unless(static::canAccess(), 403);
+
         $this->periodPreset = $preset;
 
         match ($preset) {

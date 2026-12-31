@@ -34,6 +34,14 @@ class SecurityHeaders
             $headers->set('Permissions-Policy', "camera=(), microphone=(), {$geoPolicy}, payment=()");
         }
 
+        if (! $headers->has('X-Permitted-Cross-Domain-Policies')) {
+            $headers->set('X-Permitted-Cross-Domain-Policies', 'none');
+        }
+
+        if (! $headers->has('Cross-Origin-Opener-Policy')) {
+            $headers->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+        }
+
         if (($request->isSecure() || app()->isProduction()) && ! $headers->has('Strict-Transport-Security')) {
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
