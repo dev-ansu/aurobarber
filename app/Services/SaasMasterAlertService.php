@@ -98,6 +98,24 @@ class SaasMasterAlertService
         return $this->sendAlert($text, 'new_lead');
     }
 
+    public function notifyWhatsAppModuleRequested(Barbershop $barbershop, ?User $user, float $monthlyPrice): bool
+    {
+        $planName = $barbershop->saasPlan?->name ?: 'Sem plano';
+        $priceFormatted = number_format($monthlyPrice, 2, ',', '.');
+        $requester = $user?->name ?: 'Proprietário';
+        $phone = $barbershop->whatsapp ?: ($user?->phone ?: 'Não informado');
+
+        $text = "💬 *Solicitação de Módulo WhatsApp!*\n\n"
+            ."💈 *Barbearia:* {$barbershop->name} (`{$barbershop->slug}`)\n"
+            ."📦 *Plano atual:* {$planName}\n"
+            ."👤 *Solicitante:* {$requester}\n"
+            ."📱 *WhatsApp:* {$phone}\n"
+            ."💰 *Valor do módulo:* R$ {$priceFormatted}/mês\n\n"
+            .'Acesse Painel SaaS → Barbearias → Módulo WhatsApp para ativar.';
+
+        return $this->sendAlert($text, 'whatsapp_module_requested');
+    }
+
     public function notifyNewTrial(Barbershop $barbershop, User $owner): bool
     {
         $city = $barbershop->city ?: 'Não informada';

@@ -38,14 +38,40 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3 pt-2">
+                <x-filament::button
+                    type="button"
+                    wire:click="requestWhatsAppModule"
+                    wire:loading.attr="disabled"
+                    :disabled="$this->hasRequestedWhatsAppModule"
+                    color="primary"
+                    icon="heroicon-m-plus-circle"
+                >
+                    {{ $this->hasRequestedWhatsAppModule ? 'Solicitação enviada' : 'Solicitar Módulo WhatsApp (R$ '.$priceFormatted.'/mês)' }}
+                </x-filament::button>
+
+                @if ($this->whatsAppRequestSupportUrl)
+                    <x-filament::button
+                        tag="a"
+                        :href="$this->whatsAppRequestSupportUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        color="success"
+                        outlined
+                        icon="heroicon-m-chat-bubble-left-right"
+                    >
+                        Falar no WhatsApp
+                    </x-filament::button>
+                @endif
+
                 @if ($shop)
                     <x-filament::button
                         tag="a"
                         :href="url('/'.$shop->id.'/planos-de-licenciamento')"
-                        color="primary"
+                        color="gray"
+                        outlined
                         icon="heroicon-m-sparkles"
                     >
-                        Ver Planos / Fazer Upgrade para o Pro
+                        Ver Planos / Upgrade para o Pro
                     </x-filament::button>
                 @endif
             </div>

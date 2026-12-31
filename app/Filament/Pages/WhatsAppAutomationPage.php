@@ -6,7 +6,10 @@ namespace App\Filament\Pages;
 
 use App\Models\Barbershop;
 use App\Models\SaasModule;
+use App\Models\User;
 use App\Services\EvolutionApiService;
+use App\Services\SaasMasterAlertService;
+use App\Services\SaasSupportContact;
 use App\Services\WhatsAppEntitlementService;
 use BackedEnum;
 use Filament\Forms\Components\Select;
@@ -21,6 +24,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 class WhatsAppAutomationPage extends Page implements HasForms
@@ -244,6 +248,83 @@ class WhatsAppAutomationPage extends Page implements HasForms
     public function getWhatsAppModulePriceProperty(): float
     {
         return (float) (SaasModule::whatsapp()?->monthly_price ?? 29.90);
+    }
+
+    public function getHasRequestedWhatsAppModuleProperty(): bool
+    {
+        $shop = $this->barbershop;
+        if (! $shop) {
+            return false;
+        }
+
+        return Cache::has("wa_module_request_{$shop->id}");
+    }
+
+    public function getWhatsAppRequestSupportUrlProperty(): ?string
+    {
+        $shop = $this->barbershop;
+        if (! $shop) {
+            return null;
+        }
+
+        $priceFormatted = number_format($this->whatsAppModulePrice, 2, ',', '.');
+        $planName = $shop->saasPlan?->name ?: 'atual';
+
+        return app(SaasSupportContact::class)->whatsappUrl(
+            "Olá! Quero contratar o Módulo WhatsApp (R$ {$priceFormatted}/mês) para a barbearia {$shop->name} (plano {$planName})."
+        );
+    }
+
+    public function requestWhatsAppModule(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $shop = $this->barbershop;
+        if (! $shop) {
+            return;
+        }
+
+        if ($shop->isDemo()) {
+            Notification::make()
+                ->title('Ação desativada no Modo Demonstração')
+                ->body('Crie seu teste grátis de 14 dias em /comecar para testar o WhatsApp com seu número.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if ($shop->canUseWhatsAppAutomation()) {
+            Notification::make()
+                ->title('Módulo WhatsApp já está ativo!')
+                ->success()
+                ->send();
+
+            return;
+        }
+
+        $cacheKey = "wa_module_request_{$shop->id}";
+        if (Cache::has($cacheKey)) {
+            Notification::make()
+                ->title('Solicitação já enviada')
+                ->body('Nossa equipe já recebeu seu pedido do Módulo WhatsApp e entrará em contato em breve.')
+                ->info()
+                ->send();
+
+            return;
+        }
+
+        $user = auth()->user() instanceof User ? auth()->user() : null;
+        app(SaasMasterAlertService::class)->notifyWhatsAppModuleRequested($shop, $user, $this->whatsAppModulePrice);
+
+        Cache::put($cacheKey, now()->toIso8601String(), now()->addHours(24));
+
+        Notification::make()
+            ->title('Solicitação enviada com sucesso!')
+            ->body('Recebemos seu pedido para ativar o Módulo WhatsApp. Nossa equipe entrará em contato em breve para liberar o recurso na sua barbearia.')
+            ->success()
+            ->persistent()
+            ->send();
     }
 
     public function getIsDemoBarbershopProperty(): bool
